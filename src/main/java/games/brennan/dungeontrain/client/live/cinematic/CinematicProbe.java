@@ -135,9 +135,25 @@ public final class CinematicProbe {
         s.add(wait("auto-shot-mid", 60));
         s.add(new Step("auto-shot-ends-on-time", () -> wantShot = "screen-during-auto-shot",
             () -> !CinematicShotDirector.shooting(), 600));
+        s.add(new Step("to-roof", () -> {
+            LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
+            command("tp @s ~-5 ~6 ~");
+        }, () -> timer > 30, 60));
+        s.add(new Step("roof-shot-starts", CinematicProbe::logPlace, CinematicShotDirector::shooting, 2400));
+        s.add(wait("roof-shot-mid", 60));
+        // Walking on, past the 7 blocks that used to end a shot, must keep the same shot running...
+        s.add(new Step("walk-keeps-shot", CinematicProbe::startWalking,
+            () -> CinematicShotDirector.shooting() && walked() >= WALK_KEEPS, 160));
+        // ...until the player is too far from where it was framed.
+        s.add(new Step("walk-far-cuts", () -> { }, () -> !CinematicShotDirector.shooting(), 160));
+        s.add(new Step("stop-walking", () -> {
+            mc.options.keyUp.setDown(false);
+            logPlace();
+        }, () -> true, 20));
         s.add(new Step("high-shot-starts", () -> LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH),
             CinematicShotDirector::shooting, 2400));
         s.add(wait("high-shot-mid", 100));
+        s.add(new Step("before-mob-starts", () -> { }, CinematicShotDirector::shooting, 2400));
         s.add(new Step("mob-cuts", () -> {
                 keepMobs = true;
                 command("summon minecraft:zombie ~4 ~ ~ {NoAI:1b,PersistenceRequired:1b}");
@@ -148,6 +164,7 @@ public final class CinematicProbe {
             },
             CinematicShotDirector::shooting, 2400));
         s.add(wait("after-mob-mid", 40));
+        s.add(new Step("before-menu-starts", () -> { }, CinematicShotDirector::shooting, 2400));
         s.add(new Step("menu-cuts", () -> mc.setScreen(new InventoryScreen(mc.player)),
             () -> !CinematicShotDirector.shooting(), 60));
         s.add(new Step("after-menu-starts", () -> mc.setScreen(null), CinematicShotDirector::shooting, 2400));
@@ -157,15 +174,7 @@ public final class CinematicProbe {
             LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
             strides = 0;
         }, CinematicProbe::walk, MAX_STRIDES * 20 + 100));
-        s.add(new Step("closed-carriage-no-shot", () -> { }, CinematicShotDirector::shooting, 700));
-        s.add(new Step("roof-shot-starts", () -> command("tp @s ~ ~6 ~"), CinematicShotDirector::shooting, 2400));
-        s.add(wait("roof-shot-mid", 60));
-        // Walking on, past the 7 blocks that used to end a shot, must keep the same shot running...
-        s.add(new Step("walk-keeps-shot", CinematicProbe::startWalking,
-            () -> CinematicShotDirector.shooting() && walked() >= WALK_KEEPS, 160));
-        // ...until the player is too far from where it was framed.
-        s.add(new Step("walk-far-cuts", () -> { }, () -> !CinematicShotDirector.shooting(), 160));
-        s.add(new Step("stop-walking", () -> mc.options.keyUp.setDown(false), () -> true, 20));
+        s.add(new Step("closed-carriage-no-shot", () -> { }, CinematicShotDirector::shooting, 300));
         s.add(new Step("ui-auto", () -> row(CinematicShots.AUTO, false, "row-auto"), () -> wantShot == null, 100));
         s.add(new Step("ui-high", () -> row(CinematicShots.HIGH, false, "row-high"), () -> wantShot == null, 100));
         s.add(new Step("ui-off", () -> row(CinematicShots.OFF, false, "row-off"), () -> wantShot == null, 100));
@@ -177,14 +186,25 @@ public final class CinematicProbe {
         return new Step(name, () -> { }, () -> --left[0] <= 0, ticks + 20);
     }
 
-    /** Hold forward, facing the front of the train, and remember where on the carriage that began. */
+    /** What the finder says about where the player stands, to explain a shot that never starts. */
+    private static void logPlace() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        ClientSubLevel carriage = CinematicShotFinder.carriageUnder(mc.level, mc.player);
+        LOGGER.info("[DungeonTrain] CINEMATIC PROBE place at {} onTrain={} scan={} underTerrain={}",
+            mc.player.position(), carriage != null,
+            carriage == null ? null : CinematicShotFinder.scan(carriage, mc.player),
+            games.brennan.dungeontrain.wind.TrainExposure.underTerrain(mc.player));
+    }
+
+    /** Hold forward, facing the back of the train, and remember where on the carriage that began. */
     private static void startWalking() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         walkCarriage = CinematicShotFinder.carriageUnder(mc.level, mc.player);
         if (walkCarriage == null) return;
         walkFromX = CinematicShotFinder.feetLocal(walkCarriage, mc.player).x;
-        mc.player.setYRot(-90f);
+        mc.player.setYRot(90f);
         mc.options.keyUp.setDown(true);
     }
 

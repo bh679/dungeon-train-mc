@@ -22,6 +22,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.joml.Vector3d;
 import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
@@ -57,6 +58,8 @@ public final class CinematicShotDirector {
     private static final double LEASH = 16.0;
     /** A jump or the gap between carriages hides the player for less than this; longer ends the shot (1 s). */
     private static final int HIDDEN_GRACE = 20;
+    /** A tree going past may hide the player for this long before the shot is cut (0.6 s). */
+    private static final int SIGHT_GRACE = 12;
 
     private static final CarriageTrail TRAIL = new CarriageTrail();
     private static final ClientTickRate TICK_RATE = new ClientTickRate();
@@ -66,6 +69,8 @@ public final class CinematicShotDirector {
     private static long shotEndTick;
     /** When the running shot last found the player somewhere that can be seen from its side. */
     private static long lastVisibleTick;
+    /** When no land last stood between the running shot's camera and the player. */
+    private static long lastSightTick;
     private static int loadOkStreak;
     private static int lastFps;
     private static double lastTps;
@@ -155,6 +160,7 @@ public final class CinematicShotDirector {
         shotOnPassedCarriage = onPassedCarriage();
         shotEndTick = tick + CinematicShotRules.shotTicks(mode, shotOnPassedCarriage);
         lastVisibleTick = tick;
+        lastSightTick = tick;
         preferSide = -found.side();
         nextWide = !found.wide();
         CinematicStreamPass.arm(LiveStreamController.get().outsideSink(), camera);
@@ -208,7 +214,10 @@ public final class CinematicShotDirector {
         if (tick - lastVisibleTick >= HIDDEN_GRACE) return Cut.LEFT_SPOT;
         if (tick % VIEW_CHECK_EVERY != 0) return null;
         if (Math.abs(CinematicShotFinder.feetLocal(carriage, player).x - p.anchorLocal().x) > LEASH) return Cut.LEFT_SPOT;
-        if (!CinematicShotFinder.viewClear(level, player, carriage, cam.cameraLocalNow())) return Cut.VIEW_BLOCKED;
+        Vector3d lens = cam.cameraLocalNow();
+        if (!CinematicShotFinder.cameraClear(level, player, carriage, lens)) return Cut.VIEW_BLOCKED;
+        if (CinematicShotFinder.sightClear(level, player, carriage, lens)) lastSightTick = tick;
+        if (tick - lastSightTick >= SIGHT_GRACE) return Cut.VIEW_BLOCKED;
         return null;
     }
 
