@@ -1,6 +1,6 @@
 {
   "id": "train-length-follows-server-view",
-  "version": "0.3024.0",
+  "version": "0.3034.0",
   "type": "fix",
   "tags": [
     "fix",
