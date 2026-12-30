@@ -21,8 +21,7 @@ class BodyClockTest {
     }
 
     @Test
-    void aFriendStandingOffStopsTheClock() {
-        // 60 blocks: past where the carriage keeps its mobs, well inside the old 128
+    void aPlayerPastTheAwakeDistanceStopsTheClock() {
         assertFalse(BodyClock.runs(true, false, 60 * 60, AWAKE));
     }
 

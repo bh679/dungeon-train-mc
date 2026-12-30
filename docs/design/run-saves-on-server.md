@@ -111,9 +111,9 @@ Differences from the bullet above, agreed with Brennan on 2026-12-30:
 - Returning players land by the carriage they left, and new players beside the party member who has
   travelled least, instead of at the front of the train.
 
-### Closing the ways round it (2026-12-30, same day)
+### Rules tightened (2026-12-30, same day)
 
-A review of the merge found the body could still be dodged. Agreed with Brennan:
+Agreed with Brennan:
 - A killed body's death stays owed until the player has died for it. It lands on their first tick
   back, where they logged out, and is dealt again each tick while anything refuses it. A totem in
   hand still saves them.
@@ -124,10 +124,7 @@ A review of the merge found the body could still be dodged. Agreed with Brennan:
 - Leaving again before stepping back in keeps the old body and clock.
 - A killed body's record is written to disk at once, with what killed it, which the death report uses.
 
-Accepted, not changed:
-- A server start still counts standing bodies as lasted. Trains are rebuilt then, and a host who
-  quits already saves every guest online; counting them as killed would punish a host's crash.
-- A player who steps off the train before leaving leaves no body.
+Unchanged: a server start still counts standing bodies as lasted, since trains are rebuilt then.
 
 ## What exists already
 

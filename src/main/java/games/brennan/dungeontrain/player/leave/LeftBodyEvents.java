@@ -66,8 +66,7 @@ import java.util.UUID;
  *       player go for the body.</li>
  *   <li><b>Each tick:</b> a loaded body is moved with its carriage, and its time runs down while its
  *       carriage's mobs are awake ({@link BodyClock}). With nobody near, unloaded, or while the world
- *       is held for an away host, the clock stands still, so neither an empty server nor a friend
- *       standing off is a way to wait it out.</li>
+ *       is held for an away host, the clock stands still.</li>
  *   <li><b>Killed:</b> nothing drops. The entry turns to {@link LeftBodies.State#KILLED}, is written
  *       to disk at once, and stays until the player has died for it: on the first tick they are next
  *       online, through every ordinary death rule, tried again each tick while anything refuses the
@@ -133,7 +132,7 @@ public final class LeftBodyEvents {
         LeftBodies bodies = LeftBodies.get(server);
         LeftBodies.Entry existing = bodies.get(uuid);
         // Gone again before stepping back into the body they left: that body, its health and what
-        // is left of its time carry on. Leaving twice buys no fresh one.
+        // is left of its time carry on.
         if (existing != null && existing.state() == LeftBodies.State.STANDING) {
             LOGGER.info("[DungeonTrain] Left body: {} left again before returning to theirs; it stands on",
                 player.getGameProfile().getName());
@@ -294,7 +293,7 @@ public final class LeftBodyEvents {
 
     /**
      * Every online player whose body was killed dies for it now: on their first tick back, before
-     * they are placed on the train, so there is no moment to pass their things to anyone. The entry
+     * they are placed on the train. The entry
      * goes only once the debt is paid ({@link OwedDeath#paid}); damage that something refuses (an
      * away host's pause, another mod) is dealt again next tick, and a logout leaves it owed.
      */
@@ -392,7 +391,7 @@ public final class LeftBodyEvents {
         Entity killer = source.getEntity();
         String killerName = killer == null ? "" : killer.getName().getString();
         bodies.put(owner, entry.killed(source.getMsgId(), killerName));
-        // On disk now: a crash before the next autosave must not forgive it.
+        // On disk now, not at the next autosave.
         server.overworld().getDataStorage().save();
         LOGGER.info("[DungeonTrain] Left body: {}'s was killed on carriage {} by {} ({})",
             owner, entry.spot().carriage(), source.getMsgId(), killerName.isEmpty() ? "no attacker" : killerName);
