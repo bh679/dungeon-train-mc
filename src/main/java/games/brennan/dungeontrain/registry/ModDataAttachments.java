@@ -60,6 +60,19 @@ public final class ModDataAttachments {
         );
 
     /**
+     * Is this player dead and watching the party as a spectator ({@code player/spectate/DeadSpectators})?
+     * Saved, so a quit keeps them watching, and kept across a death so a spectator who is killed
+     * anyway is still known as one.
+     */
+    public static final Supplier<AttachmentType<Boolean>> DEAD_SPECTATOR =
+        TYPES.register("dead_spectator",
+            () -> AttachmentType.builder(() -> Boolean.FALSE)
+                .serialize(Codec.BOOL, dead -> dead)
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
      * Was any of this life shared: lived on a dedicated server, or with another player on the world at
      * some point ({@code event/SharedLifeEvents})? Sent with the run summary so the relay can tell a
      * multiplayer life from a solo one. Latched: a guest leaving does not make the life solo again.

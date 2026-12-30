@@ -183,6 +183,8 @@ public final class BoardingProgressEvents {
         // scan: flying past the train is not travelling on it.
         Set<UUID> glidingOutside = new HashSet<>();
         for (ServerPlayer player : level.players()) {
+            // Dead and watching the party: flying through the train is not riding it.
+            if (games.brennan.dungeontrain.player.spectate.DeadSpectators.is(player)) continue;
             Integer pIdx = findPlayerCarriagePIdx(carriages, player);
             if (pIdx == null) continue;
             boarded.put(player.getUUID(), pIdx);
@@ -436,6 +438,7 @@ public final class BoardingProgressEvents {
         long now = level.getGameTime();
 
         for (ServerPlayer player : level.players()) {
+            if (games.brennan.dungeontrain.player.spectate.DeadSpectators.is(player)) continue;
             UUID uuid = player.getUUID();
             // Belt and braces: the room body sits below bedrock and the carriage AABBs above it, so
             // these sets are disjoint by construction — but a player credited twice in one scan is

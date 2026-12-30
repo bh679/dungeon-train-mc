@@ -173,9 +173,10 @@ public final class LifeDisqualification {
         return List.of(PacifistAdvancement.ID_100, PacifistAdvancement.ID_250, PacifistAdvancement.ID_1000);
     }
 
-    /** Is tracking paused for {@code player}: are they on their tribute room visit after death? */
+    /** Is tracking paused for {@code player}: on their tribute room visit after death, or dead and watching the party? */
     public static boolean isPaused(ServerPlayer player) {
-        return TributeRoomVisitSessions.isVisiting(player.getUUID());
+        return TributeRoomVisitSessions.isVisiting(player.getUUID())
+            || games.brennan.dungeontrain.player.spectate.DeadSpectators.is(player);
     }
 
     private static void send(ServerPlayer player, List<ResourceLocation> all, List<ResourceLocation> fresh) {

@@ -783,6 +783,7 @@
   "chat.dungeontrain.bed.no_respawn.3": "Beristirahatlah sepuasnya; tidak ada titik bangkit yang ditetapkan. Hanya kereta yang membawamu kembali.",
   "chat.dungeontrain.bed.no_respawn.4": "Ranjang tidak menetapkan apa pun. Kau akan bangun di atas kereta, ke mana pun jalur membawanya.",
   "chat.dungeontrain.bed.no_respawn.5": "Kereta adalah satu-satunya titik bangkitmu.",
+  "chat.dungeontrain.spectate.fallen": "Kamu gugur. Menonton sampai kelompok gugur.",
   "chat.dungeontrain.portal.reviving": "Koridor ini kehilangan jejak keretanya. Bertahanlah…",
   "chat.dungeontrain.portal.no_train": "Ruangan ini kehilangan keretanya. Koridornya tak menuju ke mana-mana.",
   "chat.dungeontrain.portal.returned": "Ruangan ini kehilangan keretanya — kamu sudah dikembalikan ke atasnya.",

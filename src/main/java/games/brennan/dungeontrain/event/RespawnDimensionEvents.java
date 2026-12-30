@@ -5,6 +5,8 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.SpawnDeckHoldPacket;
+import games.brennan.dungeontrain.player.leave.RejoinPlacement;
+import games.brennan.dungeontrain.player.spectate.DeadSpectators;
 import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import games.brennan.dungeontrain.train.Trains;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
@@ -12,6 +14,7 @@ import games.brennan.dungeontrain.world.StartingDimension;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -62,6 +65,10 @@ import java.util.UUID;
  *       change to the respawn position, so only
  *       {@link PlayerEvent.PlayerChangedDimensionEvent} (End → Overworld) fires.</li>
  * </ul>
+ *
+ * <p>On a shared world (a dedicated server, or anyone else on) none of the roll above applies to a
+ * lone death: {@link #returnOnSharedWorld} decides, and the player comes back watching the party
+ * ({@link DeadSpectatorEvents}).</p>
  *
  * <p>Skip-rules:</p>
  * <ul>
@@ -123,6 +130,8 @@ public final class RespawnDimensionEvents {
             return;
         }
 
+        if (returnOnSharedWorld(player, server, data, "Respawn")) return;
+
         StartingDimension rolled = StartingDimension.rollRespawnDimension(
                 overworld.random.nextDouble());
         LOGGER.info("[DungeonTrain] Respawn rolled startingDimension={} for {}",
@@ -150,6 +159,7 @@ public final class RespawnDimensionEvents {
         ServerLevel overworld = server.overworld();
         DungeonTrainWorldData data = DungeonTrainWorldData.get(overworld);
         if (!data.startsWithTrain()) return false;
+        if (returnOnSharedWorld(player, server, data, "Tribute room")) return true;
         StartingDimension rolled = StartingDimension.rollRespawnDimension(overworld.random.nextDouble());
         ServerLevel target = server.getLevel(rolled.levelKey());
         if (target == null) {
@@ -159,6 +169,52 @@ public final class RespawnDimensionEvents {
         LOGGER.info("[DungeonTrain] Tribute room: rolled startingDimension={} for {}", rolled, player.getName().getString());
         placeOrWake(player, target, data, "Tribute room");
         return true;
+    }
+
+    /**
+     * A death on a shared world ({@link DeadSpectatorEvents#applies}): the player comes back watching
+     * the living players; or, the party having returned while they were away, lands beside it; or,
+     * nobody being alive, lands on the rolled dimension's train and the whole party returns with them.
+     * Always on a train, never left at vanilla's spot. False when the world is not shared.
+     */
+    private static boolean returnOnSharedWorld(
+            ServerPlayer player, MinecraftServer server, DungeonTrainWorldData data, String why) {
+        if (!DeadSpectatorEvents.applies(server)) return false;
+        // Vanilla points the connection at the new player only after the respawn event; until then
+        // a same-dimension teleport moves the dead body and leaves the new player at vanilla's spot.
+        if (player.connection != null) player.connection.player = player;
+        boolean wasWatching = DeadSpectators.is(player);
+        if (!DeadSpectatorEvents.takeReturning(player) && DeadSpectatorEvents.spectateOnReturn(player)) return true;
+        if (wasWatching) DeadSpectators.end(player);
+
+        Entity alive = DeadSpectators.nearest(player, DeadSpectators.watchable(server, player));
+        if (alive != null && alive.level() instanceof ServerLevel partyLevel) {
+            placeReturned(player, partyLevel);
+            // The respawn stamped the life's origin at vanilla's spot; it starts where they now stand.
+            BoardingProgressEvents.stampLifeOrigin(player);
+            return true;
+        }
+
+        StartingDimension rolled = StartingDimension.rollRespawnDimension(server.overworld().random.nextDouble());
+        ServerLevel target = server.getLevel(rolled.levelKey());
+        if (target == null) target = server.overworld();
+        LOGGER.info("[DungeonTrain] {}: nobody else alive, rolled startingDimension={} for {} and the party",
+                why, rolled, player.getName().getString());
+        placeOrWake(player, target, data, why);
+        BoardingProgressEvents.stampLifeOrigin(player);
+        DeadSpectatorEvents.returnParty(server, target, player);
+        return true;
+    }
+
+    /** Put a returning party member on {@code target}'s train: beside the party when it is riding, else as a respawn. */
+    public static void placeReturned(ServerPlayer player, ServerLevel target) {
+        DungeonTrainWorldData data = DungeonTrainWorldData.get(target.getServer().overworld());
+        PlayerJoinEvents.FlatbedTarget beside = RejoinPlacement.besideParty(player, target, data);
+        if (beside != null) {
+            landOn(player, target, data, "Party return", beside);
+            return;
+        }
+        placeOrWake(player, target, data, "Party return");
     }
 
     /**
