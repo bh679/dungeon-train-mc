@@ -40,6 +40,8 @@ public final class DriftGiftScreen extends AbstractContainerScreen<DriftGiftMenu
 
     public DriftGiftScreen(DriftGiftMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        // The gift slot's panel counts as window, so Edible Backpacks' right panel starts past it.
+        this.imageWidth = PANEL_X1;
         this.imageHeight = HEADER_HEIGHT + menu.rows() * ROW_HEIGHT + FOOTER_HEIGHT + 1;
         this.inventoryLabelY = this.imageHeight - 94;
     }
@@ -61,11 +63,11 @@ public final class DriftGiftScreen extends AbstractContainerScreen<DriftGiftMenu
         int x = leftPos;
         int y = topPos;
         int rows = menu.rows();
-        graphics.blit(TEXTURE, x, y, 0, 0, imageWidth, HEADER_HEIGHT);
+        graphics.blit(TEXTURE, x, y, 0, 0, DriftGiftMenu.WINDOW_WIDTH, HEADER_HEIGHT);
         for (int row = 0; row < rows; row++) {
-            graphics.blit(TEXTURE, x, y + HEADER_HEIGHT + row * ROW_HEIGHT, 0, HEADER_HEIGHT, imageWidth, ROW_HEIGHT);
+            graphics.blit(TEXTURE, x, y + HEADER_HEIGHT + row * ROW_HEIGHT, 0, HEADER_HEIGHT, DriftGiftMenu.WINDOW_WIDTH, ROW_HEIGHT);
         }
-        graphics.blit(TEXTURE, x, y + HEADER_HEIGHT + rows * ROW_HEIGHT, 0, TEXTURE_FOOTER_V, imageWidth, FOOTER_HEIGHT);
+        graphics.blit(TEXTURE, x, y + HEADER_HEIGHT + rows * ROW_HEIGHT, 0, TEXTURE_FOOTER_V, DriftGiftMenu.WINDOW_WIDTH, FOOTER_HEIGHT);
         drawPanel(graphics);
     }
 
@@ -76,7 +78,9 @@ public final class DriftGiftScreen extends AbstractContainerScreen<DriftGiftMenu
                 && mouseY >= topPos + PANEL_Y0 && mouseY < topPos + PANEL_Y1) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, button);
+        // Not vanilla's own check: imageWidth takes in the empty space above and below the panel.
+        return mouseX < guiLeft || mouseY < guiTop
+                || mouseX >= guiLeft + DriftGiftMenu.WINDOW_WIDTH || mouseY >= guiTop + imageHeight;
     }
 
     private void drawPanel(GuiGraphics g) {
