@@ -65,7 +65,8 @@ class LiveRoomConnectionTest {
             Heard heardA = new Heard();
             Heard heardB = new Heard();
             LiveRoomLookup first = a.lookup(request("garden", false), heardA);
-            assertTrue(until(() -> heardA.states.contains(State.NOBODY_YET), a), "the first world is told nobody yet");
+            assertTrue(until(() -> heardA.states.contains(State.NOBODY_YET), a),
+                "the first world is told nobody yet; link: " + a.status() + ", loopback " + InetAddress.getLoopbackAddress());
             LiveRoomLookup second = b.lookup(request("garden", false), heardB);
             assertTrue(until(() -> first.state().matched() && second.state().matched(), a, b), "both are matched");
             assertEquals(State.MATCHED_HOST, first.state(), "the one that waited is the host");
@@ -114,7 +115,7 @@ class LiveRoomConnectionTest {
     @DisplayName("with no relay listening, lookup and close return at once and the room stays solo")
     void relayDown() throws Exception {
         int deadPort;
-        try (DatagramSocket probe = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
+        try (DatagramSocket probe = new DatagramSocket(0, InetAddress.getByAddress(new byte[] {127, 0, 0, 1}))) {
             deadPort = probe.getLocalPort();
         }
         Heard heard = new Heard();

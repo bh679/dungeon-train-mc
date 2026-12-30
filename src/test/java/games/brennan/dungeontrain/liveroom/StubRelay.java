@@ -25,7 +25,9 @@ final class StubRelay implements AutoCloseable {
     private long nextSession = 1_000;
 
     StubRelay() throws IOException {
-        socket = new DatagramSocket(0, InetAddress.getLoopbackAddress());
+        // 127.0.0.1 by its bytes: getLoopbackAddress() is ::1 in a JVM told to prefer IPv6, and the
+        // tests dial 127.0.0.1.
+        socket = new DatagramSocket(0, InetAddress.getByAddress(new byte[] {127, 0, 0, 1}));
         Thread thread = new Thread(this::run, "StubRelay");
         thread.setDaemon(true);
         thread.start();
