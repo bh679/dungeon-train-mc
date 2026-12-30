@@ -129,7 +129,8 @@
       "name": "Dungeon Perks",
       "slug": "dungeon-perks",
       "mod_ids": [
-        "dungeonperks"
+        "dungeonperks",
+        "ediblebackpacks"
       ],
       "sha1": "714a37a1bc03e3cd5adfcff04df9b8c49868985a",
       "packages": [

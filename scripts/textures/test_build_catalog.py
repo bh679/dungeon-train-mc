@@ -112,6 +112,12 @@ class PinnedEntries(unittest.TestCase):
                             {"slug": "keep-trim", "mod_ids": ["keeptrim"]}, nested=frozenset({"keeptrim"}))
         self.assertEqual(out, [])
 
+    def test_a_mod_that_bundles_a_nested_sibling_is_still_listed(self):
+        out = self.run_pins({"dungeon-perks": jar({"assets/m/textures/a.png": png(16, 16)}, "dungeonperks")},
+                            {"slug": "dungeon-perks", "mod_ids": ["dungeonperks", "ediblebackpacks"], "ours": True},
+                            nested=frozenset({"ediblebackpacks"}))
+        self.assertEqual([(e["id"], e["source"]) for e in out], [("dungeonperks", "ours")])
+
     def test_one_mod_pinned_per_platform_is_listed_once(self):
         tex = {"assets/windy/textures/a.png": png(16, 16)}
         out = self.run_pins({"windy": jar(tex, "windy"), "windy-configurable": jar(tex, "windy")},

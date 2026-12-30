@@ -150,8 +150,10 @@ def pinned_entries(config, cache, nested_ids, mods):
     out = []
     seen = set(nested_ids)
     for label, pin in pins:
-        if set(pin.get("mod_ids") or []) & nested_ids:
+        ids = set(pin.get("mod_ids") or [])
+        if ids and ids <= nested_ids:
             continue  # a hybrid sibling: its copy inside the DT jar was listed already
+        # Not "any id": Dungeon Perks bundles Edible Backpacks, which DT nests too, and is still its own mod.
         data = mods.cached_jar(pin, cache)
         if pin.get("sha1") and hashlib.sha1(data).hexdigest() != pin["sha1"]:
             raise SystemExit(f"{label}: downloaded jar does not match its pinned sha1")
