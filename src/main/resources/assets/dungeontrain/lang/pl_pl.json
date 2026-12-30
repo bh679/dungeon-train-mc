@@ -6099,7 +6099,6 @@
   "chat.dungeontrain.train.default_carriages_set_appender": "Domyślną liczbę wagonów ustawiono na %s. Dołączacz wydłuży lub przytnie potrzebne okno w następnym ticku, gdy gracz przekroczy granice pIdx.",
   "chat.dungeontrain.train.train_contact_block_breaking": "Niszczenie bloków przy kontakcie z pociągiem jest teraz %s w tym świecie (zadziała w następnym ticku). Okno [sweep.perf] zresetowano — porównaj avgMs między oknem ON i OFF, aby przypisać koszt.",
   "chat.dungeontrain.train.train_contact_block_breaking_2": "Niszczenie bloków przy kontakcie z pociągiem: %s%s",
-  "chat.dungeontrain.train.track_generation_now_existing": "Generowanie torów jest teraz %s. Istniejące tory są zachowane; dotyczy to tylko przyszłych wczytań chunków i skanów co tick.",
   "chat.dungeontrain.train.difficulty_level_set_game": "Poziom trudności ustawiono na %s — gra traktuje teraz wszystkich tak, jakby przejechali %s wagonów, więc HUD, pojawianie mobów, etapy wprowadzenia, łupy i handel z wieśniakami przesuwają się odpowiednio. Przesunięcie pozostaje stałe podczas podróży, więc efektywny poziom dryfuje wraz z rzeczywistym postępem — uruchom to ponownie, aby zakotwiczyć je na nowo, lub 'difficulty auto', aby je wyczyścić. Już przywołane moby zachowują swój ekwipunek.",
   "chat.dungeontrain.train.difficulty_offset_cleared_everything": "Przesunięcie trudności wyczyszczone. Wszystko znów zależy od rzeczywiście przejechanego dystansu.",
   "chat.dungeontrain.train.replaying_intro_cinematic": "Odtwarzanie ponownie wstępnej sceny filmowej — %s.",

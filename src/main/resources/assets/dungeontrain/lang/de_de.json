@@ -6034,7 +6034,6 @@
   "chat.dungeontrain.train.default_carriages_set_appender": "Standard-Waggons auf %s gesetzt. Der Appender erweitert oder kürzt sein benötigtes Fenster beim nächsten Tick, wenn der Spieler pIdx-Grenzen überschreitet.",
   "chat.dungeontrain.train.train_contact_block_breaking": "Blockabbau bei Zugkontakt ist jetzt %s für diese Welt (gilt ab dem nächsten Tick). [sweep.perf]-Fenster zurückgesetzt — vergleiche avgMs zwischen einem AN- und einem AUS-Fenster, um die Kosten zuzuordnen.",
   "chat.dungeontrain.train.train_contact_block_breaking_2": "Blockabbau bei Zugkontakt: %s%s",
-  "chat.dungeontrain.train.track_generation_now_existing": "Gleisgenerierung ist jetzt %s. Vorhandene Gleise bleiben erhalten; dies betrifft nur künftige Chunk-Ladungen und Scans pro Tick.",
   "chat.dungeontrain.train.difficulty_level_set_game": "Schwierigkeitsstufe auf %s gesetzt — das Spiel behandelt jetzt alle so, als wären sie %s Waggons weit gereist; HUD, Mob-Spawns, Einführungsabschnitte, Beute und Dorfbewohnerhandel passen sich entsprechend an. Der Versatz bleibt beim Reisen fest, sodass die effektive Stufe mit dem echten Fortschritt wandert — führe dies erneut aus, um sie neu zu verankern, oder 'difficulty auto', um sie zu löschen. Bereits gespawnte Mobs behalten ihre Ausrüstung.",
   "chat.dungeontrain.train.difficulty_offset_cleared_everything": "Schwierigkeitsversatz gelöscht. Alles folgt jetzt wieder deiner tatsächlich zurückgelegten Strecke.",
   "chat.dungeontrain.train.replaying_intro_cinematic": "Intro-Sequenz wird wiederholt — %s.",

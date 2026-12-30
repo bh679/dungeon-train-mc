@@ -4624,10 +4624,8 @@ public final class TrainCarriageAppender {
 
         // Pre-warm chunks for the full planned eager-fill footprint. Without
         // this, the first clearSubLevelVolume / placeAt inside each spawnGroup
-        // pays a synchronous worldgen wait for every fresh chunk it touches —
-        // the same root cause TrackGenerator already mitigates (see comment at
-        // TrackGenerator placeTrackColumn: "500ms tracks= spikes when flying
-        // over freshly-streaming chunks"). One up-front pass pays the worldgen
+        // pays a synchronous worldgen wait for every fresh chunk it touches
+        // (once seen as 500 ms spikes over freshly-streaming chunks). One up-front pass pays the worldgen
         // wait once per chunk instead of once per touch.
         int forwardGroupsToSpawn = window.forwardGroups();
         int backwardGroupsToSpawn = window.backwardGroups();

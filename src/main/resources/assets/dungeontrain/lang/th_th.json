@@ -5969,7 +5969,6 @@
   "chat.dungeontrain.train.default_carriages_set_appender": "ตั้งจำนวนตู้เริ่มต้นเป็น %s แล้ว ตัวต่อขบวนจะขยายหรือตัดหน้าต่างที่ต้องการในติกถัดไปเมื่อผู้เล่นข้ามขอบเขต pIdx",
   "chat.dungeontrain.train.train_contact_block_breaking": "การทุบบล็อกเมื่อรถไฟชนตอนนี้เป็น %s สำหรับโลกนี้ (มีผลในติกถัดไป) รีเซ็ตหน้าต่าง [sweep.perf] แล้ว — เทียบ avgMs ระหว่างหน้าต่างที่เปิดกับปิดเพื่อระบุต้นทุน",
   "chat.dungeontrain.train.train_contact_block_breaking_2": "การทุบบล็อกเมื่อรถไฟชน: %s%s",
-  "chat.dungeontrain.train.track_generation_now_existing": "การสร้างรางตอนนี้เป็น %s รางที่มีอยู่จะคงไว้ ค่านี้มีผลเฉพาะการโหลดชังก์ในอนาคตและการสแกนต่อติกเท่านั้น",
   "chat.dungeontrain.train.difficulty_level_set_game": "ตั้งระดับความยากเป็น %s แล้ว — ตอนนี้เกมจะถือว่าทุกคนเดินทางมาแล้ว %s ตู้ ดังนั้น HUD การเกิดม็อบ ขั้นตอนแนะนำ ของรางวัล และการค้ากับชาวบ้านจะเปลี่ยนตาม ค่าชดเชยจะคงที่ขณะที่คุณเดินทาง ระดับที่มีผลจึงเลื่อนไปตามความคืบหน้าจริง — รันอีกครั้งเพื่อตรึงใหม่ หรือ 'difficulty auto' เพื่อล้าง ม็อบที่เกิดไปแล้วจะคงอุปกรณ์เดิม",
   "chat.dungeontrain.train.difficulty_offset_cleared_everything": "ล้างค่าชดเชยความยากแล้ว ทุกอย่างกลับมาอิงตามระยะทางที่คุณเดินทางจริงอีกครั้ง",
   "chat.dungeontrain.train.replaying_intro_cinematic": "กำลังเล่นฉากเปิดซ้ำ — %s",

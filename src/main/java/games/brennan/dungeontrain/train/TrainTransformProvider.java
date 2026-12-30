@@ -3,7 +3,6 @@ package games.brennan.dungeontrain.train;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.ship.InertiaSnapshot;
 import games.brennan.dungeontrain.ship.KinematicDriver;
-import games.brennan.dungeontrain.track.TrackGeometry;
 import games.brennan.dungeontrain.util.ThrottledLog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -15,12 +14,10 @@ import org.joml.Vector3dc;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Deque;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedDeque;
 
 /**
  * Per-carriage kinematic driver for a Sable sub-level holding exactly one
@@ -345,27 +342,6 @@ private static final double PHYSICS_DT = 1.0 / 20.0;
      * mods.
      */
     private volatile InertiaSnapshot lockedInertia;
-
-    /**
-     * World-space track layout under this carriage's train. Set by
-     * {@link TrainAssembler}; the same geometry is set on every
-     * carriage's provider in a train (it's shared train-wide). Used by
-     * {@link games.brennan.dungeontrain.track.TrackGenerator} on the
-     * train's "tail" carriage to drive bed/track painting.
-     */
-    private volatile TrackGeometry trackGeometry;
-
-    /**
-     * Chunk tracking for the track-painter / tunnel-painter. These are
-     * train-wide concerns, but to avoid a separate registry in B.1 we
-     * host them on each carriage's provider — only the train's tail (per
-     * {@link Trains#tail(java.util.List)}) is consulted by per-tick gen
-     * passes. When the tail changes, the new tail starts with empty queues
-     * and re-discovers chunks; painting is idempotent so the cost is just
-     * one extra scan when extending the train backward.
-     */
-    private final Set<Long> filledChunks = ConcurrentHashMap.newKeySet();
-    private final Deque<Long> pendingChunks = new ConcurrentLinkedDeque<>();
 
     public TrainTransformProvider(
         Vector3dc targetVelocity,
@@ -936,22 +912,6 @@ private static final double PHYSICS_DT = 1.0 / 20.0;
 
     public void setLockedInertia(InertiaSnapshot locked) {
         this.lockedInertia = locked;
-    }
-
-    public TrackGeometry getTrackGeometry() {
-        return trackGeometry;
-    }
-
-    public void setTrackGeometry(TrackGeometry geometry) {
-        this.trackGeometry = geometry;
-    }
-
-    public Set<Long> getFilledChunks() {
-        return filledChunks;
-    }
-
-    public Deque<Long> getPendingChunks() {
-        return pendingChunks;
     }
 
     /**

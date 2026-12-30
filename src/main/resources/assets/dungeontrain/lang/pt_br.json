@@ -6034,7 +6034,6 @@
   "chat.dungeontrain.train.default_carriages_set_appender": "Vagões padrão definidos em %s. O anexador vai estender ou reduzir sua janela necessária no próximo tick conforme o jogador cruza os limites de pIdx.",
   "chat.dungeontrain.train.train_contact_block_breaking": "A quebra de blocos por contato do trem agora está %s neste mundo (vale a partir do próximo tick). Janela do [sweep.perf] reiniciada — compare o avgMs entre uma janela LIGADA e uma DESLIGADA para atribuir o custo.",
   "chat.dungeontrain.train.train_contact_block_breaking_2": "Quebra de blocos por contato do trem: %s%s",
-  "chat.dungeontrain.train.track_generation_now_existing": "A geração de trilhos agora está %s. Os trilhos existentes são preservados; isto só afeta futuros carregamentos de chunk e varreduras por tick.",
   "chat.dungeontrain.train.difficulty_level_set_game": "Nível de dificuldade definido em %s — o jogo agora trata todos como se tivessem viajado %s vagões, então o HUD, a geração de mobs, as etapas de introdução, o saque e as trocas dos aldeões se ajustam. O deslocamento fica fixo conforme você viaja, então o nível efetivo acompanha o progresso real — execute isto de novo para reancorá-lo, ou 'difficulty auto' para limpá-lo. Mobs já gerados mantêm o equipamento que têm.",
   "chat.dungeontrain.train.difficulty_offset_cleared_everything": "Deslocamento de dificuldade limpo. Tudo volta a seguir a distância real que você viajou.",
   "chat.dungeontrain.train.replaying_intro_cinematic": "Reproduzindo a cinemática de introdução — %s.",

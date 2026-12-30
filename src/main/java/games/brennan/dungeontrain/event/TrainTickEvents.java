@@ -7,7 +7,6 @@ import games.brennan.dungeontrain.ship.sable.DeadRiderServerCarry;
 import games.brennan.dungeontrain.util.AsyncPerfLog;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import games.brennan.dungeontrain.DungeonTrain;
-import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.editor.VariantOverlayRenderer;
 import games.brennan.dungeontrain.perf.CpuLoadSampler;
 import games.brennan.dungeontrain.perf.EntityTickSplit;
@@ -78,9 +77,8 @@ import java.util.UUID;
 /**
  * Per-tick server logic for trains. The train architecture is now N
  * single-carriage Sable sub-levels grouped by {@code trainId}; this class
- * dispatches per-train work (kill-ahead runway clearance, track-fill,
- * tunnel-fill) onto a designated lead or tail carriage rather than running
- * heavy operations once per carriage.
+ * dispatches per-train work (kill-ahead runway clearance) onto a designated
+ * carriage rather than running heavy operations once per carriage.
  *
  * <p>Block clearance is primarily pre-emptive: the corridor envelope is carved at world-gen time
  * ({@code TrackGenerator.placeTracksForChunk}) and re-swept when a chunk loads
@@ -181,10 +179,6 @@ public final class TrainTickEvents {
      */
     private static final Set<String> TRAIN_PASSENGER_NAMESPACES = Set.of("playermob");
 
-    /** Phase + period for the periodic track-fill drain. */
-    private static final int TRACK_FILL_PERIOD_TICKS = 10;
-    private static final int TRACK_FILL_PHASE_OFFSET = 5;
-
     /**
      * Per-tick nanoTime budget for the deferred upside-down-mirror drain (the streaming scenery, not the
      * train's own path — that goes through the un-budgeted backstop). Bounds the added main-thread cost so
@@ -212,8 +206,6 @@ public final class TrainTickEvents {
      * same world/spot (like {@code physicsfreeze}). Not persisted; testing aid only.
      */
     public static volatile boolean mirrorDrainLegacy = false;
-
-    private static int tickCounter = 0;
 
     /** Min ticks between two {@link #logBreaks} lines, so ploughing a wall can't flood the log. 20t = 1s. */
     private static final int BREAK_LOG_THROTTLE_TICKS = 20;
@@ -441,7 +433,6 @@ public final class TrainTickEvents {
             // train culled elsewhere, and the marker/queue outlive the train. Backstop is a no-op with no
             // train; the budgeted drain orders by nearest player instead.
             drainPendingMirrors(level, trainsById);
-            tickCounter++;
             return;
         }
 
@@ -627,21 +618,6 @@ public final class TrainTickEvents {
         // TrainChainManager also stays disabled — chains were a VS-wall
         // workaround. See plans/wild-leaping-taco.md.
 
-        // Track-fill drains the tail's pendingChunks queue. The tail
-        // (lowest pIdx) rarely changes once the train is moving forward
-        // — only when the appender extends the train backward — so the
-        // queue stays put across most of the train's lifetime.
-        if (DungeonTrainConfig.getGenerateTracks()
-            && Math.floorMod(tickCounter, TRACK_FILL_PERIOD_TICKS) == TRACK_FILL_PHASE_OFFSET) {
-            for (List<Trains.Carriage> train : trainsById.values()) {
-                Trains.Carriage tail = Trains.tail(train);
-                if (tail != null) {
-                    TrackGenerator.fillRenderDistance(level, tail.ship(), tail.provider());
-                }
-            }
-        }
-        long tAfterTracks = System.nanoTime();
-
         // Deferred upside-down-mirror drain: a train-fall BACKSTOP (force-apply the chunks under/ahead of
         // the train, bypassing the budget, so the flipped corridor is never missing) + a nanoTime-budgeted
         // nearest-first drain of streaming scenery, so the ~7 ms/chunk mirror is spread across ticks
@@ -673,7 +649,7 @@ public final class TrainTickEvents {
             for (List<Trains.Carriage> train : trainsById.values()) totalCarriages += train.size();
             int nearCarriages = countNearCarriages(level, trainsById);
             AsyncPerfLog.debug(PERF_LOGGER, 
-                "[stuck.timing] tick={} total={}ms appender={}ms overlay={}ms find={}ms kill={}ms wedged={}ms sweep={}ms tracks={}ms mirror={}ms tunnels={}ms trains={} carriages={} near={} killed={} broke={} slowTicks={}",
+                "[stuck.timing] tick={} total={}ms appender={}ms overlay={}ms find={}ms kill={}ms wedged={}ms sweep={}ms mirror={}ms tunnels={}ms trains={} carriages={} near={} killed={} broke={} slowTicks={}",
                 level.getGameTime(), totalMs,
                 (tAfterAppender - t0) / 1_000_000,
                 (tAfterOverlay - tAfterAppender) / 1_000_000,
@@ -681,12 +657,10 @@ public final class TrainTickEvents {
                 (tAfterKill - tAfterFindTrains) / 1_000_000,
                 (tAfterWedged - tAfterKill) / 1_000_000,
                 (tAfterFluid - tAfterWedged) / 1_000_000,
-                (tAfterTracks - tAfterFluid) / 1_000_000,
-                (tAfterMirror - tAfterTracks) / 1_000_000,
+                (tAfterMirror - tAfterFluid) / 1_000_000,
                 (tAfterTunnels - tAfterMirror) / 1_000_000,
                 trainsById.size(), totalCarriages, nearCarriages, killVictims, blocksBroken, slowTicks.getAsLong());
         }
-        tickCounter++;
     }
 
     /**
@@ -954,9 +928,7 @@ public final class TrainTickEvents {
     private static int sweepFootprint(ServerLevel level, List<Trains.Carriage> train, int breakBudget) {
         DungeonTrainWorldData data = DungeonTrainWorldData.get(level);
         boolean breakBlocks = data.getEffectiveBreakBlocksOnContact();
-        // Rail floor comes from WORLD DATA, not from provider.getTrackGeometry(): that field is only
-        // ever set on the SEED carriage (TrainAssembler.spawnTrain), while every group the appender
-        // adds leaves it null — so deriving the floor per-carriage disabled breaking on all of them.
+        // Rail floor comes from WORLD DATA, which every carriage group shares.
         // TrackGeometry.from(dims, trainY) is the canonical derivation the worldgen corridor carve
         // and ~15 other call sites already use, so this floor agrees with the geometry that cleared
         // the corridor in the first place. Level-wide, so it is computed once per sweep.

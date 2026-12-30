@@ -14088,15 +14088,6 @@
       ]
     }
   },
-  "chat.dungeontrain.train.track_generation_now_existing": {
-    "1": {
-      "label": "ON or OFF, already translated",
-      "examples": [
-        "ON",
-        "OFF"
-      ]
-    }
-  },
   "chat.dungeontrain.train.difficulty_level_set_game": {
     "1": {
       "label": "the value the command reports here",
