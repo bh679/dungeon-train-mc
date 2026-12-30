@@ -1,5 +1,8 @@
 package games.brennan.dungeontrain.train;
 
+import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * Which entities the kill-ahead pass in {@code TrainTickEvents#killEntitiesAhead} may discard: the
  * ones standing in the runway the train is about to drive through, and nothing beside or under it.
@@ -61,6 +64,29 @@ public final class RunwayZone {
         boolean levelWithTrain = within(x, minX, maxX) && within(z, minZ, maxZ)
             && (signY == 0 || within(y, minY, maxY));
         return !levelWithTrain;
+    }
+
+    /**
+     * The box to search for entities {@link #isInRunway} could accept, or null for an idle train.
+     *
+     * <p>A train moving along one horizontal axis only needs the strip ahead of its leading face.
+     * Searching its whole length cost more the further apart players were, and everything found level
+     * with the train was then spared. Any other direction searches the whole stretched box.</p>
+     */
+    @Nullable
+    public static AABB searchBox(AABB train, double lookahead, double signX, double signY, double signZ) {
+        if (signX == 0 && signY == 0 && signZ == 0) return null;
+        if (signY == 0 && signZ == 0) {
+            return signX > 0
+                ? new AABB(train.maxX, train.minY, train.minZ, train.maxX + lookahead, train.maxY, train.maxZ)
+                : new AABB(train.minX - lookahead, train.minY, train.minZ, train.minX, train.maxY, train.maxZ);
+        }
+        if (signY == 0 && signX == 0) {
+            return signZ > 0
+                ? new AABB(train.minX, train.minY, train.maxZ, train.maxX, train.maxY, train.maxZ + lookahead)
+                : new AABB(train.minX, train.minY, train.minZ - lookahead, train.maxX, train.maxY, train.minZ);
+        }
+        return train.expandTowards(signX * lookahead, signY * lookahead, signZ * lookahead);
     }
 
     private static boolean within(double v, double min, double max) {

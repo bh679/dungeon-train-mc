@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.builder.relay;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.builder.BuilderPhotoPaths;
+import games.brennan.dungeontrain.editor.EditorAuthority;
 import games.brennan.dungeontrain.editor.EditorDirtyCheck;
 import games.brennan.dungeontrain.editor.TemplateLootPrefabs;
 import games.brennan.dungeontrain.editor.TemplateSidecars;
@@ -84,7 +85,9 @@ public final class BuilderRelayDownload {
         /** Too tall to stand on the Workbench layer; nothing was written. */
         TOO_TALL,
         /** This relay row is already on the Workbench shelf; {@code Result.id} names it. Nothing was written. */
-        STAGED_ALREADY
+        STAGED_ALREADY,
+        /** The player is neither the host nor an operator; nothing was fetched or written. */
+        NOT_ALLOWED
     }
 
     /**
@@ -130,6 +133,9 @@ public final class BuilderRelayDownload {
      * has to have profiles on, and the player has to have granted network consent. Fail-closed, and
      * the same posture in both directions — a player who has not consented to their builds going up
      * is not asked to accept them coming down either.</p>
+     *
+     * <p>And on who is asking: what lands here is the whole server's, so only its host or an operator
+     * may put it there ({@link EditorAuthority}).</p>
      */
     public static CompletableFuture<Result> download(ServerPlayer player, ServerLevel level, int relayId) {
         return download(player, level, relayId, BuilderRelayInstall.Resolution.AS_IS, "", "", "", false, false, "");
@@ -184,12 +190,20 @@ public final class BuilderRelayDownload {
                                                      String newName, String ownerUuid, String ownerName,
                                                      boolean live, boolean overwriteUnsaved, String parentId,
                                                      PrefabAnswer prefabs) {
+        if (!EditorAuthority.canManage(player)) return refused(player, relayId);
         return fetch(player, level, relayId, ownerUuid, live).thenCompose(fetched -> fetched.failed()
                 ? CompletableFuture.completedFuture(Result.of(fetched.failure()))
                 : onServer(level, () -> install(level, fetched.build(), resolution, newName,
                         new BuildCredits.Credit(fetched.owner(), ownerName, System.currentTimeMillis()), fetched.mine(),
                         overwriteUnsaved, parentId == null ? "" : parentId,
                         prefabs == null ? PrefabAnswer.UNASKED : prefabs)));
+    }
+
+    /** The answer to a player who may not change this server's templates — see {@link EditorAuthority}. */
+    static CompletableFuture<Result> refused(ServerPlayer player, int relayId) {
+        LOGGER.warn("[DungeonTrain] Builder relay download: id={} refused, {} is neither host nor operator",
+                relayId, player == null ? "nobody" : player.getName().getString());
+        return CompletableFuture.completedFuture(Result.of(Outcome.NOT_ALLOWED));
     }
 
     /**

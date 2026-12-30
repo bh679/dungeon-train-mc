@@ -326,13 +326,15 @@ public final class ArchiveBotBookEvents {
     }
 
     /**
-     * Whether {@code playerName} wrote {@code book}: either they signed and kept it, or it is a shared copy
-     * the relay marked as its holder's own. The name must match too, as a marked copy can change hands.
+     * Whether {@code playerName} wrote {@code book}: their name is on it, and they either signed and kept it
+     * or it is a shared copy. A shared copy counts by its pool id alone: the relay's "yours" mark only arrives
+     * some time after the book is held, or never if that request fails.
      */
     static boolean isOwnBook(ItemStack book, String playerName) {
         WrittenBookContent content = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
         if (!book.is(Items.WRITTEN_BOOK) || content == null || !content.author().equals(playerName)) return false;
-        return PlayerWrittenBookTag.isPlayerWritten(book) || BookModerationTag.read(book).isOwn();
+        return PlayerWrittenBookTag.isPlayerWritten(book) || SharedBookReadTag.readId(book).isPresent()
+            || BookModerationTag.read(book).isOwn();
     }
 
     static String keyOf(ItemStack book) {
