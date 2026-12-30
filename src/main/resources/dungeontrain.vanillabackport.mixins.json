@@ -11,6 +11,7 @@
     "vanillabackport.CreakingHeartSettingsMixin",
     "vanillabackport.CreakingHomeNodeEvaluatorMixin",
     "vanillabackport.CreakingPlayerMobPreyMixin",
+    "vanillabackport.CreakingWatchedMixin",
     "vanillabackport.DeadSpearMixin",
     "vanillabackport.DtOverworldSulfurRuleMixin",
     "vanillabackport.SpearChargeTrainFrameMixin",
