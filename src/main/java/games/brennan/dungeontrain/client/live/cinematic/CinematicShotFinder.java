@@ -66,8 +66,12 @@ public final class CinematicShotFinder {
     static final double MIN_CLEAR = 4.0;
     /** Terrain may shorten a distance to this share of what was asked before the next one is tried. */
     private static final double KEEP_SHARE = 0.75;
-    /** How far the camera's path along the track is checked for terrain (3 s at train speed). */
-    static final double LOOK_AHEAD = 6.0;
+    /** A shot starts only with this much of the way ahead clear, so it lasts (6 s at train speed). */
+    static final double START_AHEAD = 12.0;
+    /** Before a start, the view to the player is tried from this many blocks apart along that way. */
+    private static final double START_AHEAD_STEP = 4.0;
+    /** A running shot is cut only when land is this close in front of the camera (1 s at train speed). */
+    static final double CUT_AHEAD = 2.0;
 
     /** How far across the carriage a wall is looked for, as {@code TrainExposure.WALL_SCAN}. */
     private static final int WALL_SCAN = 8;
@@ -178,7 +182,7 @@ public final class CinematicShotFinder {
                 Vec3 clear = SnapshotCamera.clipTowardOpenAir(level, player, chest, want);
                 double reach = clear.distanceTo(chest);
                 if (reach < Math.max(MIN_CLEAR, distance * KEEP_SHARE)) continue;
-                if (!pathClear(level, player, carriage, clear)) continue;
+                if (!wayAheadClear(level, player, carriage, chest, clear)) continue;
                 Vector3d cameraLocal = toLocal(carriage, clear);
                 return new Plan(scan.place(), carriage, cameraLocal, new Vector3d(feet), side, reach, wide);
             }
@@ -186,24 +190,36 @@ public final class CinematicShotFinder {
         return null;
     }
 
-    /**
-     * Tick time: nothing in the terrain between the camera and the player, nor on the camera's path
-     * for the next few seconds. The camera rides with the train, so the land comes at it.
-     */
-    static boolean viewClear(ClientLevel level, LocalPlayer player, ClientSubLevel carriage, Vector3d cameraLocal) {
-        Vector3d feet = feetLocal(carriage, player);
-        Vec3 chest = toWorld(carriage, new Vector3d(feet.x, feet.y + player.getBbHeight() * 0.6, feet.z));
+    /** Tick time: no land about to reach the camera. It rides with the train, so the land comes at it. */
+    static boolean cameraClear(ClientLevel level, LocalPlayer player, ClientSubLevel carriage, Vector3d cameraLocal) {
         Vec3 camera = toWorld(carriage, cameraLocal);
-        if (!unblocked(level, player, chest, camera)) return false;
-        return pathClear(level, player, carriage, camera);
+        return unblocked(level, player, camera, camera.add(forward(carriage).scale(CUT_AHEAD)));
     }
 
-    private static boolean pathClear(ClientLevel level, LocalPlayer player, ClientSubLevel carriage, Vec3 camera) {
-        // The train's own forward: local +X turned into the world.
+    /** Tick time: no land between the camera and the player right now. */
+    static boolean sightClear(ClientLevel level, LocalPlayer player, ClientSubLevel carriage, Vector3d cameraLocal) {
+        Vector3d feet = feetLocal(carriage, player);
+        Vec3 chest = toWorld(carriage, new Vector3d(feet.x, feet.y + player.getBbHeight() * 0.6, feet.z));
+        return unblocked(level, player, chest, toWorld(carriage, cameraLocal));
+    }
+
+    /** Where the train will carry them over the next seconds: room for the camera, and the player in view. */
+    private static boolean wayAheadClear(ClientLevel level, LocalPlayer player, ClientSubLevel carriage,
+                                         Vec3 chest, Vec3 camera) {
+        Vec3 forward = forward(carriage);
+        if (!unblocked(level, player, camera, camera.add(forward.scale(START_AHEAD)))) return false;
+        for (double ahead = START_AHEAD_STEP; ahead <= START_AHEAD; ahead += START_AHEAD_STEP) {
+            Vec3 on = forward.scale(ahead);
+            if (!unblocked(level, player, chest.add(on), camera.add(on))) return false;
+        }
+        return true;
+    }
+
+    /** The train's own forward: local +X turned into the world. */
+    private static Vec3 forward(ClientSubLevel carriage) {
         Vector3d origin = carriage.logicalPose().transformPosition(new Vector3d(0, 0, 0));
         Vector3d ahead = carriage.logicalPose().transformPosition(new Vector3d(1, 0, 0));
-        Vec3 forward = new Vec3(ahead.x - origin.x, ahead.y - origin.y, ahead.z - origin.z).normalize();
-        return unblocked(level, player, camera, camera.add(forward.scale(LOOK_AHEAD)));
+        return new Vec3(ahead.x - origin.x, ahead.y - origin.y, ahead.z - origin.z).normalize();
     }
 
     private static boolean unblocked(ClientLevel level, LocalPlayer player, Vec3 from, Vec3 to) {

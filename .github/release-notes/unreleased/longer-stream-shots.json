@@ -1,0 +1,17 @@
+{
+  "id": "longer-stream-shots",
+  "version": "0.3038.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Longer cinematic shots on streams",
+  "summary": "Outside shots on your live stream now start sooner, last longer and follow you as you walk along the train.",
+  "highlights": [],
+  "pr": 3966,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
