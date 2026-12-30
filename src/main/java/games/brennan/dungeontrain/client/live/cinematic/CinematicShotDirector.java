@@ -181,8 +181,9 @@ public final class CinematicShotDirector {
         nextShotTick = tick + CinematicShotRules.waitTicks(mode, onPassedCarriage(), reason);
         if (reason == Cut.LOAD) loadOkStreak = 0;
         status = "waiting: after " + reason;
-        log("[DungeonTrain] cinematic shot cut: {}, {} frames, last draw {} ms, next in {} s", reason, frames,
-            Math.round(drawNanos / 10_000.0) / 100.0, (nextShotTick - tick) / 20);
+        log("[DungeonTrain] cinematic shot cut: {}, {} frames, last draw {} ms, {} fps, {} ticks/s, next in {} s",
+            reason, frames, Math.round(drawNanos / 10_000.0) / 100.0, lastFps, Math.round(lastTps * 10) / 10.0,
+            (nextShotTick - tick) / 20);
     }
 
     /** What stops any shot, running or not; null when nothing does. */

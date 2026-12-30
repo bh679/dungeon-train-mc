@@ -451,6 +451,7 @@ neoForge {
             // stream against scripts/live/stub-relay.py and walks every case, logging each step
             // (client/live/cinematic/CinematicProbe). Dev builds only.
             if (project.hasProperty('cinematicProbe')) {
+                // -PcinematicProbe=walk: only a walk along the roof during a shot, then a full-length one.
                 // -PcinematicProbe=variety: only wide shots, one at each of several distances.
                 systemProperty 'dungeontrain.cinematicProbe', (project.property('cinematicProbe').toString() ?: 'true')
             }
