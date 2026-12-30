@@ -39,7 +39,7 @@ public final class CinematicApproach {
     static final double LOOK_AHEAD_SECONDS = 4.0;
     static final int MAX_AHEAD = 12;
     /** Further than this in one tick is a teleport, not a step. */
-    private static final double MAX_STEP = 1.5;
+    private static final double MAX_STEP = 0.8;
     /** How far to either side a gap is looked for: the room's inside is seven wide at most. */
     static final int SIDESTEP = 3;
     /** A block at foot height can be jumped or is a step; one at these heights stops the player. */
@@ -123,29 +123,44 @@ public final class CinematicApproach {
         return OptionalInt.empty();
     }
 
-    /** Tick time: the first spot on the player's way that an outside camera could see, or null. */
-    @Nullable
-    static Spot spotAhead(ClientLevel level, LocalPlayer player) {
+    /**
+     * Tick time: the spots on the player's way that are open to an outside camera, nearest first. The nearest
+     * is often tucked against the end of the carriage they are leaving, so the caller tries the next ones too.
+     */
+    static List<Spot> spotsAhead(ClientLevel level, LocalPlayer player) {
         double speed = speed();
         int reach = blocksAhead(speed);
         ClientSubLevel here = lastCarriage;
-        if (reach == 0 || here == null || here.isRemoved()) return null;
+        if (reach == 0 || here == null || here.isRemoved()) return List.of();
         Vector3d feet = CinematicShotFinder.feetLocal(here, player);
-        if (CinematicShotFinder.scan(here, player, feet).place() != Place.NONE) return null;
+        if (CinematicShotFinder.scan(here, player, feet).place() != Place.NONE) return List.of();
         int dir = speed > 0 ? 1 : -1;
         List<ClientSubLevel> train = carriagesAlong(level, player, here, feet, dir * reach);
-        Passable way = (ahead, across) ->
-            passable(train, CinematicShotFinder.toWorld(here, new Vector3d(feet.x + dir * ahead, feet.y, feet.z + across)));
+        Passable way = way(train, here, feet, dir);
+        List<Spot> spots = new ArrayList<>();
         int across = 0;
         for (int ahead = 1; ahead <= reach; ahead++) {
             OptionalInt lane = nextLane(way, ahead, across);
-            if (lane.isEmpty()) return null;
+            if (lane.isEmpty()) break;
             across = lane.getAsInt();
             Vec3 at = CinematicShotFinder.toWorld(here, new Vector3d(feet.x + dir * ahead, feet.y, feet.z + across));
             Spot spot = spotAt(train, player, at);
-            if (spot != null) return spot;
+            if (spot != null) spots.add(spot);
         }
-        return null;
+        return spots;
+    }
+
+    private static Passable way(List<ClientSubLevel> train, ClientSubLevel here, Vector3d feet, int dir) {
+        return (ahead, across) ->
+            passable(train, CinematicShotFinder.toWorld(here, new Vector3d(feet.x + dir * ahead, feet.y, feet.z + across)));
+    }
+
+    /** Dev probe: which way to sidestep for the next block along the train, or empty when nothing leads on. */
+    static OptionalInt laneNow(ClientLevel level, LocalPlayer player, int dir) {
+        ClientSubLevel here = CinematicShotFinder.carriageUnder(level, player);
+        if (here == null) return OptionalInt.empty();
+        Vector3d feet = CinematicShotFinder.feetLocal(here, player);
+        return nextLane(way(carriagesAlong(level, player, here, feet, dir * 2), here, feet, dir), 1, 0);
     }
 
     @Nullable

@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.live.cinematic;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
+import games.brennan.dungeontrain.client.snapshot.CarriageOcclusion;
 import games.brennan.dungeontrain.client.snapshot.SnapshotCamera;
 import games.brennan.dungeontrain.ship.CarriageDeck;
 import games.brennan.dungeontrain.wind.TrainExposure;
@@ -175,12 +176,17 @@ public final class CinematicShotFinder {
         ClientSubLevel carriage = carriageUnder(level, player);
         if (carriage == null) return null;
         Vector3d here = feetLocal(carriage, player);
-        return find(level, player, new Spot(carriage, here, scan(carriage, player, here)), preferSide, wide);
+        return find(level, player, new Spot(carriage, here, scan(carriage, player, here)), preferSide, wide, false);
     }
 
-    /** Tick time: a camera spot with clear air to {@code spot}, whether or not the player is there yet; or null. */
+    /**
+     * Tick time: a camera spot with clear air to {@code spot}, whether or not the player is there yet; or null.
+     * {@code pastCarriages} also asks that no carriage block stands between, which the camera itself only
+     * finds out once the shot runs.
+     */
     @Nullable
-    static Plan find(ClientLevel level, LocalPlayer player, Spot spot, int preferSide, boolean wide) {
+    static Plan find(ClientLevel level, LocalPlayer player, Spot spot, int preferSide, boolean wide,
+                     boolean pastCarriages) {
         ClientSubLevel carriage = spot.carriage();
         Scan scan = spot.scan();
         if (scan.place() == Place.NONE) return null;
@@ -201,6 +207,7 @@ public final class CinematicShotFinder {
                 if (reach < Math.max(MIN_CLEAR, distance * KEEP_SHARE)) continue;
                 if (!wayAheadClear(level, player, carriage, chest, clear)) continue;
                 Vector3d cameraLocal = toLocal(carriage, clear);
+                if (pastCarriages && !carriagesClear(level, player, carriage, feet, cameraLocal)) continue;
                 return new Plan(scan.place(), carriage, cameraLocal, new Vector3d(feet), side, reach, wide);
             }
         }
@@ -218,6 +225,17 @@ public final class CinematicShotFinder {
                               Vector3d cameraLocal) {
         Vec3 chest = toWorld(carriage, new Vector3d(feet.x, feet.y + player.getBbHeight() * 0.6, feet.z));
         return unblocked(level, player, chest, toWorld(carriage, cameraLocal));
+    }
+
+    /** Tick time: no carriage block between the camera and someone standing at {@code feet}. */
+    static boolean carriagesClear(ClientLevel level, LocalPlayer player, ClientSubLevel carriage, Vector3d feet,
+                                  Vector3d cameraLocal) {
+        Vec3 at = toWorld(carriage, feet);
+        return !CarriageOcclusion.blocked(
+            CarriageOcclusion.gatherNearby(level, at, CinematicShotCamera.OCCLUSION_RADIUS, 1.0f),
+            toWorld(carriage, cameraLocal),
+            at.add(0, player.getBbHeight() * 0.6, 0),
+            at.add(0, player.getEyeHeight() * 0.85, 0));
     }
 
     /** Where the train will carry them over the next seconds: room for the camera, and the player in view. */

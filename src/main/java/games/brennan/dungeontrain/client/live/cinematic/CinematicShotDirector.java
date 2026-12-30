@@ -26,6 +26,7 @@ import org.joml.Vector3d;
 import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.OptionalInt;
 
 /**
@@ -56,6 +57,8 @@ public final class CinematicShotDirector {
     private static final String PRETEND_WEAK = "dungeontrain.cinematicPretendWeak";
 
     private static final int FIND_EVERY = 10;
+    /** The way ahead is tried more often: a walking player crosses a room in two seconds. */
+    private static final int FIND_AHEAD_EVERY = 4;
     private static final int VIEW_CHECK_EVERY = 4;
     /** Stream frames in a row with no clear camera before the shot is cut. */
     private static final int MISSED_LIMIT = 3;
@@ -96,6 +99,9 @@ public final class CinematicShotDirector {
     @Nullable private static CinematicShotCamera camera;
     /** What the director last did and why, for the debug read-out and the tests' log. */
     private static String status = "idle";
+
+    /** Dev probe only: count the computer as fast enough, since macOS holds a hidden test window at 30 fps. */
+    static volatile boolean probeSkipsLoad;
 
     private CinematicShotDirector() {}
 
@@ -157,33 +163,38 @@ public final class CinematicShotDirector {
             status = "waiting: load (" + lastFps + " fps, " + Math.round(lastTps * 10) / 10.0 + " ticks/s)";
             return;
         }
+        boolean probing = CinematicShotFinder.probeWideDistance > 0;
+        if (!probing && tick % FIND_AHEAD_EVERY == 0) {
+            CinematicShotFinder.Plan ahead = findAhead(level, player);
+            if (ahead != null) {
+                start(mode, ahead, true);
+                return;
+            }
+        }
         if (tick % FIND_EVERY != 0) return;
         // Every second shot is a wide one; where the land allows none, that turn is a close shot.
-        boolean probing = CinematicShotFinder.probeWideDistance > 0;
         CinematicShotFinder.Plan found = nextWide || probing
             ? CinematicShotFinder.find(level, player, preferSide, true) : null;
         if (found == null && !probing) found = CinematicShotFinder.find(level, player, preferSide, false);
-        if (found != null) {
-            start(mode, found, false);
+        if (found == null) {
+            status = "waiting: no visible spot";
             return;
         }
-        CinematicShotFinder.Plan ahead = probing ? null : findAhead(level, player);
-        if (ahead != null) {
-            start(mode, ahead, true);
-            return;
-        }
-        status = "waiting: no visible spot";
+        start(mode, found, false);
     }
 
     /** A shot of the spot the player is walking to, or null. Only while they can't be seen where they are. */
     @Nullable
     private static CinematicShotFinder.Plan findAhead(ClientLevel level, LocalPlayer player) {
         if (tick < nextEarlyTick) return null;
-        CinematicShotFinder.Spot spot = CinematicApproach.spotAhead(level, player);
-        if (spot == null) return null;
-        CinematicShotFinder.Plan found = nextWide
-            ? CinematicShotFinder.find(level, player, spot, preferSide, true) : null;
-        return found != null ? found : CinematicShotFinder.find(level, player, spot, preferSide, false);
+        List<CinematicShotFinder.Spot> spots = CinematicApproach.spotsAhead(level, player);
+        for (boolean wide : nextWide ? new boolean[] {true, false} : new boolean[] {false}) {
+            for (CinematicShotFinder.Spot spot : spots) {
+                CinematicShotFinder.Plan found = CinematicShotFinder.find(level, player, spot, preferSide, wide, true);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static void start(CinematicShots mode, CinematicShotFinder.Plan found, boolean early) {
@@ -268,7 +279,8 @@ public final class CinematicShotDirector {
         Vector3d feet = CinematicShotFinder.feetLocal(carriage, player);
         double fromAnchor = Math.abs(feet.x - p.anchorLocal().x);
         if (arriveBy > 0 && tick % VIEW_CHECK_EVERY == 0 && fromAnchor <= LEASH
-                && visibleFrom(p.side(), level, player)) {
+                && visibleFrom(p.side(), level, player)
+                && CinematicShotFinder.carriagesClear(level, player, carriage, feet, cam.cameraLocalNow())) {
             arrive(cam, p.place());
         }
         boolean waiting = arriveBy > 0;
@@ -308,6 +320,7 @@ public final class CinematicShotDirector {
         }
         lastFps = fps;
         lastTps = tps;
+        if (probeSkipsLoad) return true;
         if (!running) return CinematicLoadGate.canStart(mode, fps, tps, known);
         lowestFps = Math.min(lowestFps, fps);
         if (known) lowestTps = Math.min(lowestTps, tps);

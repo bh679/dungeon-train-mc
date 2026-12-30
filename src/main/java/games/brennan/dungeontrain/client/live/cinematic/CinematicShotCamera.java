@@ -36,7 +36,7 @@ final class CinematicShotCamera implements CinematicStreamPass.Shot {
     /** How quickly the aim catches up with the player (per second; higher is tighter). */
     private static final double AIM_FOLLOW = 5.0;
     private static final int OCCLUSION_EVERY = 5;
-    private static final double OCCLUSION_RADIUS = 14.0;
+    static final double OCCLUSION_RADIUS = 14.0;
     private static final int BLOCKED_LIMIT = 2;
 
     private final ClientSubLevel carriage;
