@@ -1,0 +1,17 @@
+{
+  "id": "settings-link-opens-row-tab",
+  "version": "0.3005.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "ui"
+  ],
+  "title": "Chat links to a setting open the right tab",
+  "summary": "Clicking a chat link to a setting, such as Turn off Train Crawl, opens Dungeon Train settings on that setting's tab with it highlighted.",
+  "highlights": [],
+  "pr": 3935,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
