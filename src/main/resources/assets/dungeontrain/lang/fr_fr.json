@@ -7071,6 +7071,7 @@
   "chat.dungeontrain.custom_content.now_disabled": "%s a désactivé le contenu de train personnalisé dans ce monde. Les nouveaux wagons utiliseront les modèles d'origine.",
   "chat.dungeontrain.custom_content.already_kept": "Le contenu de train personnalisé est déjà activé dans ce monde.",
   "chat.dungeontrain.custom_content.already_disabled": "Le contenu de train personnalisé est déjà désactivé dans ce monde.",
+  "chat.dungeontrain.host_or_op_only": "Ici, seul l'hôte ou un opérateur peut faire cela.",
   "chat.dungeontrain.custom_content.dev_ignored": "Le contenu de train personnalisé reste activé et cette partie est toujours comptée (version de développement).",
   "chat.dungeontrain.lucky_loot.bonus": "Quelle chance ! %s objet(s) en plus sont apparus dans ce coffre.",
   "chat.dungeontrain.lucky_loot.vase_bonus": "Quelle chance ! Un objet en plus est tombé de ce vase.",

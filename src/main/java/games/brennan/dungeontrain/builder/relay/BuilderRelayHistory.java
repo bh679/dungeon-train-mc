@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.builder.relay;
 
+import games.brennan.dungeontrain.editor.EditorAuthority;
 import games.brennan.dungeontrain.net.relay.RelayTarget;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.server.level.ServerLevel;
@@ -47,7 +48,7 @@ public final class BuilderRelayHistory {
     /** Every seq the history of {@code relayId} holds, oldest first; null or empty when there is none to show. */
     public static CompletableFuture<List<Integer>> index(ServerPlayer player, ServerLevel level, int relayId,
                                                          boolean live) {
-        return switch (route(live)) {
+        return switch (route(player, live)) {
             case ADMIN -> SharedCarriageClient.historyIndex(relayId, live);
             case OWNER -> secret(player, level, relayId).thenCompose(secret -> secret.isEmpty()
                 ? CompletableFuture.completedFuture((List<Integer>) null)
@@ -59,7 +60,7 @@ public final class BuilderRelayHistory {
     /** The build as it stood at {@code seq}, or null when it cannot be had. */
     public static CompletableFuture<SharedCarriageClient.HistoryFrame> frame(ServerPlayer player, ServerLevel level,
                                                                             int relayId, int seq, boolean live) {
-        return switch (route(live)) {
+        return switch (route(player, live)) {
             case ADMIN -> SharedCarriageClient.historyFrame(relayId, seq, live);
             case OWNER -> secret(player, level, relayId).thenCompose(secret -> secret.isEmpty()
                 ? CompletableFuture.completedFuture((SharedCarriageClient.HistoryFrame) null)
@@ -68,8 +69,9 @@ public final class BuilderRelayHistory {
         };
     }
 
-    private static Route route(boolean live) {
-        return routeOf(!RelayTarget.adminSearchBase().isEmpty(), live);
+    /** The admin URL is the install's, so only its host or an operator reads through it. */
+    private static Route route(ServerPlayer player, boolean live) {
+        return routeOf(!RelayTarget.adminSearchBase().isEmpty() && EditorAuthority.canManage(player), live);
     }
 
     /** The owner secret of {@code relayId} for this player, or "" when they cannot show one. */
