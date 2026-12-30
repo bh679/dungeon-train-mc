@@ -381,6 +381,10 @@ public final class BoardingProgressEvents {
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         LAST_NOTIFIED_TIER.put(player.getUUID(), 0);
+        // A leader who died leads no more. On a shared world they come back on the train, maybe many
+        // carriages from where they fell, and the jump must not be booked as carriages travelled.
+        BoardingProgressData progress = BoardingProgressData.get(player.serverLevel());
+        if (player.getUUID().equals(progress.activeLeaderUUID())) progress.clearLeader();
         // The respawn clone carries no RUN_SPAWN_X (not copyOnDeath), and the player has already been
         // placed at their respawn position here — so this is the exact origin for the new life.
         // Overwrite unconditionally: this is authoritative, the lazy capture below is only a fallback.

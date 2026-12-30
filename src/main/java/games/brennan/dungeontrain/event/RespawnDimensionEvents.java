@@ -180,6 +180,9 @@ public final class RespawnDimensionEvents {
     private static boolean returnOnSharedWorld(
             ServerPlayer player, MinecraftServer server, DungeonTrainWorldData data, String why) {
         if (!DeadSpectatorEvents.applies(server)) return false;
+        // Vanilla points the connection at the new player only after the respawn event; until then
+        // a same-dimension teleport moves the dead body and leaves the new player at vanilla's spot.
+        if (player.connection != null) player.connection.player = player;
         boolean wasWatching = DeadSpectators.is(player);
         if (!DeadSpectatorEvents.takeReturning(player) && DeadSpectatorEvents.spectateOnReturn(player)) return true;
         if (wasWatching) DeadSpectators.end(player);
@@ -187,6 +190,8 @@ public final class RespawnDimensionEvents {
         Entity alive = DeadSpectators.nearest(player, DeadSpectators.watchable(server, player));
         if (alive != null && alive.level() instanceof ServerLevel partyLevel) {
             placeReturned(player, partyLevel);
+            // The respawn stamped the life's origin at vanilla's spot; it starts where they now stand.
+            BoardingProgressEvents.stampLifeOrigin(player);
             return true;
         }
 
@@ -196,6 +201,7 @@ public final class RespawnDimensionEvents {
         LOGGER.info("[DungeonTrain] {}: nobody else alive, rolled startingDimension={} for {} and the party",
                 why, rolled, player.getName().getString());
         placeOrWake(player, target, data, why);
+        BoardingProgressEvents.stampLifeOrigin(player);
         DeadSpectatorEvents.returnParty(server, target, player);
         return true;
     }
