@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.narrative.BookFactory;
 import games.brennan.dungeontrain.narrative.BookModerationState;
 import games.brennan.dungeontrain.narrative.BookModerationTag;
 import games.brennan.dungeontrain.narrative.PlayerWrittenBookTag;
+import games.brennan.dungeontrain.narrative.SharedBookReadTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.Test;
@@ -39,8 +40,23 @@ class ArchiveOwnBookTest {
         assertTrue(ArchiveBotBookEvents.isOwnBook(book, ME));
     }
 
+    /** The mark only arrives once the relay answers, so a copy handed over before that has none. */
     @Test
-    void aSharedCopyWithNoMarkDoesNotCount() {
+    void aSharedCopyCountsBeforeItIsMarked() {
+        ItemStack book = bookBy(ME);
+        SharedBookReadTag.stampId(book, 52678);
+        assertTrue(ArchiveBotBookEvents.isOwnBook(book, ME));
+    }
+
+    @Test
+    void someoneElsesSharedCopyDoesNotCount() {
+        ItemStack book = bookBy("Friend");
+        SharedBookReadTag.stampId(book, 52678);
+        assertFalse(ArchiveBotBookEvents.isOwnBook(book, ME));
+    }
+
+    @Test
+    void aBookWithOnlyYourNameDoesNotCount() {
         assertFalse(ArchiveBotBookEvents.isOwnBook(bookBy(ME), ME));
     }
 

@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.narrative.NarrativeBookTag;
 import games.brennan.dungeontrain.narrative.RandomBookTag;
 import games.brennan.dungeontrain.narrative.SharedBookReadTag;
 import games.brennan.dungeontrain.narrative.StartingBookTag;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Optional;
@@ -29,6 +30,15 @@ import java.util.OptionalInt;
  * resolves the held stack with it).</p>
  */
 public record BookIdentity(String bookType, String bookId, String story, int letter, int variantIndex) {
+
+    /** Whether {@code player} has the DT book {@code (bookType, bookId)} in either hand, copies included. */
+    public static boolean isHeld(Player player, String bookType, String bookId) {
+        return matches(player.getMainHandItem(), bookType, bookId) || matches(player.getOffhandItem(), bookType, bookId);
+    }
+
+    private static boolean matches(ItemStack stack, String bookType, String bookId) {
+        return resolve(stack).filter(id -> id.bookType().equals(bookType) && id.bookId().equals(bookId)).isPresent();
+    }
 
     /** Resolve {@code stack}'s DT book identity, or empty for non-DT books (vanilla, foreign, unsigned). */
     public static Optional<BookIdentity> resolve(ItemStack stack) {
