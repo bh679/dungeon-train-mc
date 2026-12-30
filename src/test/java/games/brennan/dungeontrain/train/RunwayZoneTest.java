@@ -1,8 +1,11 @@
 package games.brennan.dungeontrain.train;
 
+import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -86,5 +89,38 @@ class RunwayZoneTest {
     void idleTrainHasNoRunway() {
         assertFalse(RunwayZone.isInRunway(MIN_X, MIN_Y, MIN_Z, MAX_X, MAX_Y, MAX_Z,
             LOOK, 0, 0, 0, MAX_X + 3, 79, 3.5, 79, 79 + MOB_HEIGHT));
+    }
+
+    /**
+     * The narrow search box must miss nothing the whole-train box used to find: every mob the runway
+     * rule accepts has to overlap it, whichever way the train is heading.
+     */
+    @Test
+    void searchBoxHoldsEveryMobTheRunwayRuleAccepts() {
+        AABB train = new AABB(-20.3, 78, 0, 20.4, 85, 7);
+        double[][] headings = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {1, 0, 1}, {-1, -1, 0}};
+        for (double[] h : headings) {
+            AABB box = RunwayZone.searchBox(train, LOOK, h[0], h[1], h[2]);
+            int accepted = 0;
+            for (double x = -30; x <= 30; x += 0.5) {
+                for (double y = 66; y <= 96; y += 0.5) {
+                    for (double z = -10; z <= 17; z += 0.5) {
+                        if (!RunwayZone.isInRunway(train.minX, train.minY, train.minZ, train.maxX, train.maxY, train.maxZ,
+                            LOOK, h[0], h[1], h[2], x, y, z, y, y + MOB_HEIGHT)) continue;
+                        accepted++;
+                        assertTrue(box.intersects(x - 0.1, y, z - 0.1, x + 0.1, y + MOB_HEIGHT, z + 0.1),
+                            "missed a mob at " + x + "," + y + "," + z + " heading " + java.util.Arrays.toString(h));
+                    }
+                }
+            }
+            assertTrue(accepted > 0, "no mob accepted heading " + java.util.Arrays.toString(h));
+        }
+    }
+
+    @Test
+    void searchBoxIsOnlyTheStripAheadAndNothingWhenIdle() {
+        AABB train = new AABB(MIN_X, MIN_Y, MIN_Z, MAX_X, MAX_Y, MAX_Z);
+        assertEquals(new AABB(MAX_X, MIN_Y, MIN_Z, MAX_X + LOOK, MAX_Y, MAX_Z), RunwayZone.searchBox(train, LOOK, 1, 0, 0));
+        assertNull(RunwayZone.searchBox(train, LOOK, 0, 0, 0));
     }
 }
