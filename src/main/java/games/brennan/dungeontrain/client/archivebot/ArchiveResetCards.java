@@ -58,11 +58,18 @@ final class ArchiveResetCards {
         int n = Math.min(TITLE_LINES, lines.size());
         int step = c.lineHeight(scale) + 1;
         int pip = 5;
-        int blockH = pip + 5 + n * step;
-        int ty = y + PAD + Math.max(0, (priceTop - y - PAD - blockH) / 2);
+        int ty = y + centredTop(h, pip + 5 + n * step - 1, priceTop - y);
         ArchivePips.draw(c, x + w / 2 - ArchivePips.width(PIPS, pip) / 2, ty, pip, PIPS, pipsLeft, ArchiveCanvas.AMBER);
         for (int i = 0; i < n; i++) c.line(lines.get(i), x + w / 2, ty + pip + 5 + i * step, scale, ArchiveCanvas.AMBER);
         c.click(x, y, w, h, action);
+    }
+
+    /**
+     * Where the pips and title start, from the card's top: in the middle of the whole card, however many price
+     * lines are under them, and higher only when they would touch the price.
+     */
+    static int centredTop(int cardH, int blockH, int priceTop) {
+        return Math.max(PAD, Math.min((cardH - blockH) / 2, priceTop - 2 - blockH));
     }
 
     /** The largest scale at which no word is cut and the title takes at most {@link #TITLE_LINES} lines. */

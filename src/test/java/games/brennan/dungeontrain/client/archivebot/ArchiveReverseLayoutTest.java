@@ -24,6 +24,14 @@ class ArchiveReverseLayoutTest {
     }
 
     @Test
+    void aCardsTitleIsCentredWhateverThePriceTakes() {
+        assertEquals(35, ArchiveResetCards.centredTop(100, 30, 88));
+        assertEquals(35, ArchiveResetCards.centredTop(100, 30, 80), "two price lines don't move it");
+        assertEquals(18, ArchiveResetCards.centredTop(60, 20, 40), "unless it would touch them");
+        assertEquals(4, ArchiveResetCards.centredTop(30, 28, 20), "never off the top");
+    }
+
+    @Test
     void aFitShowsEveryStar() {
         List<double[]> points = List.of(new double[] {400, 400}, new double[] {100, 700}, new double[] {720, 120});
         ArchiveStarView v = ArchiveStarView.fit(points, 138, 73, 9);
