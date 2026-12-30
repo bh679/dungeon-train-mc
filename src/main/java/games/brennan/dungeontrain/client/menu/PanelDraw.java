@@ -49,7 +49,8 @@ public final class PanelDraw {
     }
 
     /**
-     * One line of see-through, full-bright text, vertically centred on {@code y}.
+     * One line of full-bright text, vertically centred on {@code y}. See-through, except while
+     * {@link WorldPanelLayer} is drawing a far menu that blocks should hide.
      *
      * @param zLift how far in front of the panel plane the text sits
      * @param scale world units per font pixel
@@ -65,7 +66,7 @@ public final class PanelDraw {
         float dy = -font.lineHeight / 2f;
         Matrix4f mat = ps.last().pose();
         font.drawInBatch(text, dx, dy, colour, false, mat, buffer,
-            Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+            WorldPanelLayer.textMode(), 0, LightTexture.FULL_BRIGHT);
         ps.popPose();
     }
 

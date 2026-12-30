@@ -1059,11 +1059,10 @@ public final class EditorPlotLabelsRenderer {
             if (entry.inPlot() && isFramePanel(entry)) {
                 games.brennan.dungeontrain.client.ChunkFrameRoomsClient.requestThrottled(entry.modelName());
             }
-            drawPanel(ps, buffer, font, cam, anchor, entry, hitCell, hitRow);
+            // Queued, not drawn here: the layer draws every menu on top of the world, nearest last.
+            WorldPanelLayer.submit(anchor,
+                () -> drawPanel(ps, buffer, font, cam, anchor, entry, hitCell, hitRow));
         }
-
-        buffer.endBatch(PANEL_QUAD);
-        buffer.endBatch();
     }
 
     /**

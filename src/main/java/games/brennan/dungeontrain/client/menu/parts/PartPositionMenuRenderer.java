@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu.parts;
 
+import games.brennan.dungeontrain.client.menu.WorldPanelLayer;
 import games.brennan.dungeontrain.client.menu.PanelDraw;
 import games.brennan.dungeontrain.client.menu.MenuLang;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -125,34 +126,37 @@ public final class PartPositionMenuRenderer {
         Vec3 up = PartPositionMenu.anchorUp();
         Vec3 normal = PartPositionMenu.anchorNormal();
 
-        ps.pushPose();
-        ps.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
-        Matrix3f basis = new Matrix3f(
-            (float) right.x, (float) right.y, (float) right.z,
-            (float) up.x, (float) up.y, (float) up.z,
-            (float) normal.x, (float) normal.y, (float) normal.z
-        );
-        ps.mulPose(new Quaternionf().setFromNormalized(basis));
+        // Queued, not drawn here: the layer draws every menu on top of the world, nearest last.
+        WorldPanelLayer.submit(anchor, () -> {
+            ps.pushPose();
+            ps.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
+            Matrix3f basis = new Matrix3f(
+                (float) right.x, (float) right.y, (float) right.z,
+                (float) up.x, (float) up.y, (float) up.z,
+                (float) normal.x, (float) normal.y, (float) normal.z
+            );
+            ps.mulPose(new Quaternionf().setFromNormalized(basis));
 
-        // Same world-space scale used by every other in-world menu — applied
-        // here so the parts panel shrinks/grows uniformly with the X menu
-        // and block variant menu. Matched on the input side by
-        // {@link PartPositionMenuRaycast}.
-        float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
-        if (worldScale != 1.0f) {
-            ps.scale(worldScale, worldScale, worldScale);
-        }
+            // Same world-space scale used by every other in-world menu — applied
+            // here so the parts panel shrinks/grows uniformly with the X menu
+            // and block variant menu. Matched on the input side by
+            // {@link PartPositionMenuRaycast}.
+            float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
+            if (worldScale != 1.0f) {
+                ps.scale(worldScale, worldScale, worldScale);
+            }
 
-        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
+            MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
 
-        if (PartPositionMenu.screen() == PartPositionMenu.Screen.ROOT) {
-            drawRoot(ps, buffer, font, kind);
-        } else {
-            drawSearch(ps, buffer, font, kind);
-        }
+            if (PartPositionMenu.screen() == PartPositionMenu.Screen.ROOT) {
+                drawRoot(ps, buffer, font, kind);
+            } else {
+                drawSearch(ps, buffer, font, kind);
+            }
 
-        buffer.endBatch(PANEL_QUAD);
-        ps.popPose();
+            buffer.endBatch(PANEL_QUAD);
+            ps.popPose();
+        });
     }
 
     private static void drawRoot(PoseStack ps, MultiBufferSource buffer, Font font, CarriagePartKind kind) {
