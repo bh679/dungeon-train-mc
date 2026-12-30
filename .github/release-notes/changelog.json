@@ -57001,6 +57001,42 @@
       "released": true,
       "released_in": "v0.3061.0",
       "released_at": "2026-12-30T18:09:31Z"
+    },
+    {
+      "id": "live-chat-emojis-on-the-train",
+      "version": "0.3063.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Your chat can send things to your train",
+      "summary": "While you're live with the Live Eye, a flower emoji in the Live chat puts that flower on the train ahead of you, with its sender's name over it. Trees, mushrooms, lanterns, pumpkins and some animals work too, so try a few.",
+      "highlights": [
+        "Everyone can send one at a time, and another once you've passed it.",
+        "Flowers left in a grave room show who left them."
+      ],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3063.0",
+      "released_at": "2026-12-30T18:41:02Z"
+    },
+    {
+      "id": "more-stream-shots",
+      "version": "0.3062.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "More cinematic shots on streams",
+      "summary": "If your computer runs the game smoothly while you stream, viewers now see outside shots of you more often and for longer.",
+      "highlights": [],
+      "pr": 3991,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3063.0",
+      "released_at": "2026-12-30T18:41:02Z"
     }
   ]
 }
