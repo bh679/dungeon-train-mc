@@ -169,6 +169,8 @@
       "chat.dungeontrain.free_play.cause.operator_self",
       "chat.dungeontrain.free_play.cause.server_command_run",
       "chat.dungeontrain.free_play.cause.mods_unreported",
+      "chat.dungeontrain.free_play.cause.mods_earlier",
+      "chat.dungeontrain.free_play.guest_mods",
       "chat.dungeontrain.free_play.mods_cleared",
       "chat.dungeontrain.free_play.cause.perk_command",
       "chat.dungeontrain.free_play.cause.cheats",
