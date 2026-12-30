@@ -141,6 +141,12 @@ public final class DeadSpectatorEvents {
             if (DeadSpectators.strayed(same, same ? target.distanceToSqr(player) : 0.0)) {
                 DeadSpectators.watch(player, target);
             }
+            // The first camera message can reach a client before it knows the player it names
+            // (it has only just respawned) and is then dropped, so say it again while it holds.
+            Entity camera = player.getCamera();
+            if (camera != player && camera.isAlive()) {
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCameraPacket(camera));
+            }
         }
     }
 
