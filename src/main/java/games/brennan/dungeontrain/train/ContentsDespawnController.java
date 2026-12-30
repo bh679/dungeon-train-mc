@@ -78,7 +78,7 @@ public final class ContentsDespawnController {
      * window rather than this radius.</p>
      */
     static final double DESPAWN_RADIUS_BLOCKS = 55.0;
-    static final double DESPAWN_RADIUS_SQ = DESPAWN_RADIUS_BLOCKS * DESPAWN_RADIUS_BLOCKS;
+    public static final double DESPAWN_RADIUS_SQ = DESPAWN_RADIUS_BLOCKS * DESPAWN_RADIUS_BLOCKS;
 
     /**
      * Consecutive ticks beyond the despawn radius before a sweep. 100t = 5s.

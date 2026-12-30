@@ -4,9 +4,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-import javax.annotation.Nullable;
-
-import java.util.UUID;
 
 /**
  * Tracks the global "travelled carriage index" — the signed net number of
@@ -18,10 +15,8 @@ import java.util.UUID;
  * <p>Stored at {@code <world>/data/dungeontrain_boarding_progress.dat} on
  * the overworld {@link ServerLevel}.</p>
  *
- * <p>Only {@link #travelledCarriageIndex} is persisted. The leader-tracking
- * state ({@link #activeLeaderUUID} / {@link #lastLeaderCarriage}) is
- * transient and re-established by {@code BoardingProgressEvents} on the
- * first tick after server start where a player is detected on the train.</p>
+ * <p>Each player's own count lives on their {@code PlayerRunState}; this is the world's copy,
+ * following the deepest rider (see {@code BoardingProgressEvents}). Naps and run restore read it.</p>
  */
 public final class BoardingProgressData extends SavedData {
 
@@ -30,8 +25,6 @@ public final class BoardingProgressData extends SavedData {
     private static final String TAG_TRAVELLED = "travelledCarriageIndex";
 
     private int travelledCarriageIndex;
-    @Nullable private UUID activeLeaderUUID;
-    private int lastLeaderCarriage;
 
     private BoardingProgressData(int travelledCarriageIndex) {
         this.travelledCarriageIndex = travelledCarriageIndex;
@@ -67,40 +60,10 @@ public final class BoardingProgressData extends SavedData {
         return travelledCarriageIndex;
     }
 
-    @Nullable
-    public UUID activeLeaderUUID() {
-        return activeLeaderUUID;
-    }
-
-    public int lastLeaderCarriage() {
-        return lastLeaderCarriage;
-    }
-
-    /**
-     * Apply an in-session delta from the active leader's movement. Updates
-     * {@link #lastLeaderCarriage} regardless of delta; marks the data dirty
-     * only when {@code delta != 0}.
-     */
-    public void advance(int delta, int newLastLeaderCarriage) {
-        this.lastLeaderCarriage = newLastLeaderCarriage;
+    /** Add the deepest rider's signed carriages for one scan. Marks dirty only when it moved. */
+    public void advance(int delta) {
         if (delta == 0) return;
         this.travelledCarriageIndex += delta;
         setDirty();
-    }
-
-    /**
-     * Start a new boarding session by assigning a leader player. The handoff
-     * itself contributes no delta — only subsequent ticks where this leader
-     * remains boarded advance the counter.
-     */
-    public void setLeader(UUID leader, int leaderCarriage) {
-        this.activeLeaderUUID = leader;
-        this.lastLeaderCarriage = leaderCarriage;
-    }
-
-    /** Called when no player is on the train. Freezes the counter. */
-    public void clearLeader() {
-        this.activeLeaderUUID = null;
-        this.lastLeaderCarriage = 0;
     }
 }

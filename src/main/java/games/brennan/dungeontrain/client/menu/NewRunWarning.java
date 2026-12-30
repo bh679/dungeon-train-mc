@@ -27,10 +27,10 @@ import java.util.stream.Stream;
  * {@link NewRunConfirmScreen} asks first; otherwise the run starts straight away. Out of the tribute room
  * {@link TributeLeaveConfirmScreen} then asks once more, until the player ticks it away.
  *
- * <p>Singleplayer only: the run is a new world there, and the integrated server is in this process, so
+ * <p>Alone on our own world the run is a new world, and the integrated server is in this process, so
  * the owner's Ender Chest is read from it directly (copies, on the client thread: the player is dead or
- * the game paused at every caller, so nothing is moving it). On a remote server {@code proceed} runs as
- * before.</p>
+ * the game paused at every caller, so nothing is moving it). Where the world goes on (a server, or our
+ * own world with others on it) the next life takes the same, and the server is asked what that is.</p>
  *
  * <p>Only what would really go is shown and weighed: Ender Chest items still safe from before perks
  * ({@link LoseAllOnDeath#whatStays}) are counted in a line of their own.</p>
@@ -101,7 +101,7 @@ public final class NewRunWarning {
         Minecraft mc = Minecraft.getInstance();
         ServerPlayer owner = owner(mc.getSingleplayerServer());
         if (owner == null) {
-            proceed.run();
+            confirmWhereWorldStays(mc, parent, leaving, fromTribute, proceed, onBack);
             return;
         }
         List<ItemStack> carried;
@@ -120,6 +120,39 @@ public final class NewRunWarning {
             proceed.run();
             return;
         }
+        ask(mc, parent, leaving, fromTribute, owner, rule, carried, enderChest, safe, proceed, onBack);
+    }
+
+    /**
+     * The world goes on without this player's old life: a server, or our own world with others on it. Leaving
+     * takes nothing there. Boarding again takes what a new run does ({@code player/SharedDeathToll}), and only
+     * the server can say what that is, so it is asked; with no answer the way on is as it always was.
+     */
+    private static void confirmWhereWorldStays(Minecraft mc, Screen parent, boolean leaving, boolean fromTribute,
+                                               Runnable proceed, Runnable onBack) {
+        if (leaving) {
+            proceed.run();
+            return;
+        }
+        RemoteLossPreview.ask(answer -> {
+            if (answer == null) {
+                proceed.run();
+                return;
+            }
+            ask(mc, parent, false, fromTribute, null, answer.rule(), answer.carried(), answer.enderChest(),
+                answer.safe(), proceed, onBack);
+        });
+    }
+
+    /**
+     * Put the question, or go straight on when nothing would be lost.
+     *
+     * @param owner the player on our own integrated server, whose chests the countdown is weighed against; null
+     *              where they cannot be read from here
+     */
+    private static void ask(Minecraft mc, Screen parent, boolean leaving, boolean fromTribute, ServerPlayer owner,
+                            boolean rule, List<ItemStack> carried, List<ItemStack> enderChest, int safe,
+                            Runnable proceed, Runnable onBack) {
         if (!LoseAllOnDeath.warnBeforeNewRun(rule, carried.size(), enderChest.size())) {
             proceed.run();
             return;
@@ -137,7 +170,7 @@ public final class NewRunWarning {
         LongConsumer ask = waitMs -> mc.setScreen(
                 new NewRunConfirmScreen(parent, leaving, carriedItems, enderItems, safeItems, waitMs, confirmed, onBack));
         boolean countdowns = ClientDisplayConfig.isConfirmCountdowns();
-        if (!fromTribute || !countdowns) {
+        if (owner == null || !fromTribute || !countdowns) {
             ask.accept(ConfirmCountdown.newRunWaitMs(countdowns));
             return;
         }
@@ -165,9 +198,9 @@ public final class NewRunWarning {
     }
 
     /**
-     * The player whose run is ending with this world, or null when there is none to warn: a remote server,
-     * or the host's own world while other players are on it ({@link SharedRun#othersHere}). There the host
-     * respawns as a guest does; no new run starts, nothing is wiped, so there is nothing to warn about.
+     * The player whose run is ending with this world, or null when the world goes on: a remote server, or
+     * the host's own world while other players are on it ({@link SharedRun#othersHere}). There the host
+     * respawns as a guest does, and {@link #confirmWhereWorldStays} warns instead.
      */
     private static ServerPlayer owner(MinecraftServer server) {
         if (server == null || server.getSingleplayerProfile() == null) return null;

@@ -305,7 +305,8 @@ public final class StartingBookEvents {
             while (it.hasNext()) {
                 Map.Entry<UUID, PendingStrike> entry = it.next();
                 ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
-                if (player == null) {
+                // A dead spectator has no life to welcome; their strike comes when the party returns.
+                if (player == null || games.brennan.dungeontrain.player.spectate.DeadSpectators.is(player)) {
                     it.remove();
                     continue;
                 }

@@ -20,7 +20,7 @@ import java.util.UUID;
  *
  * <p>One entry per player: their body is {@link State#STANDING} for {@link #STAND_TICKS} of loaded
  * time, or was {@link State#KILLED} and the player has still to come back and die. An entry leaves
- * when the body times out, the player steps back into it, or the death has been dealt.</p>
+ * when the body times out, the player steps back into it, or the player has died for it.</p>
  */
 public final class LeftBodies extends SavedData {
 
@@ -34,24 +34,35 @@ public final class LeftBodies extends SavedData {
     /**
      * One left body. {@code spot} is the carriage it stands (or died) on, {@code ticksLeft} what
      * remains of its time and {@code health} its last known health, for a return to a body that is
-     * not loaded.
+     * not loaded. A killed one also keeps what killed it: {@code cause} is that damage's message id
+     * and {@code killer} the attacker's name, both empty while it stands.
      */
-    public record Entry(State state, UUID bodyId, LastTrainSpot spot, int ticksLeft, float health) {
+    public record Entry(State state, UUID bodyId, LastTrainSpot spot, int ticksLeft, float health,
+                        String cause, String killer) {
+
+        public Entry(State state, UUID bodyId, LastTrainSpot spot, int ticksLeft, float health) {
+            this(state, bodyId, spot, ticksLeft, health, "", "");
+        }
 
         public Entry withTicksLeft(int ticks) {
-            return new Entry(state, bodyId, spot, ticks, health);
+            return new Entry(state, bodyId, spot, ticks, health, cause, killer);
         }
 
         public Entry withHealth(float newHealth) {
-            return new Entry(state, bodyId, spot, ticksLeft, newHealth);
+            return new Entry(state, bodyId, spot, ticksLeft, newHealth, cause, killer);
         }
 
         public Entry withSpot(LastTrainSpot newSpot) {
-            return new Entry(state, bodyId, newSpot, ticksLeft, health);
+            return new Entry(state, bodyId, newSpot, ticksLeft, health, cause, killer);
         }
 
         public Entry killed() {
-            return new Entry(State.KILLED, bodyId, spot, 0, 0.0f);
+            return killed("", "");
+        }
+
+        public Entry killed(String byCause, String byKiller) {
+            return new Entry(State.KILLED, bodyId, spot, 0, 0.0f,
+                byCause == null ? "" : byCause, byKiller == null ? "" : byKiller);
         }
     }
 
@@ -64,6 +75,8 @@ public final class LeftBodies extends SavedData {
     private static final String TAG_DIMENSION = "dimension";
     private static final String TAG_TICKS = "ticksLeft";
     private static final String TAG_HEALTH = "health";
+    private static final String TAG_CAUSE = "cause";
+    private static final String TAG_KILLER = "killer";
 
     private final Map<UUID, Entry> byPlayer;
 
@@ -138,7 +151,8 @@ public final class LeftBodies extends SavedData {
             State state = "KILLED".equals(e.getString(TAG_STATE)) ? State.KILLED : State.STANDING;
             LastTrainSpot spot = new LastTrainSpot(e.getUUID(TAG_TRAIN), e.getInt(TAG_CARRIAGE), e.getString(TAG_DIMENSION));
             loaded.put(e.getUUID(TAG_PLAYER),
-                new Entry(state, e.getUUID(TAG_BODY), spot, Math.max(0, e.getInt(TAG_TICKS)), e.getFloat(TAG_HEALTH)));
+                new Entry(state, e.getUUID(TAG_BODY), spot, Math.max(0, e.getInt(TAG_TICKS)), e.getFloat(TAG_HEALTH),
+                    e.getString(TAG_CAUSE), e.getString(TAG_KILLER)));
         }
         return new LeftBodies(loaded);
     }
@@ -156,6 +170,8 @@ public final class LeftBodies extends SavedData {
             e.putString(TAG_DIMENSION, entry.spot().dimension());
             e.putInt(TAG_TICKS, entry.ticksLeft());
             e.putFloat(TAG_HEALTH, entry.health());
+            if (!entry.cause().isEmpty()) e.putString(TAG_CAUSE, entry.cause());
+            if (!entry.killer().isEmpty()) e.putString(TAG_KILLER, entry.killer());
             entries.add(e);
         });
         tag.put(TAG_ENTRIES, entries);

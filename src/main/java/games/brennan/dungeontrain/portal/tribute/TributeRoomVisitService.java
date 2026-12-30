@@ -706,6 +706,8 @@ public final class TributeRoomVisitService {
         MinecraftServer server = player.getServer();
         boolean newWorld = games.brennan.dungeontrain.player.SharedRun.endsWorld(server, player);
         java.util.concurrent.CompletableFuture<TributeVisitSave> saving = end(player, !newWorld);
+        // The world goes on, so the new life pays here what a new world would have taken (end() stripped them).
+        if (!newWorld) games.brennan.dungeontrain.player.SharedDeathToll.startNextLife(player, false);
         if (server == null) return;
         int myEpoch = epoch;
         String who = player.getName().getString();

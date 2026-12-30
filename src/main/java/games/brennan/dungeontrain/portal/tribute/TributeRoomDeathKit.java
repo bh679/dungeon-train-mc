@@ -19,7 +19,8 @@ import java.util.function.Predicate;
 /**
  * What a visitor has to build with: a copy of whatever they dropped when they died.
  *
- * <p>The real drops still fall where they fell — a friend can pick them up — and the copy is confined
+ * <p>The real drops still fall where they fell (but where death takes everything and the world goes on,
+ * they never fall: {@code player/SharedDeathToll}), and the copy is confined
  * to the room: whatever is still in hand when the visit ends is cleared
  * ({@link TributeRoomVisitService}), so only what was built into the room, or stored in it, survives. With
  * keepInventory on there is no copy at all: the player arrives with their real inventory and the room's

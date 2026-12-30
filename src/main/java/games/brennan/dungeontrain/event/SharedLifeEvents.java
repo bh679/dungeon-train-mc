@@ -35,6 +35,11 @@ public final class SharedLifeEvents {
         markAll(server);
     }
 
+    /** Mark {@code player}'s life now if it is a shared one already: a life that starts with others on. */
+    public static void markNow(ServerPlayer player) {
+        if (SharedRun.sharedNow(player.getServer())) player.setData(ModDataAttachments.SHARED_LIFE.get(), Boolean.TRUE);
+    }
+
     private static void markAll(MinecraftServer server) {
         if (!SharedRun.sharedNow(server)) return;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {

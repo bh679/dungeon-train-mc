@@ -130,12 +130,16 @@ Test, so plan to start a new world then.
 Leaving is not a way out of a fight. A player who goes offline for any reason (Disconnect, a crash, a
 lost connection, or being removed after 5 minutes away) leaves their body standing on the train.
 
-- The body stands for 4 minutes. Mobs and the world can kill it; other players cannot hurt it.
+- The body stands for 4 minutes. Hostile mobs can kill it. Nothing else can: not other players,
+  their pets or minions, nor fire, lava or blocks.
 - Back within the 4 minutes, the player carries on in the body, with the health it has left.
-- If the body is killed, nothing drops there. The player dies a few seconds after they next join,
-  and the usual death rules run then.
-- The 4 minutes only count while another player is within 128 blocks of the body. On an empty
-  server, or when the party has moved on, the clock waits and the body is still there later.
+- If the body is killed, nothing drops there. The player dies the moment they next join, where they
+  logged out, and the usual death rules run then. Leaving again first does not avoid it. A totem
+  they hold saves them, once.
+- The 4 minutes only count while another player is close enough to keep the carriage's mobs awake
+  (about 55 blocks). On an empty server, or when the party has moved on, the clock waits and the
+  body is still there later.
+- Leaving again before stepping back into a body keeps that body, its health and its clock.
 - After the 4 minutes the body goes and the player is safe. When they return they land beside the
   carriage they left, not at the front of the train.
 - A player joining for the first time lands beside the party member who has travelled least.

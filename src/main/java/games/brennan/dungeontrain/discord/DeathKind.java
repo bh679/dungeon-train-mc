@@ -46,7 +46,9 @@ public enum DeathKind {
 
     /** What killed {@code victim}. A player's or an Echo's kill is murder, by hand or by arrow. */
     public static DeathKind of(Entity victim, DamageSource source) {
-        DeathKind kind = ofMessageId(source.type().msgId());
+        // A death owed for a body killed while away reads as whatever killed the body.
+        DeathKind kind = ofMessageId(games.brennan.dungeontrain.player.leave.OwedDeath
+            .realCause(victim.getUUID(), source.type().msgId()));
         Entity killer = source.getEntity();
         boolean someone = killer != null && killer != victim
             && (killer instanceof Player || EchoIdentity.sourcePlayer(killer).isPresent());

@@ -48,6 +48,30 @@ class LeftBodiesTest {
     }
 
     @Test
+    void whatKilledABodyIsKeptAcrossASaveAndLoad() {
+        LeftBodies bodies = empty();
+        bodies.put(PLAYER, standing(10).killed("arrow", "Skeleton"));
+
+        LeftBodies.Entry loaded = LeftBodies.load(bodies.save(new CompoundTag(), null)).get(PLAYER);
+
+        assertNotNull(loaded);
+        assertEquals("arrow", loaded.cause());
+        assertEquals("Skeleton", loaded.killer());
+    }
+
+    @Test
+    void aSaveFromBeforeCausesWereKeptLoadsWithNone() {
+        LeftBodies bodies = empty();
+        bodies.put(PLAYER, standing(10).killed());
+
+        LeftBodies.Entry loaded = LeftBodies.load(bodies.save(new CompoundTag(), null)).get(PLAYER);
+
+        assertNotNull(loaded);
+        assertEquals("", loaded.cause());
+        assertEquals("", loaded.killer());
+    }
+
+    @Test
     void aKilledBodyHasNoTimeOrHealthLeft() {
         LeftBodies.Entry killed = standing(900).killed();
         assertEquals(LeftBodies.State.KILLED, killed.state());
