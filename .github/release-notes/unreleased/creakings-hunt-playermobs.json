@@ -1,0 +1,16 @@
+{
+  "id": "creakings-hunt-playermobs",
+  "version": "0.3010.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Creakings go after PlayerMobs too",
+  "summary": "A Creaking now wakes for a PlayerMob that looks at it and hunts it, just like it hunts you.",
+  "highlights": [],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
