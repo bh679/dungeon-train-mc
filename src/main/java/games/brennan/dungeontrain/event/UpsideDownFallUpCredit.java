@@ -23,8 +23,9 @@ import java.util.UUID;
  *
  * <p>Placements are remembered by position as the placement event reports them; the fall is reported by
  * {@code FallingBlockUpsideDownMixin} at the moment {@code FallingBlock#tick} turns the block into a
- * rising entity. A block that stays put (something above it) never fires. Blocks on a Sable carriage are
- * ship voxels and never reversed, so they never record.</p>
+ * rising entity. A block that stays put (something above it) never fires. A block placed on a Sable
+ * carriage counts too while the carriage is in the flipped zone
+ * ({@link UpsideDownGravity#isReversedShipBlock}); it rises to the carriage ceiling.</p>
  *
  * <p>In memory only, server thread only, like {@code WitherRoseCredit}.</p>
  */
@@ -59,7 +60,8 @@ public final class UpsideDownFallUpCredit {
         BlockPos pos = event.getPos();
         if (event.getEntity() instanceof ServerPlayer player
                 && event.getPlacedBlock().getBlock() instanceof FallingBlock
-                && UpsideDownGravity.isReversedBlock(level, pos)) {
+                && (UpsideDownGravity.isReversedBlock(level, pos)
+                    || UpsideDownGravity.isReversedShipBlock(level, pos))) {
             record(pos.asLong(), player.getUUID(), level.getGameTime());
         } else {
             PLACEMENTS.remove(pos.asLong());
@@ -85,6 +87,18 @@ public final class UpsideDownFallUpCredit {
         if (placement == null) return null;
         long age = now - placement.tick();
         return age >= 0 && age <= FALL_WINDOW_TICKS ? placement.player() : null;
+    }
+
+    /** Whether a player placed the block at {@code pos} within the window. Forgets nothing. */
+    public static boolean isPending(BlockPos pos, long now) {
+        return isPending(pos.asLong(), now);
+    }
+
+    static boolean isPending(long pos, long now) {
+        Placement placement = PLACEMENTS.get(pos);
+        if (placement == null) return false;
+        long age = now - placement.tick();
+        return age >= 0 && age <= FALL_WINDOW_TICKS;
     }
 
     static void clear() {

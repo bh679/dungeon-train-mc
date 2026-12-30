@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.train;
 
 import games.brennan.dungeontrain.ship.ManagedShip;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -20,7 +21,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code SableShipyard.reloadFromHolding} (the players' window, the backward frontier, the
  * forward edge, remote players, portals), and that path does not go through
  * {@code canLoadSubLevel}. So while a player is near a train, a group of it outside the window the
- * appender holds is left held instead.</p>
+ * appender holds is left held instead. That includes the groups between two players who are far
+ * apart on one train: each player has their own window and the stretch between them stays held.</p>
  *
  * <p><b>When it stands aside.</b> Only a fresh window counts ({@link #FRESH_TICKS}): with no
  * player near, at world load, or for anything that is not a registered train group, Sable decides
@@ -41,10 +43,20 @@ public final class HeldGroupWakeVeto {
     static final long FRESH_TICKS = 20L;
 
     /**
-     * The carriage range the appender holds resident for one train, and when it said so.
-     * {@code [nearMinPIdx, holdTopPIdx]} is the near-player window including its front slack.
+     * The carriage ranges the appender holds resident for one train, and when it said so. Each
+     * span is one near-player window including its front slack. Players far apart on one train
+     * each have their own, and the groups between them are left held.
      */
-    record Window(int nearMinPIdx, int holdTopPIdx, int groupSize, long tick) {}
+    record Window(List<NeedWindow> spans, int groupSize, long tick) {
+        Window {
+            spans = List.copyOf(spans);
+        }
+
+        /** One span {@code [nearMinPIdx, holdTopPIdx]}. */
+        Window(int nearMinPIdx, int holdTopPIdx, int groupSize, long tick) {
+            this(List.of(new NeedWindow(nearMinPIdx, holdTopPIdx)), groupSize, tick);
+        }
+    }
 
     private static final Map<UUID, Window> WINDOWS = new ConcurrentHashMap<>();
 
@@ -58,9 +70,9 @@ public final class HeldGroupWakeVeto {
         return playerNear && nearMinPIdx <= nearMaxPIdx && !trainEmpty;
     }
 
-    /** The appender holds {@code [nearMinPIdx, holdTopPIdx]} of {@code trainId} this tick. */
-    static void record(UUID trainId, int nearMinPIdx, int holdTopPIdx, int groupSize, long tick) {
-        WINDOWS.put(trainId, new Window(nearMinPIdx, holdTopPIdx, groupSize, tick));
+    /** The appender holds {@code spans} of {@code trainId} this tick. */
+    static void record(UUID trainId, List<NeedWindow> spans, int groupSize, long tick) {
+        WINDOWS.put(trainId, new Window(spans, groupSize, tick));
     }
 
     /** The appender holds no window for {@code trainId} this tick: Sable decides. */
@@ -96,13 +108,17 @@ public final class HeldGroupWakeVeto {
 
     /**
      * Pure core: leave the group anchored at {@code anchorPIdx} held iff the window is fresh and
-     * the group's carriages {@code [anchor, anchor + groupSize − 1]} lie wholly outside it.
-     * Package-private for unit tests.
+     * the group's carriages {@code [anchor, anchor + groupSize − 1]} lie wholly outside every
+     * span of it. A window with no usable span vetoes nothing. Package-private for unit tests.
      */
     static boolean leaveHeld(Window w, long now, int anchorPIdx) {
         if (w == null || now - w.tick() > FRESH_TICKS || now < w.tick()) return false;
-        if (w.nearMinPIdx() > w.holdTopPIdx()) return false;
+        boolean anySpan = false;
+        for (NeedWindow s : w.spans()) {
+            if (s.min() <= s.max()) { anySpan = true; break; }
+        }
+        if (!anySpan) return false;
         int highest = anchorPIdx + Math.max(1, w.groupSize()) - 1;
-        return highest < w.nearMinPIdx() || anchorPIdx > w.holdTopPIdx();
+        return !NeedWindow.anyOverlaps(w.spans(), anchorPIdx, highest);
     }
 }
