@@ -405,4 +405,22 @@ final class DifficultyProgressionTest {
         assertEquals(0, DifficultyProgression.carriageForTier(0, 0, 20, 1));
         assertEquals(0, DifficultyProgression.carriageForTier(3, 500, 20, 1));
     }
+
+    @Test
+    void mobLevelFollowsTheDeepestPlayerInTheLevel() {
+        assertEquals(40, DifficultyProgression.deepest(java.util.List.of(0, 40, 12), java.util.List.of(0, 40, 12, 300)));
+        assertEquals(-40, DifficultyProgression.deepest(java.util.List.of(5, -40), java.util.List.of()));
+    }
+
+    @Test
+    void mobLevelFallsToTheNextPlayersOwnCount() {
+        // The deepest player died (their count reset to 0): the level is the next rider's real count.
+        assertEquals(12, DifficultyProgression.deepest(java.util.List.of(0, 12), java.util.List.of(0, 12)));
+    }
+
+    @Test
+    void emptyLevelReadsEveryoneOnline() {
+        assertEquals(300, DifficultyProgression.deepest(java.util.List.of(), java.util.List.of(7, 300)));
+        assertEquals(0, DifficultyProgression.deepest(java.util.List.of(), java.util.List.of()));
+    }
 }
