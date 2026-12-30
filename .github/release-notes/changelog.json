@@ -57037,6 +57037,41 @@
       "released": true,
       "released_in": "v0.3063.0",
       "released_at": "2026-12-30T18:41:02Z"
+    },
+    {
+      "id": "mushroom-tributes-in-doubt",
+      "version": "0.3065.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Mushrooms for the dead raise eyebrows",
+      "summary": "Plant a mushroom for someone who died in the Live chat, and the game is no longer so sure you meant it as respect. The Live chat and their book of flowers both have their doubts.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3065.0",
+      "released_at": "2026-12-30T19:09:57Z"
+    },
+    {
+      "id": "reverse-one-perk-point",
+      "version": "0.3064.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Reverse one perk point",
+      "summary": "Archive Bots can now take one level off a single perk for 1 Cosmic Apple, instead of resetting them all. You get that level's Advancement Points back when you die.",
+      "highlights": [
+        "Pick the perk from a list or from your constellation."
+      ],
+      "pr": 3993,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3065.0",
+      "released_at": "2026-12-30T19:09:57Z"
     }
   ]
 }
