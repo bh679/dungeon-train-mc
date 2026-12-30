@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.command;
 import com.mojang.brigadier.CommandDispatcher;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
+import games.brennan.dungeontrain.editor.EditorAuthority;
 import games.brennan.dungeontrain.event.CheatDetectionEvents;
 import games.brennan.dungeontrain.event.CustomContentPromptEvents;
 import games.brennan.dungeontrain.world.CustomContentChoice;
@@ -26,8 +27,11 @@ import net.minecraft.server.level.ServerPlayer;
  * is one. The {@code /dungeontrain} root is gated at permission level 2, so in
  * an ordinary Survival world without cheats the whole tree is invisible and a
  * clicked link dead-ends in "Unknown or incomplete command". The player this
- * command exists for is precisely that player. It is also consistent with the
- * prompt itself, which any player may answer.</p>
+ * command exists for is precisely that player.</p>
+ *
+ * <p><b>{@code on} and {@code off} are the host's or an operator's</b> ({@link EditorAuthority}), like the
+ * prompt's answer: the choice is the whole world's, and turning content on is permanent. Checked when
+ * the command runs, not in {@code requires}, so a guest is told why instead of "Unknown command".</p>
  *
  * <p><b>Must stay in {@code CommandAllowlist.ALLOWED_ROOTS}.</b> This is what the
  * "turn it off" link runs, and {@code on} asks its own Free Play question.</p>
@@ -71,6 +75,7 @@ public final class CustomContentCommand {
 
     /** Confirmed first by a player whose run still counts; a server console has nobody to ask. */
     private static int runOn(CommandSourceStack source) {
+        if (refused(source)) return 0;
         ServerPlayer player = source.getPlayer();
         if (player == null || !EditorContentIntegrity.hasCustomContent()
                 || EditorContentIntegrity.isWorldFreePlay() || RunIntegrity.isCheated(player)) {
@@ -82,7 +87,15 @@ public final class CustomContentCommand {
         return 1;
     }
 
+    /** Tells a guest why, and answers true, when {@code source} may not decide this for the world. */
+    private static boolean refused(CommandSourceStack source) {
+        if (EditorAuthority.canManage(source)) return false;
+        source.sendFailure(Component.translatable(EditorAuthority.REFUSED_KEY));
+        return true;
+    }
+
     private static int runSet(CommandSourceStack source, CustomContentChoice choice) {
+        if (refused(source)) return 0;
         if (!EditorContentIntegrity.hasCustomContent()) {
             source.sendFailure(Component.translatable("commands.dungeontrain.customcontent.none"));
             return 0;
