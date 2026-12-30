@@ -192,6 +192,8 @@
   "chat.dungeontrain.free_play.cause.operator_self": "당신은 서버 관리자입니다.",
   "chat.dungeontrain.free_play.cause.server_command_run": "이번 런 도중에 서버가 %s을(를) 실행했습니다.",
   "chat.dungeontrain.free_play.cause.mods_unreported": "게임이 서버에 어떤 모드가 있는지 알리지 않았습니다.",
+  "chat.dungeontrain.free_play.cause.mods_earlier": "이번 런 도중에 허용되지 않는 모드가 설치되어 있었으므로, 이번 런은 자유 플레이로 유지됩니다.",
+  "chat.dungeontrain.free_play.guest_mods": "%s 님은 게임에 설치된 모드 때문에 자유 플레이 상태입니다. 내 진행 상황에는 영향이 없습니다.",
   "chat.dungeontrain.free_play.mods_cleared": "모드 확인이 끝났습니다. 진행 상황이 다시 기록됩니다.",
   "chat.dungeontrain.free_play.cause.perk_command": "명령어로 특성이 해금되었습니다.",
   "chat.dungeontrain.free_play.cause.cheats": "치트를 켰습니다.",

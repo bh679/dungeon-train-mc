@@ -192,6 +192,8 @@
   "chat.dungeontrain.free_play.cause.operator_self": "Bạn là người điều hành máy chủ.",
   "chat.dungeontrain.free_play.cause.server_command_run": "Máy chủ đã chạy %s khi bạn đang trong lượt chơi này.",
   "chat.dungeontrain.free_play.cause.mods_unreported": "Trò chơi của bạn không cho máy chủ biết nó có những mod nào.",
+  "chat.dungeontrain.free_play.cause.mods_earlier": "Trước đó trong lượt chơi này đã có một mod không được phép được cài đặt, nên lượt chơi này vẫn ở Chơi Tự do.",
+  "chat.dungeontrain.free_play.guest_mods": "%s đang ở Chơi Tự do vì các mod trong trò chơi của họ. Tiến trình của bạn không bị ảnh hưởng.",
   "chat.dungeontrain.free_play.mods_cleared": "Mod của bạn đã ổn. Tiến trình của bạn lại được tính.",
   "chat.dungeontrain.free_play.cause.perk_command": "Đặc quyền đã được mở khóa bằng lệnh.",
   "chat.dungeontrain.free_play.cause.cheats": "Bạn đã bật gian lận.",

@@ -192,6 +192,8 @@
   "chat.dungeontrain.free_play.cause.operator_self": "你是服务器管理员。",
   "chat.dungeontrain.free_play.cause.server_command_run": "在你的本次旅程中，服务器执行了%s。",
   "chat.dungeontrain.free_play.cause.mods_unreported": "你的游戏没有告诉服务器它装了哪些模组。",
+  "chat.dungeontrain.free_play.cause.mods_earlier": "本次旅程中此前安装过不允许使用的模组，因此本次旅程仍处于自由模式。",
+  "chat.dungeontrain.free_play.guest_mods": "%s 因其游戏中的模组而处于自由模式。你自己的进度不受影响。",
   "chat.dungeontrain.free_play.mods_cleared": "你的模组检查通过。你的进度重新计入。",
   "chat.dungeontrain.free_play.cause.perk_command": "特权已通过命令解锁。",
   "chat.dungeontrain.free_play.cause.cheats": "你开启了作弊。",

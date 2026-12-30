@@ -215,6 +215,8 @@
   "chat.dungeontrain.free_play.cause.operator_self": "Du bist Serveroperator.",
   "chat.dungeontrain.free_play.cause.server_command_run": "Der Server hat %s ausgeführt, während du in diesem Durchlauf warst.",
   "chat.dungeontrain.free_play.cause.mods_unreported": "Dein Spiel hat dem Server nicht mitgeteilt, welche Mods es hat.",
+  "chat.dungeontrain.free_play.cause.mods_earlier": "In diesem Durchlauf war zuvor eine nicht erlaubte Mod installiert, daher bleibt der Durchlauf im Freien Spiel.",
+  "chat.dungeontrain.free_play.guest_mods": "%s ist wegen der Mods in seinem Spiel im Freien Spiel. Dein eigener Fortschritt ist nicht betroffen.",
   "chat.dungeontrain.free_play.mods_cleared": "Deine Mods sind in Ordnung. Dein Fortschritt zählt wieder.",
   "chat.dungeontrain.free_play.cause.perk_command": "Perks wurden per Befehl freigeschaltet.",
   "chat.dungeontrain.free_play.cause.cheats": "Du hast Cheats aktiviert.",

@@ -192,6 +192,8 @@
   "chat.dungeontrain.free_play.cause.operator_self": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "79cb2d50a68af636"},
   "chat.dungeontrain.free_play.cause.server_command_run": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "e74c6f4322b7e62f"},
   "chat.dungeontrain.free_play.cause.mods_unreported": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "d9e6caf63340a1fa"},
+  "chat.dungeontrain.free_play.cause.mods_earlier": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "42819b14a342c68b"},
+  "chat.dungeontrain.free_play.guest_mods": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "019c211722cf9ca5"},
   "chat.dungeontrain.free_play.mods_cleared": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "f82f14fed7174f51"},
   "chat.dungeontrain.free_play.cause.perk_command": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "1b07a54874ee1218"},
   "chat.dungeontrain.free_play.cause.cheats": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "45e54bce0f1b7dea"},
