@@ -50,23 +50,15 @@ import java.util.UUID;
  * Advances {@link BoardingProgressData}'s travelled-carriage counter based
  * on player movement through carriage groups while boarded on the train.
  *
- * <p>Single-leader rule: at any time, at most one boarded player is the
- * "leader" whose carriage-pIdx delta moves the counter. When the leader
- * disembarks, no delta is applied for that tick — a new leader is picked
- * from any remaining boarded players (their then-current carriage becomes
- * the new {@code lastLeaderCarriage}). This avoids spurious counter jumps
- * when leaders swap.</p>
- *
- * <p>When no player is on the train, the leader is cleared and the counter
- * is frozen. When a player boards again — possibly at a different carriage
- * than the prior leader's disembark point — a new session starts and the
- * counter resumes advancing relative to that boarding entry, never jumping
- * to absorb the carriage-index gap.</p>
+ * <p>Every boarded player earns for themselves: each is measured against their own last carriage
+ * ({@link CarriageCredit}), so a party's members each count the carriages they passed and nobody
+ * earns for anybody else. A player's first scan aboard only anchors them, so boarding deep into
+ * the train, or re-boarding somewhere else, never books the gap.</p>
  *
  * <p>Gap tolerance: the AABB check is padded horizontally by
  * {@link #HORIZONTAL_PADDING} to bridge the small joints between adjacent
- * carriage groups, and the leader is held for {@link #OFF_TRAIN_GRACE_SCANS}
- * scans after they fall out of every AABB before being cleared — so a
+ * carriage groups, and a player's anchor is held for {@link #OFF_TRAIN_GRACE_SCANS}
+ * scans after they fall out of every AABB before being dropped — so a
  * player walking continuously across the train doesn't have each
  * cross-group delta eaten by a momentary "off-train" reset.</p>
  *
@@ -79,7 +71,7 @@ public final class BoardingProgressEvents {
     private static final int SCAN_PERIOD_TICKS = 10;
 
     /**
-     * Scans the leader can be off every carriage AABB before we conclude
+     * Scans a player can be off every carriage AABB before we conclude
      * they actually disembarked (vs briefly traversing a joint between
      * carriage groups). 6 scans × 10 ticks ≈ 3 seconds.
      */
@@ -122,8 +114,17 @@ public final class BoardingProgressEvents {
      */
     private static final Map<UUID, Integer> LAST_TRAVEL_STATE = new HashMap<>();
 
-    /** Transient: consecutive scans the active leader has been off every AABB. */
-    private static int leaderOffTrainScans = 0;
+    /** Each boarded player's own last carriage: who earned how many carriages this scan. */
+    private static final CarriageCredit CARRIAGE_CREDIT = new CarriageCredit(OFF_TRAIN_GRACE_SCANS);
+
+    /**
+     * Forget every carriage anchor taken in {@code level}: its train was replaced and numbers its
+     * carriages afresh, so the next scan must re-anchor rather than book the gap between the two
+     * numberings as carriages travelled.
+     */
+    public static void forgetCarriageAnchors(ServerLevel level) {
+        CARRIAGE_CREDIT.forgetLevel(level.dimension());
+    }
 
     /**
      * Per-player last-known boarded position. Used to compute world-space
@@ -236,7 +237,11 @@ public final class BoardingProgressEvents {
         // Drop tracking for players who disembarked since last scan, so the
         // first sample after they re-board starts a fresh delta baseline
         // rather than booking a teleport-sized jump.
-        LAST_BOARDED_POS.keySet().retainAll(boarded.keySet());
+        // Only this level's players: the map is shared by every level's scan, and wiping the
+        // riders of another dimension's train here would stop their distance counting at all.
+        for (ServerPlayer player : level.players()) {
+            if (!boarded.containsKey(player.getUUID())) LAST_BOARDED_POS.remove(player.getUUID());
+        }
 
         // A player who walked into a dimensional carriage is off every carriage AABB, so none of the
         // above sees them. Credit them here instead — see creditPortalRoomOccupants for what
@@ -253,53 +258,27 @@ public final class BoardingProgressEvents {
                 : TravelCreditPacket.State.CREDITING);
         }
 
-        BoardingProgressData data = BoardingProgressData.get(level);
-        UUID leader = data.activeLeaderUUID();
-
-        if (leader != null && boarded.containsKey(leader)) {
-            // Happy path: leader currently in a carriage AABB. Apply delta.
-            int current = boarded.get(leader);
-            // A gliding leader re-anchors instead of advancing: the carriages they flew over are
-            // neither booked now nor paid out in one lump on the scan after they land. They keep
-            // the leadership — clearing it here would just hand the same suppressed delta to
-            // whoever inherits it.
-            boolean gliding = glidingOutside.contains(leader);
-            int delta = gliding ? 0 : current - data.lastLeaderCarriage();
-            data.advance(delta, current);
-            // Advance the leader's per-player travelled-carriage index and
-            // carts-since-death counters, then check the carriage milestones
-            // against the post-advance count. The travelled index also drives
-            // mob difficulty (max across players, resets on respawn). Signed
-            // delta — backward movement reduces tier. Zero deltas no-op inside
-            // the notify helper.
-            ServerPlayer leaderPlayer = level.getServer().getPlayerList().getPlayer(leader);
-            if (leaderPlayer != null && !gliding) {
-                AchievementEvents.notifyCartAdvance(leaderPlayer, delta);
+        // Every boarded player earns the carriages they moved through themselves, measured against
+        // their own last carriage (see CarriageCredit). The travelled index this advances drives
+        // that player's milestones, their Dungeon Chest prices and, as the deepest rider's count,
+        // mob difficulty. Signed: walking back lowers it. Zero deltas no-op inside the helper.
+        Map<UUID, Integer> earned = CARRIAGE_CREDIT.scan(level.dimension(), boarded, glidingOutside);
+        int deepest = 0;
+        int deepestDelta = 0;
+        for (Map.Entry<UUID, Integer> entry : earned.entrySet()) {
+            ServerPlayer rider = level.getServer().getPlayerList().getPlayer(entry.getKey());
+            if (rider == null) continue;
+            AchievementEvents.notifyCartAdvance(rider, entry.getValue());
+            int travelled = Math.abs(rider.getData(ModDataAttachments.PLAYER_RUN_STATE.get())
+                .travelledCarriageIndex());
+            if (travelled >= deepest) {
+                deepest = travelled;
+                deepestDelta = entry.getValue();
             }
-            leaderOffTrainScans = 0;
-        } else if (leader != null) {
-            // Leader exists but isn't in any AABB right now. Could be a
-            // brief joint between carriage groups, or they actually jumped
-            // off. Hold the leader for OFF_TRAIN_GRACE_SCANS before
-            // concluding they disembarked.
-            boolean leaderOnline = level.getServer().getPlayerList().getPlayer(leader) != null;
-            if (!leaderOnline) {
-                handOffOrClear(data, boarded, glidingOutside);
-                leaderOffTrainScans = 0;
-            } else {
-                leaderOffTrainScans++;
-                if (leaderOffTrainScans > OFF_TRAIN_GRACE_SCANS) {
-                    handOffOrClear(data, boarded, glidingOutside);
-                    leaderOffTrainScans = 0;
-                }
-                // Within grace: keep leader + lastLeaderCarriage, do nothing.
-            }
-        } else {
-            // No leader. Promote any boarded player to leader; otherwise idle.
-            leaderOffTrainScans = 0;
-            Map.Entry<UUID, Integer> next = chooseLeader(boarded, glidingOutside);
-            if (next != null) data.setLeader(next.getKey(), next.getValue());
         }
+        // The world's saved counter (naps, run restore) follows the deepest rider, which for a
+        // lone player is every carriage they earn.
+        BoardingProgressData.get(level).advance(deepestDelta);
 
         broadcastPerPlayer(level);
     }
@@ -312,36 +291,6 @@ public final class BoardingProgressEvents {
         Integer last = LAST_TRAVEL_STATE.put(player.getUUID(), state.ordinal());
         if (last != null && last == state.ordinal()) return;
         DungeonTrainNet.sendTo(player, TravelCreditPacket.of(state));
-    }
-
-    /**
-     * Either promote a remaining boarded player to leader (multiplayer
-     * hand-off) or clear the leader and freeze the counter.
-     */
-    private static void handOffOrClear(BoardingProgressData data, Map<UUID, Integer> boarded,
-                                       Set<UUID> glidingOutside) {
-        Map.Entry<UUID, Integer> next = chooseLeader(boarded, glidingOutside);
-        if (next == null) {
-            data.clearLeader();
-        } else {
-            data.setLeader(next.getKey(), next.getValue());
-        }
-    }
-
-    /**
-     * Pick the boarded player who should lead: the first one who is not gliding outside the train,
-     * falling back to a glider only when every candidate is one (their deltas stay suppressed while
-     * they glide, so leading costs nothing) and to {@code null} when nobody is boarded.
-     */
-    @Nullable
-    static Map.Entry<UUID, Integer> chooseLeader(Map<UUID, Integer> boarded,
-                                                 Set<UUID> glidingOutside) {
-        Map.Entry<UUID, Integer> fallback = null;
-        for (Map.Entry<UUID, Integer> entry : boarded.entrySet()) {
-            if (!glidingOutside.contains(entry.getKey())) return entry;
-            if (fallback == null) fallback = entry;
-        }
-        return fallback;
     }
 
     /**
@@ -367,9 +316,20 @@ public final class BoardingProgressEvents {
         LAST_BROADCAST.remove(player.getUUID());
         LAST_NOTIFIED_TIER.remove(player.getUUID());
         LAST_TRAVEL_STATE.remove(player.getUUID());
+        CARRIAGE_CREDIT.forget(player.getUUID());
+        LAST_BOARDED_POS.remove(player.getUUID());
         // A trip that did not finish this session did not happen — and the room its entry point
         // referred to is itself re-stamped on approach. See PortalTripTracker.
         PortalTripTracker.forget(player.getUUID());
+    }
+
+    /**
+     * A player who changed dimension did not travel there on the train: drop their distance
+     * baseline so coming back books nothing for the trip.
+     */
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        LAST_BOARDED_POS.remove(event.getEntity().getUUID());
     }
 
     /**
@@ -381,10 +341,9 @@ public final class BoardingProgressEvents {
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         LAST_NOTIFIED_TIER.put(player.getUUID(), 0);
-        // A leader who died leads no more. On a shared world they come back on the train, maybe many
-        // carriages from where they fell, and the jump must not be booked as carriages travelled.
-        BoardingProgressData progress = BoardingProgressData.get(player.serverLevel());
-        if (player.getUUID().equals(progress.activeLeaderUUID())) progress.clearLeader();
+        // A new life starts counting from the carriage it wakes in, never from the one the last
+        // life ended in.
+        CARRIAGE_CREDIT.forget(player.getUUID());
         // The respawn clone carries no RUN_SPAWN_X (not copyOnDeath), and the player has already been
         // placed at their respawn position here — so this is the exact origin for the new life.
         // Overwrite unconditionally: this is authoritative, the lazy capture below is only a fallback.

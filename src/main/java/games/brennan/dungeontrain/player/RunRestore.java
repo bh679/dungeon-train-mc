@@ -93,6 +93,6 @@ public final class RunRestore {
     public static void raiseWorldProgress(ServerLevel level, int travelled) {
         BoardingProgressData data = BoardingProgressData.get(level);
         int delta = Math.abs(travelled) - Math.abs(data.travelledCarriageIndex());
-        if (delta > 0) data.advance(delta, data.lastLeaderCarriage());
+        if (delta > 0) data.advance(delta);
     }
 }

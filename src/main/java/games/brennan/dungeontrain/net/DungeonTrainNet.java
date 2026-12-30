@@ -351,6 +351,9 @@ public final class DungeonTrainNet {
         registrar.playToClient(TributeRoomVisitStatePacket.TYPE, TributeRoomVisitStatePacket.STREAM_CODEC, TributeRoomVisitStatePacket::handle);
         registrar.playToClient(TributeRoomSavedPacket.TYPE, TributeRoomSavedPacket.STREAM_CODEC, TributeRoomSavedPacket::handle);
         registrar.playToClient(TributeRoomReportPacket.TYPE, TributeRoomReportPacket.STREAM_CODEC, TributeRoomReportPacket::handle);
+        registrar.playToServer(TributeRoomSeenPacket.TYPE, TributeRoomSeenPacket.STREAM_CODEC, TributeRoomSeenPacket::handle);
+        registrar.playToServer(LossPreviewRequestPacket.TYPE, LossPreviewRequestPacket.STREAM_CODEC, LossPreviewRequestPacket::handle);
+        registrar.playToClient(LossPreviewPacket.TYPE, LossPreviewPacket.STREAM_CODEC, LossPreviewPacket::handle);
 
         registrar.playToClient(LifeDisqualifiedPacket.TYPE, LifeDisqualifiedPacket.STREAM_CODEC, LifeDisqualifiedPacket::handle);
         registrar.playToClient(AdvancementCountPacket.TYPE, AdvancementCountPacket.STREAM_CODEC, AdvancementCountPacket::handle);
