@@ -64,7 +64,12 @@ public final class BuilderProfileState {
         // or the pooled listing that belongs to nobody. Anything asking "where does MY build stand"
         // has to read an answer about this player, and there is one screen that asks it about a
         // template while looking at a stranger's profile.
-        if (packet != null && packet.mine()) mineLatest = packet;
+        if (packet != null && packet.mine()) {
+            mineLatest = packet;
+            // Answers kept from a submit are done with once the relay is seen to hold them. Not on the
+            // live toggle: its ids belong to another pool and could name a different build.
+            if (!live) SubmitDraftStore.settle(packet.builds());
+        }
         Consumer<BuilderProfilePacket> current = listener;
         if (current != null) current.accept(packet);
     }
