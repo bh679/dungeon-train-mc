@@ -5,7 +5,8 @@ import games.brennan.dungeontrain.DungeonTrain;
 /**
  * Dev builds only: makes the disk work an autosave does for players sleep first, to stand in for a slow
  * disk. {@code -PsaveDiskDelayMs=1500} on {@code runClient}/{@code runServer}. Covers each player file
- * ({@link PlayerFileWriter}) and the low disk space check ({@link LowDiskCheck}), on whichever thread runs it.
+ * ({@link PlayerFileWriter}), the low disk space check ({@link LowDiskCheck}) and each Tribute Chest file
+ * ({@code tribute.TributeChestStore}), on whichever thread runs it.
  */
 public final class SlowDiskSeam {
 

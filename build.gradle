@@ -294,7 +294,7 @@ neoForge {
             if (levelDataWriteDelayMs) {
                 systemProperty 'dungeontrain.debug.levelDataWriteDelayMs', levelDataWriteDelayMs.toString()
             }
-            // Slow-disk seam: -PsaveDiskDelayMs=1500 makes each player file and the low disk space check sleep
+            // Slow-disk seam: -PsaveDiskDelayMs=1500 makes each player file, Tribute Chest file and the low disk space check sleep
             // that long first (world/SlowDiskSeam). -PautosaveBackground=false does them on the server thread
             // again, for the comparison. The delay is dev builds only.
             def saveDiskDelayMs = project.findProperty('saveDiskDelayMs')
@@ -539,7 +539,7 @@ neoForge {
             if (levelDataWriteDelayMs) {
                 systemProperty 'dungeontrain.debug.levelDataWriteDelayMs', levelDataWriteDelayMs.toString()
             }
-            // Slow-disk seam: -PsaveDiskDelayMs=1500 makes each player file and the low disk space check sleep
+            // Slow-disk seam: -PsaveDiskDelayMs=1500 makes each player file, Tribute Chest file and the low disk space check sleep
             // that long first (world/SlowDiskSeam). -PautosaveBackground=false does them on the server thread
             // again, for the comparison. The delay is dev builds only.
             def saveDiskDelayMs = project.findProperty('saveDiskDelayMs')

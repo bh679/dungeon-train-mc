@@ -14,10 +14,13 @@ import java.util.function.Predicate;
  * A death visitor's Tribute Chest as a hopper sees it ({@link TributeHopperCapabilities}): items only go in.
  * In every chest mode, because what a hopper brings is the visitor's own Ender Chest, never a copy.
  *
- * <p>When the visitor has the chest open it fills the open copy ({@link TributeChestMenu#openOn}), which then
- * stores itself, so the menu's own next save can't overwrite what came in. Otherwise it works on the stored
- * chest, read once per hopper transfer (NeoForge asks for a fresh handler each time) and stored after
- * each item that goes in.</p>
+ * <p>When the visitor has the chest open it fills the open copy ({@link TributeChestMenu#openOn}), so the
+ * menu's own next save can't overwrite what came in. Otherwise it works on the stored chest, read once per
+ * hopper transfer (NeoForge asks for a fresh handler each time).</p>
+ *
+ * <p>Either way the chest is only held ({@link TributeChests#hold}), not written for each item: its file is
+ * written just before the Ender Chest or the visit's record is. Until then a crash finds every item where the
+ * last save had it.</p>
  */
 final class TributeChestHopperInput implements IItemHandler {
 
@@ -54,7 +57,7 @@ final class TributeChestHopperInput implements IItemHandler {
 
     /**
      * What is left of {@code stack} after as much as fits goes on top of {@code inSlot}. {@code put} stores the
-     * slot's new stack and answers whether it reached disk: when it did not, nothing was taken. Pure.
+     * slot's new stack and answers whether the chest took it: when it did not, nothing was taken. Pure.
      */
     static ItemStack insert(ItemStack inSlot, ItemStack stack, boolean simulate, Predicate<ItemStack> put) {
         int room = room(inSlot, stack);
@@ -72,19 +75,19 @@ final class TributeChestHopperInput implements IItemHandler {
         return inSlot.getMaxStackSize() - inSlot.getCount();
     }
 
-    /** False when the chest could not be written: the slot is as it was ({@code before}), in memory too. */
+    /** False while the chest can't be written: the slot is as it was ({@code before}), in memory too. */
     private boolean put(int slot, ItemStack before, ItemStack stack) {
         TributeChestMenu open = TributeChestMenu.openOn(owner.getUUID(), key);
         if (open != null) {
             Container chest = open.chest();
             chest.setItem(slot, stack);
-            if (open.storeNow()) return true;
+            if (open.holdNow()) return true;
             chest.setItem(slot, before);
             return false;
         }
         TributeChestContents contents = stored();
         contents.set(slot, stack);
-        if (TributeChests.save(owner.getUUID(), key, contents, owner.registryAccess())) return true;
+        if (TributeChests.hold(owner.getUUID(), key, contents, owner.registryAccess())) return true;
         contents.set(slot, before);
         return false;
     }
