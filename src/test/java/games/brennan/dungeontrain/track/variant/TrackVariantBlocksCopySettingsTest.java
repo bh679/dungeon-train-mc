@@ -5,6 +5,8 @@ import games.brennan.dungeontrain.editor.CarriageVariantBlocks;
 import games.brennan.dungeontrain.editor.VariantCopyRoll;
 import games.brennan.dungeontrain.editor.VariantCopyScope;
 import games.brennan.dungeontrain.editor.VariantState;
+import games.brennan.dungeontrain.portal.PortalCopySeed;
+import games.brennan.dungeontrain.portal.PortalRoomTiling;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -284,7 +286,7 @@ final class TrackVariantBlocksCopySettingsTest {
         Set<Integer> repeating = new HashSet<>();
         for (int[] tile : tiles) {
             varying.add(CarriageVariantBlocks.pickIndexWeighted(
-                VARYING, 0xC0FFEEL, Objects.hash(roomIndex, tile[0], tile[1]), states));
+                VARYING, 0xC0FFEEL, PortalCopySeed.indexFor(roomIndex, new PortalRoomTiling.Tile(tile[0], tile[1])), states));
             repeating.add(CarriageVariantBlocks.pickIndexWeighted(
                 REPEATING, 0xC0FFEEL, roomIndex, states));
         }
@@ -299,10 +301,10 @@ final class TrackVariantBlocksCopySettingsTest {
     void perCopyIndexIsStablePerTile() {
         int roomIndex = Objects.hash("crypt".hashCode(), 42);
         int first = CarriageVariantBlocks.pickIndexWeighted(
-            VARYING, 0xC0FFEEL, Objects.hash(roomIndex, 2, 3), states());
+            VARYING, 0xC0FFEEL, PortalCopySeed.indexFor(roomIndex, new PortalRoomTiling.Tile(2, 3)), states());
         for (int i = 0; i < 50; i++) {
             assertEquals(first, CarriageVariantBlocks.pickIndexWeighted(
-                    VARYING, 0xC0FFEEL, Objects.hash(roomIndex, 2, 3), states()),
+                    VARYING, 0xC0FFEEL, PortalCopySeed.indexFor(roomIndex, new PortalRoomTiling.Tile(2, 3)), states()),
                 "the flag must vary a cell by WHERE the copy is, never by when it was stamped");
         }
     }
