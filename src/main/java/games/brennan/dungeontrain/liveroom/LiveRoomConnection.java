@@ -1,6 +1,5 @@
 package games.brennan.dungeontrain.liveroom;
 
-import games.brennan.dungeontrain.liveroom.wire.LiveRoomWire;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,11 +48,9 @@ public final class LiveRoomConnection implements AutoCloseable {
             thread.setDaemon(true);
             return thread;
         });
-        // Stands in for the signed pass dp-relay will hand out; the relay refuses to pair a ticket with itself.
-        byte[] ticket = new byte[LiveRoomWire.TICKET_BYTES];
-        new SecureRandom().nextBytes(ticket);
+        SecureRandom random = new SecureRandom();
         this.link = new LiveRoomLink(transport, relay.host(), relay.port(), () -> System.nanoTime() / 1_000_000L,
-            this::queue, this::onWorker, ticket);
+            this::queue, this::onWorker, random::nextInt);
         worker.scheduleAtFixedRate(() -> guarded(link::tick), TICK_MS, TICK_MS, TimeUnit.MILLISECONDS);
     }
 

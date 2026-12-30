@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.liveroom;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -10,7 +11,9 @@ import games.brennan.dungeontrain.liveroom.LiveRoomLookup.State;
 import games.brennan.dungeontrain.liveroom.wire.LiveRoomEvent;
 import games.brennan.dungeontrain.liveroom.wire.LiveRoomWire;
 import games.brennan.dungeontrain.liveroom.wire.Pose;
+import games.brennan.dungeontrain.liveroom.wire.RoomResult;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -24,33 +27,58 @@ import org.junit.jupiter.api.Test;
 class LiveRoomLinkTest {
 
     private static final long SESSION = 0x0102030405060708L;
+    private static final int LOOK_ID = 0x1234_5678;
+    private static final String TICKET = "dtr1.body.signature";
+    private static final InetSocketAddress LOBBY = new InetSocketAddress("127.0.0.1", 47311);
     private static final Pose HERE = new Pose(0, 128, 0, 256, 0, 0, 0, Pose.ON_GROUND, 0);
+    private static final LiveRoomWire.Peer OTHER = new LiveRoomWire.Peer(new UUID(7, 9), "Other");
+    private static final RoomResult RESULT = new RoomResult(60, 3, 1, RoomResult.ME, RoomResult.NOBODY, 42, 2, 0);
 
-    /** Records what was sent; the test plays the relay. */
+    /** Records what was sent and where; the test plays the relay. */
     private static final class FakeTransport implements LiveRoomTransport {
         boolean open;
         boolean failOpen;
         boolean failSend;
         int opens;
+        InetSocketAddress alsoHearing;
         final List<ByteBuffer> sent = new ArrayList<>();
+        final List<InetSocketAddress> sentTo = new ArrayList<>();
 
-        @Override public void open(String host, int port, Consumer<ByteBuffer> onPacket) throws IOException {
+        @Override public InetSocketAddress open(String host, int port, Consumer<ByteBuffer> onPacket) throws IOException {
             opens++;
             if (failOpen) throw new IOException("no route");
             open = true;
+            return LOBBY;
         }
 
         @Override public boolean isOpen() { return open; }
 
-        @Override public void send(ByteBuffer packet) throws IOException {
+        @Override public void alsoHear(InetSocketAddress relay) { alsoHearing = relay; }
+
+        @Override public void send(ByteBuffer packet, InetSocketAddress to) throws IOException {
             if (failSend) throw new IOException("send failed");
             sent.add(packet);
+            sentTo.add(to);
         }
 
         @Override public void close() { open = false; }
 
+        void clear() {
+            sent.clear();
+            sentTo.clear();
+        }
+
         <T extends LiveRoomWire.Message> List<T> sent(Class<T> type) {
             return sent.stream().map(LiveRoomWire::decode).filter(type::isInstance).map(type::cast).toList();
+        }
+
+        /** Where every packet of {@code type} went. */
+        List<InetSocketAddress> sentTo(Class<? extends LiveRoomWire.Message> type) {
+            List<InetSocketAddress> out = new ArrayList<>();
+            for (int i = 0; i < sent.size(); i++) {
+                if (type.isInstance(LiveRoomWire.decode(sent.get(i)))) out.add(sentTo.get(i));
+            }
+            return out;
         }
     }
 
@@ -77,11 +105,11 @@ class LiveRoomLinkTest {
         final ArrayDeque<Runnable> results = new ArrayDeque<>();
         final Heard heard = new Heard();
         final LiveRoomLink link = new LiveRoomLink(transport, "relay.test", 1, () -> now,
-            (work, mayDrop) -> results.add(work), Runnable::run, new byte[LiveRoomWire.TICKET_BYTES]);
+            (work, mayDrop) -> results.add(work), Runnable::run, () -> LOOK_ID);
 
         LiveRoomLookup look() {
             LiveRoomLookup lookup = link.lookup(new LiveRoomRequest("garden", "v1", false, 42,
-                List.of(UUID.randomUUID(), UUID.randomUUID())), heard);
+                List.of(UUID.randomUUID(), UUID.randomUUID()), TICKET), heard);
             drain();
             return lookup;
         }
@@ -105,11 +133,30 @@ class LiveRoomLinkTest {
             while ((result = results.poll()) != null) result.run();
         }
 
-        LiveRoomLookup matched(int side) {
+        /** Matched by the relay, hello not yet answered. Side 0 is the host here. */
+        LiveRoomLookup arriving(int side) {
             LiveRoomLookup lookup = look();
-            receive(LiveRoomWire.matched(new LiveRoomWire.Matched(SESSION, side, 1, 99)));
+            receive(matchedPacket(side, new byte[4], 0));
             return lookup;
         }
+
+        /** Matched, and the relay has said both worlds are there. */
+        LiveRoomLookup matched(int side) {
+            LiveRoomLookup lookup = arriving(side);
+            receive(LiveRoomWire.helloAck(new LiveRoomWire.HelloAck(SESSION, side, true)));
+            return lookup;
+        }
+    }
+
+    private static byte[] grant() {
+        byte[] grant = new byte[LiveRoomWire.GRANT_BYTES];
+        for (int i = 0; i < grant.length; i++) grant[i] = (byte) (i + 1);
+        return grant;
+    }
+
+    private static ByteBuffer matchedPacket(int side, byte[] address, int port) {
+        return LiveRoomWire.matched(new LiveRoomWire.Matched(SESSION, LOOK_ID, side,
+            side == 0 ? LiveRoomWire.ROLE_HOST : LiveRoomWire.ROLE_JOINER, 1, address, port, 99, grant(), List.of(OTHER)));
     }
 
     private static ByteBuffer peerState(int side, int counter, int ack, List<Pose> poses, List<LiveRoomWire.RawEvent> events) {
@@ -121,48 +168,99 @@ class LiveRoomLinkTest {
     }
 
     @Test
-    @DisplayName("looking sends JOIN at once and every 300 ms, with the keys the relay pairs on")
+    @DisplayName("looking sends LOOK at once and every second, to the lobby, with what the relay pairs on")
     void looking() {
         World world = new World();
         LiveRoomLookup lookup = world.look();
         assertEquals(State.LOOKING, lookup.state());
-        assertEquals(1, world.transport.sent(LiveRoomWire.Join.class).size());
-        world.pass(900);
-        List<LiveRoomWire.Join> joins = world.transport.sent(LiveRoomWire.Join.class);
-        assertEquals(4, joins.size());
-        LiveRoomRequest same = new LiveRoomRequest("garden", "v1", false, 0, List.of());
-        assertEquals(same.buildKey(), joins.get(0).build());
-        assertEquals(same.roomSetKey(), joins.get(0).roomSet());
-        assertEquals(List.of(42, 2), joins.get(0).keys(), "carriage, then party size");
+        assertEquals(1, world.transport.sent(LiveRoomWire.Look.class).size());
+        world.pass(3_000);
+        List<LiveRoomWire.Look> looks = world.transport.sent(LiveRoomWire.Look.class);
+        assertEquals(4, looks.size());
+        LiveRoomRequest same = new LiveRoomRequest("garden", "v1", false, 0, List.of(), "");
+        LiveRoomWire.Look first = looks.get(0);
+        assertEquals(LOOK_ID, first.lookId());
+        assertEquals(same.buildKey(), first.build());
+        assertEquals(same.roomKey(), first.room());
+        assertEquals(LiveRoomWire.MODE_RANKED, first.mode());
+        assertFalse(first.inside());
+        assertEquals(42, first.carriage());
+        assertEquals(2, first.players());
+        assertEquals(TICKET, first.ticket());
+        assertTrue(world.transport.sentTo.stream().allMatch(LOBBY::equals));
         assertEquals(List.of(), world.heard.states, "nothing to report until the relay answers");
     }
 
     @Test
-    @DisplayName("the relay's QUEUED is reported once as nobody yet")
+    @DisplayName("stepping inside the room shows in the next LOOK")
+    void insideFlag() {
+        World world = new World();
+        LiveRoomLookup lookup = world.look();
+        lookup.inside(true);
+        world.pass(1_000);
+        List<LiveRoomWire.Look> looks = world.transport.sent(LiveRoomWire.Look.class);
+        assertFalse(looks.get(0).inside());
+        assertTrue(looks.get(1).inside());
+    }
+
+    @Test
+    @DisplayName("a ticket too long for one packet ends the lookup solo and sends nothing")
+    void ticketTooLong() {
+        World world = new World();
+        Heard heard = new Heard();
+        LiveRoomLookup lookup = world.link.lookup(
+            new LiveRoomRequest("garden", "v1", false, 1, List.of(UUID.randomUUID()), "x".repeat(700)), heard);
+        world.drain();
+        assertEquals(State.SOLO, lookup.state());
+        assertFalse(lookup.reason().isEmpty());
+        assertEquals(0, world.transport.sent.size());
+        assertEquals(State.LOOKING, world.look().state(), "and the world can look again");
+    }
+
+    @Test
+    @DisplayName("REFUSED ends the lookup solo with the reason, and the LOOKs stop")
+    void refused() {
+        World world = new World();
+        LiveRoomLookup lookup = world.look();
+        world.receive(LiveRoomWire.refused(LOOK_ID + 1, LiveRoomWire.REFUSED_BAD_TICKET));
+        assertEquals(State.LOOKING, lookup.state(), "another lookup's refusal is not ours");
+        world.receive(LiveRoomWire.refused(LOOK_ID, LiveRoomWire.REFUSED_EXPIRED_TICKET));
+        assertEquals(List.of(State.SOLO), world.heard.states);
+        assertTrue(lookup.reason().contains("ticket"), lookup.reason());
+        int looks = world.transport.sent(LiveRoomWire.Look.class).size();
+        world.pass(3_000);
+        assertEquals(looks, world.transport.sent(LiveRoomWire.Look.class).size());
+        assertEquals(State.LOOKING, world.look().state());
+    }
+
+    @Test
+    @DisplayName("the relay's WAITING is reported once as nobody yet; one for another lookup is ignored")
     void nobodyYet() {
         World world = new World();
         LiveRoomLookup lookup = world.look();
-        world.receive(LiveRoomWire.queued());
-        world.receive(LiveRoomWire.queued());
+        world.receive(LiveRoomWire.waiting(LOOK_ID + 1));
+        assertEquals(List.of(), world.heard.states);
+        world.receive(LiveRoomWire.waiting(LOOK_ID));
+        world.receive(LiveRoomWire.waiting(LOOK_ID));
         assertEquals(List.of(State.NOBODY_YET), world.heard.states);
         assertEquals(State.NOBODY_YET, lookup.state());
         assertNull(lookup.session());
     }
 
     @Test
-    @DisplayName("a silent relay is asked more slowly: 1 s, 2 s, 4 s apart, and at full pace again once it answers")
+    @DisplayName("a silent relay is asked more slowly: 2 s, 4 s, 8 s apart, and at full pace again once it answers")
     void silentRelayBacksOff() {
         World world = new World();
         world.look();
-        world.pass(1_990);
-        assertEquals(7, world.transport.sent(LiveRoomWire.Join.class).size(), "0 to 1800 ms, every 300");
+        world.pass(3_990);
+        assertEquals(4, world.transport.sent(LiveRoomWire.Look.class).size(), "0 to 3000 ms, every second");
         world.pass(8_000);
-        assertEquals(7 + 4, world.transport.sent(LiveRoomWire.Join.class).size(), "2100, 3100, 5100, 9100 ms");
-        world.receive(LiveRoomWire.queued());
-        int before = world.transport.sent(LiveRoomWire.Join.class).size();
-        world.pass(1_500);
-        int after = world.transport.sent(LiveRoomWire.Join.class).size();
-        assertTrue(after - before >= 4, "back to every 300 ms after an answer, got " + (after - before));
+        assertEquals(4 + 3, world.transport.sent(LiveRoomWire.Look.class).size(), "4000, 6000, 10000 ms");
+        world.receive(LiveRoomWire.waiting(LOOK_ID));
+        int before = world.transport.sent(LiveRoomWire.Look.class).size();
+        world.pass(2_500);
+        int after = world.transport.sent(LiveRoomWire.Look.class).size();
+        assertTrue(after - before >= 2, "back to every second after an answer, got " + (after - before));
     }
 
     @Test
@@ -178,7 +276,7 @@ class LiveRoomLinkTest {
         world.transport.failOpen = false;
         world.pass(20);
         assertEquals(4, world.transport.opens);
-        assertEquals(1, world.transport.sent(LiveRoomWire.Join.class).size());
+        assertEquals(1, world.transport.sent(LiveRoomWire.Look.class).size());
     }
 
     @Test
@@ -187,7 +285,7 @@ class LiveRoomLinkTest {
         World world = new World();
         world.look();
         world.transport.failSend = true;
-        world.pass(300);
+        world.pass(1_000);
         assertFalse(world.transport.open);
         world.transport.failSend = false;
         world.pass(990);
@@ -198,20 +296,153 @@ class LiveRoomLinkTest {
     }
 
     @Test
-    @DisplayName("side A is the host, side B the joiner")
+    @DisplayName("matched, the world says HELLO with its grant every 200 ms and tells nobody until both are there")
+    void helloUntilBothThere() {
+        World world = new World();
+        LiveRoomLookup lookup = world.arriving(0);
+        world.pass(390);
+        List<LiveRoomWire.Hello> hellos = world.transport.sent(LiveRoomWire.Hello.class);
+        assertEquals(2, hellos.size(), "at once and at 200 ms");
+        assertEquals(SESSION, hellos.get(0).session());
+        assertArrayEquals(grant(), hellos.get(0).grant());
+        world.receive(LiveRoomWire.helloAck(new LiveRoomWire.HelloAck(SESSION, 0, false)));
+        world.receive(LiveRoomWire.helloAck(new LiveRoomWire.HelloAck(SESSION + 1, 0, true)));
+        world.pass(210);
+        assertEquals(4, world.transport.sent(LiveRoomWire.Hello.class).size(), "still asking: the other is not there");
+        assertEquals(0, world.transport.sent(LiveRoomWire.State.class).size());
+        assertEquals(List.of(), world.heard.states);
+        assertNull(lookup.session());
+
+        world.receive(LiveRoomWire.helloAck(new LiveRoomWire.HelloAck(SESSION, 0, true)));
+        assertEquals(List.of(State.MATCHED_HOST), world.heard.states);
+        assertEquals(1, world.transport.sent(LiveRoomWire.State.class).size(), "state starts at once");
+        int saidHello = world.transport.sent(LiveRoomWire.Hello.class).size();
+        int looked = world.transport.sent(LiveRoomWire.Look.class).size();
+        world.receive(peerState(1, 0, 0, List.of(), List.of()));
+        world.pass(1_000);
+        assertEquals(saidHello, world.transport.sent(LiveRoomWire.Hello.class).size());
+        assertEquals(looked, world.transport.sent(LiveRoomWire.Look.class).size());
+    }
+
+    @Test
+    @DisplayName("the other side's state arriving counts as both being there, if the relay's word was lost")
+    void stateBeforeAck() {
+        World world = new World();
+        world.arriving(1);
+        world.receive(peerState(0, 0, 0, List.of(HERE), List.of(chat(1, "early"))));
+        assertEquals(List.of(State.MATCHED_JOINER), world.heard.states);
+        assertEquals(List.of(List.of(HERE)), world.heard.poses);
+        assertEquals(1, world.heard.events.size());
+    }
+
+    @Test
+    @DisplayName("PEER_GONE while saying hello ends the match before it began")
+    void goneWhileArriving() {
+        World world = new World();
+        LiveRoomLookup lookup = world.arriving(0);
+        world.receive(LiveRoomWire.peerGone(new LiveRoomWire.PeerGone(SESSION, LiveRoomWire.GONE_SILENT)));
+        assertEquals(List.of(State.PEER_GONE), world.heard.states);
+        assertTrue(lookup.reason().contains("silent"), lookup.reason());
+        int hellos = world.transport.sent(LiveRoomWire.Hello.class).size();
+        world.pass(1_000);
+        assertEquals(hellos, world.transport.sent(LiveRoomWire.Hello.class).size());
+    }
+
+    @Test
+    @DisplayName("if the other world never arrives and the relay never says so, the world gives up after 20 s")
+    void neverArrives() {
+        World world = new World();
+        LiveRoomLookup lookup = world.arriving(0);
+        world.pass(19_900);
+        assertEquals(State.LOOKING, lookup.state());
+        world.pass(200);
+        assertEquals(List.of(State.PEER_GONE), world.heard.states);
+        assertEquals(3, world.transport.sent(LiveRoomWire.Leave.class).size());
+    }
+
+    @Test
+    @DisplayName("a match on another relay sends HELLO and state there, and listens to it")
+    void anotherRelay() throws Exception {
+        World world = new World();
+        LiveRoomLookup lookup = world.look();
+        world.receive(matchedPacket(0, new byte[] {10, 1, 2, 3}, 47100));
+        InetSocketAddress other = new InetSocketAddress(java.net.InetAddress.getByAddress(new byte[] {10, 1, 2, 3}), 47100);
+        assertEquals(other, world.transport.alsoHearing);
+        world.receive(LiveRoomWire.helloAck(new LiveRoomWire.HelloAck(SESSION, 0, true)));
+        world.pass(100);
+        lookup.session().leave();
+        world.pass(100);
+        for (Class<? extends LiveRoomWire.Message> type : List.of(LiveRoomWire.Hello.class, LiveRoomWire.State.class,
+            LiveRoomWire.Leave.class)) {
+            List<InetSocketAddress> to = world.transport.sentTo(type);
+            assertFalse(to.isEmpty(), type.getSimpleName());
+            assertTrue(to.stream().allMatch(other::equals), type.getSimpleName() + " went to " + to);
+        }
+        assertTrue(world.transport.sentTo(LiveRoomWire.Look.class).stream().allMatch(LOBBY::equals));
+    }
+
+    @Test
+    @DisplayName("a match that names no usable relay is ignored and the world keeps looking")
+    void matchWithNoRelay() {
+        World world = new World();
+        LiveRoomLookup lookup = world.look();
+        world.receive(matchedPacket(0, new byte[] {10, 1, 2, 3}, 0));
+        assertEquals(State.LOOKING, lookup.state());
+        assertEquals(0, world.transport.sent(LiveRoomWire.Hello.class).size());
+    }
+
+    @Test
+    @DisplayName("the role, not the side, says who hosts; the session carries the side, the seed and who the others are")
     void matchedRoles() {
         World host = new World();
-        LiveRoomLookup asHost = host.matched(LiveRoomWire.SIDE_HOST);
+        LiveRoomLookup asHost = host.matched(0);
         assertEquals(List.of(State.MATCHED_HOST), host.heard.states);
         assertTrue(asHost.session().host());
-        assertEquals(1, asHost.session().room());
+        assertEquals(0, asHost.session().side());
         assertEquals(99, asHost.session().seed());
+        assertEquals(List.of(OTHER), asHost.session().peers());
 
         World joiner = new World();
-        LiveRoomLookup asJoiner = joiner.matched(LiveRoomWire.SIDE_JOINER);
+        LiveRoomLookup asJoiner = joiner.matched(1);
         assertEquals(List.of(State.MATCHED_JOINER), joiner.heard.states);
         assertFalse(asJoiner.session().host());
+        assertEquals(1, asJoiner.session().side());
         assertTrue(asJoiner.session().open());
+
+        World sideOneHost = new World();
+        LiveRoomLookup lookup = sideOneHost.look();
+        sideOneHost.receive(LiveRoomWire.matched(new LiveRoomWire.Matched(SESSION, LOOK_ID, 1, LiveRoomWire.ROLE_HOST, 1,
+            new byte[4], 0, 5, grant(), List.of())));
+        sideOneHost.receive(LiveRoomWire.helloAck(new LiveRoomWire.HelloAck(SESSION, 1, true)));
+        assertEquals(State.MATCHED_HOST, lookup.state());
+        assertEquals(1, lookup.session().side());
+    }
+
+    @Test
+    @DisplayName("the room's result is offered every 200 ms until the relay takes it")
+    void resultUntilAcked() {
+        World world = new World();
+        LiveRoomSession session = world.matched(0).session();
+        session.leave();
+        session.sendResult(RESULT);
+        world.pass(390);
+        List<LiveRoomWire.Result> results = world.transport.sent(LiveRoomWire.Result.class);
+        assertEquals(2, results.size(), "at once and at 200 ms");
+        assertEquals(new LiveRoomWire.Result(SESSION, 0, RESULT), results.get(0));
+        world.receive(LiveRoomWire.resultAck(new LiveRoomWire.ResultAck(SESSION, 0)));
+        world.pass(1_000);
+        assertEquals(2, world.transport.sent(LiveRoomWire.Result.class).size());
+    }
+
+    @Test
+    @DisplayName("a result the relay never takes is dropped after 15 tries, and may follow a match the other side ended")
+    void resultGivenUp() {
+        World world = new World();
+        LiveRoomSession session = world.matched(1).session();
+        world.receive(LiveRoomWire.peerGone(new LiveRoomWire.PeerGone(SESSION, LiveRoomWire.GONE_LEFT)));
+        session.sendResult(RESULT);
+        world.pass(10_000);
+        assertEquals(LiveRoomLink.RESULT_TRIES, world.transport.sent(LiveRoomWire.Result.class).size());
     }
 
     @Test
@@ -219,17 +450,17 @@ class LiveRoomLinkTest {
     void matchedTwice() {
         World world = new World();
         world.matched(0);
-        world.receive(LiveRoomWire.matched(new LiveRoomWire.Matched(SESSION, 0, 1, 99)));
+        world.receive(matchedPacket(0, new byte[4], 0));
         assertEquals(List.of(State.MATCHED_HOST), world.heard.states);
         assertEquals(0, world.transport.sent(LiveRoomWire.Leave.class).size());
     }
 
     @Test
-    @DisplayName("once matched, state goes out 20 times a second with the newest poses, and JOIN stops")
+    @DisplayName("once matched, state goes out 20 times a second with the newest poses, and LOOK stops")
     void stateHeartbeat() {
         World world = new World();
         LiveRoomLookup lookup = world.matched(0);
-        int joins = world.transport.sent(LiveRoomWire.Join.class).size();
+        int joins = world.transport.sent(LiveRoomWire.Look.class).size();
         lookup.session().sendPoses(List.of(HERE));
         for (int i = 0; i < 10; i++) {
             world.receive(peerState(1, i, 0, List.of(), List.of()));
@@ -242,7 +473,7 @@ class LiveRoomLinkTest {
         assertEquals(0, last.side());
         assertEquals(List.of(HERE), last.poses());
         assertEquals(states.size() - 1, last.counter(), "each packet counts up by one");
-        assertEquals(joins, world.transport.sent(LiveRoomWire.Join.class).size());
+        assertEquals(joins, world.transport.sent(LiveRoomWire.Look.class).size());
     }
 
     @Test
@@ -271,7 +502,7 @@ class LiveRoomLinkTest {
     /** Hand every packet {@code from} has sent since the last carry to {@code to}. */
     private static void carry(World from, World to) {
         List<ByteBuffer> packets = new ArrayList<>(from.transport.sent);
-        from.transport.sent.clear();
+        from.transport.clear();
         for (ByteBuffer packet : packets) to.receive(packet.duplicate());
     }
 
@@ -289,7 +520,7 @@ class LiveRoomLinkTest {
         long carrying = states.stream().filter(s -> s.events().size() == 1 && s.events().get(0).number() == 1).count();
         assertTrue(carrying >= 4, "rode " + carrying + " packets");
         world.receive(peerState(1, 9, 1, List.of(), List.of()));
-        world.transport.sent.clear();
+        world.transport.clear();
         world.pass(50);
         assertEquals(List.of(), world.transport.sent(LiveRoomWire.State.class).get(0).events());
     }
@@ -300,7 +531,7 @@ class LiveRoomLinkTest {
         World world = new World();
         world.matched(0);
         world.receive(peerState(1, 0, 0, List.of(), List.of(chat(1, "a"), chat(2, "b"))));
-        world.transport.sent.clear();
+        world.transport.clear();
         world.pass(50);
         assertEquals(2, world.transport.sent(LiveRoomWire.State.class).get(0).ack());
         assertEquals(2, world.heard.events.size());
@@ -403,33 +634,49 @@ class LiveRoomLinkTest {
     }
 
     @Test
-    @DisplayName("cancel stops the JOINs at once")
+    @DisplayName("cancel stops the LOOKs at once and tells the relay twice")
     void cancelStopsLooking() {
         World world = new World();
         LiveRoomLookup lookup = world.look();
         lookup.cancel();
         lookup.cancel();
-        int joins = world.transport.sent(LiveRoomWire.Join.class).size();
+        int joins = world.transport.sent(LiveRoomWire.Look.class).size();
         world.pass(2_000);
-        assertEquals(joins, world.transport.sent(LiveRoomWire.Join.class).size());
+        assertEquals(joins, world.transport.sent(LiveRoomWire.Look.class).size());
         assertEquals(State.CANCELLED, lookup.state());
+        assertEquals(List.of(), world.heard.states);
+        assertEquals(List.of(new LiveRoomWire.Cancel(LOOK_ID), new LiveRoomWire.Cancel(LOOK_ID)),
+            world.transport.sent(LiveRoomWire.Cancel.class));
+    }
+
+    @Test
+    @DisplayName("leaving before both are there says HELLO and LEAVE, so the relay hears it")
+    void leaveWhileArriving() {
+        World world = new World();
+        LiveRoomLookup lookup = world.arriving(0);
+        world.transport.clear();
+        lookup.cancel();
+        world.pass(100);
+        assertEquals(3, world.transport.sent(LiveRoomWire.Leave.class).size());
+        assertEquals(3, world.transport.sent(LiveRoomWire.Hello.class).size());
         assertEquals(List.of(), world.heard.states);
     }
 
     @Test
-    @DisplayName("a match that arrives after cancel is answered with LEAVE and never reaches the listener")
+    @DisplayName("a match that arrives after cancel is answered with HELLO and LEAVE and never reaches the listener")
     void lateMatchAfterCancel() {
         World world = new World();
         LiveRoomLookup lookup = world.look();
         lookup.cancel();
-        world.transport.sent.clear();
-        world.receive(LiveRoomWire.matched(new LiveRoomWire.Matched(SESSION, 1, 1, 5)));
+        world.transport.clear();
+        world.receive(matchedPacket(1, new byte[4], 0));
         world.pass(100);
         assertEquals(List.of(), world.heard.states);
         assertEquals(State.CANCELLED, lookup.state());
         List<LiveRoomWire.Leave> leaves = world.transport.sent(LiveRoomWire.Leave.class);
         assertEquals(3, leaves.size());
         assertEquals(new LiveRoomWire.Leave(SESSION, 1), leaves.get(0));
+        assertEquals(3, world.transport.sent(LiveRoomWire.Hello.class).size());
         assertEquals(0, world.transport.sent(LiveRoomWire.State.class).size());
     }
 
@@ -439,7 +686,7 @@ class LiveRoomLinkTest {
         World world = new World();
         LiveRoomLookup first = world.look();
         Heard other = new Heard();
-        LiveRoomLookup second = world.link.lookup(new LiveRoomRequest("library", "v1", false, 1, List.of()), other);
+        LiveRoomLookup second = world.link.lookup(new LiveRoomRequest("library", "v1", false, 1, List.of(), TICKET), other);
         world.drain();
         assertEquals(State.SOLO, second.state());
         assertEquals(List.of(State.SOLO), other.states);
@@ -479,7 +726,7 @@ class LiveRoomLinkTest {
         List<Pose> crowd = new ArrayList<>();
         for (int i = 0; i < 20; i++) crowd.add(new Pose(i, 0, 0, 0, 0, 0, 0, 0, 0));
         session.sendPoses(crowd);
-        world.transport.sent.clear();
+        world.transport.clear();
         world.pass(60);
         assertEquals(16, world.transport.sent(LiveRoomWire.State.class).get(0).poses().size());
     }

@@ -25,8 +25,8 @@ import java.util.Optional;
  *
  * <p>Call {@link #lookup} on the server thread, about 96 blocks before the room. It returns at once.
  * The {@link LiveRoomListener} hears the answer later, always on the server thread: nobody yet,
- * matched as host, or matched as joiner. Call {@link LiveRoomLookup#cancel} when the riders have
- * left. Any failure is logged and leaves the room a normal one.</p>
+ * matched as host, or matched as joiner. Call {@link LiveRoomLookup#inside} when a rider steps into
+ * the room and {@link LiveRoomLookup#cancel} when the riders have left. Any failure is logged and leaves the room a normal one.</p>
  *
  * <p>The link opens on the first lookup that passes the gates ({@link LiveRoomGates}) and closes when
  * the server stops. A world that fails a gate never opens it.</p>
@@ -59,13 +59,21 @@ public final class LiveRooms {
             GATED.add(() -> listener.onLookup(solo));
             return solo;
         }
+        // Fetching a ticket for the lead rider is not built yet: a dev run is handed one (LiveRoomTicket).
+        Optional<String> ticket = LiveRoomTicket.fromEnvironment();
+        if (ticket.isEmpty()) {
+            LOGGER.info("[DungeonTrain] Live room: not looking for room '{}', there is no room ticket", room);
+            Solo solo = new Solo("there is no room ticket");
+            GATED.add(() -> listener.onLookup(solo));
+            return solo;
+        }
         if (connection == null) {
             connection = new LiveRoomConnection(relay.get());
             LOGGER.info("[DungeonTrain] Live room: link to the relay started");
         }
         boolean freePlay = riders.stream().anyMatch(RunIntegrity::isCheated);
         return connection.lookup(new LiveRoomRequest(room, DungeonTrainNet.PROTOCOL_VERSION, freePlay, carriage,
-            riders.stream().map(ServerPlayer::getUUID).toList()), listener);
+            riders.stream().map(ServerPlayer::getUUID).toList(), ticket.get()), listener);
     }
 
     /** May these riders' world look at all? Which gate says no, if one does. */
@@ -116,6 +124,8 @@ public final class LiveRooms {
         @Override public State state() { return State.SOLO; }
 
         @Override public LiveRoomSession session() { return null; }
+
+        @Override public void inside(boolean inside) {}
 
         @Override public void cancel() {}
     }

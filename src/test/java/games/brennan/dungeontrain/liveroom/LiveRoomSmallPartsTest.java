@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import games.brennan.dungeontrain.liveroom.LiveRoomGates.Rider;
 import games.brennan.dungeontrain.liveroom.LiveRoomGates.Verdict;
+import games.brennan.dungeontrain.liveroom.wire.LiveRoomWire;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -104,23 +105,45 @@ class LiveRoomSmallPartsTest {
     }
 
     @Test
-    @DisplayName("Ranked and Free Play get different room keys, so the relay never pairs them")
-    void modesNeverShareAKey() {
+    @DisplayName("Ranked and Free Play send different modes, which the relay never pairs")
+    void modes() {
         List<UUID> one = List.of(UUID.randomUUID());
-        LiveRoomRequest ranked = new LiveRoomRequest("garden", "abc123", false, 40, one);
-        LiveRoomRequest freePlay = new LiveRoomRequest("garden", "abc123", true, 40, one);
-        assertNotEquals(ranked.roomSetKey(), freePlay.roomSetKey());
+        LiveRoomRequest ranked = new LiveRoomRequest("garden", "abc123", false, 40, one, "t");
+        LiveRoomRequest freePlay = new LiveRoomRequest("garden", "abc123", true, 40, one, "t");
+        assertEquals(LiveRoomWire.MODE_RANKED, ranked.mode());
+        assertEquals(LiveRoomWire.MODE_FREE_PLAY, freePlay.mode());
+        assertEquals(ranked.roomKey(), freePlay.roomKey());
         assertEquals(ranked.buildKey(), freePlay.buildKey());
     }
 
     @Test
-    @DisplayName("the room key follows the room, the build key follows the packet code")
+    @DisplayName("the room key follows the room; the build key is the low 32 bits of the packet code hash")
     void keys() {
         List<UUID> party = List.of(UUID.randomUUID(), UUID.randomUUID());
-        LiveRoomRequest request = new LiveRoomRequest("garden", "abc123", false, 40, party);
-        assertEquals(request.roomSetKey(), new LiveRoomRequest("garden", "zzz", false, 7, List.of()).roomSetKey());
-        assertNotEquals(request.roomSetKey(), new LiveRoomRequest("library", "abc123", false, 40, party).roomSetKey());
-        assertNotEquals(request.buildKey(), new LiveRoomRequest("garden", "abc124", false, 40, party).buildKey());
+        LiveRoomRequest request = new LiveRoomRequest("garden", "bf62e4849ed8", false, 40, party, "t");
+        assertEquals(request.roomKey(), new LiveRoomRequest("garden", "zzz", true, 7, List.of(), "u").roomKey());
+        assertNotEquals(request.roomKey(), new LiveRoomRequest("library", "bf62e4849ed8", false, 40, party, "t").roomKey());
+        assertEquals(0xe4849ed8, request.buildKey());
+        assertEquals(0xabc123, new LiveRoomRequest("garden", "abc123", false, 40, party, "t").buildKey());
+        assertNotEquals(request.buildKey(), new LiveRoomRequest("garden", "bf62e4849ed9", false, 40, party, "t").buildKey());
+        assertEquals("not hex".hashCode(), new LiveRoomRequest("garden", "not hex", false, 40, party, "t").buildKey());
         assertEquals(2, request.partySize());
+    }
+
+    @Test
+    @DisplayName("a request's text form never shows its ticket")
+    void ticketStaysOutOfText() {
+        String text = new LiveRoomRequest("garden", "abc123", false, 40, List.of(), "dtr1.secret.signature").toString();
+        assertFalse(text.contains("secret"), text);
+        assertTrue(text.contains("garden"), text);
+    }
+
+    @Test
+    @DisplayName("a ticket is the relay's kind of text or it is nothing")
+    void tickets() {
+        assertEquals(Optional.of("dtr1.abc-_.def"), LiveRoomTicket.usable("  dtr1.abc-_.def\n"));
+        for (String bad : new String[] {null, "", "   ", "abc.def", "dtr1.has space", "dtr1.caf\u00e9", "dtr1." + "x".repeat(600)}) {
+            assertEquals(Optional.empty(), LiveRoomTicket.usable(bad), String.valueOf(bad));
+        }
     }
 }

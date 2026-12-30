@@ -1,7 +1,9 @@
 package games.brennan.dungeontrain.liveroom;
 
 import games.brennan.dungeontrain.liveroom.wire.LiveRoomEvent;
+import games.brennan.dungeontrain.liveroom.wire.LiveRoomWire;
 import games.brennan.dungeontrain.liveroom.wire.Pose;
+import games.brennan.dungeontrain.liveroom.wire.RoomResult;
 
 import java.util.List;
 
@@ -12,13 +14,19 @@ import java.util.List;
 public interface LiveRoomSession {
 
     /**
-     * Is this world the host? The two sides number their events separately, so when both edit the
-     * same block at once, the host's edit is the one both keep.
+     * Is this world the host? The host's room is the one the other joins: it may already be inside,
+     * and it sends its list of edits first.
      */
     boolean host();
 
-    /** The relay's number for the room, the same on both sides. */
-    int room();
+    /**
+     * 0 or 1, the relay's name for this world in the match. When both sides edit one block with the
+     * same edit counter, the edit from side 1 is the one both keep.
+     */
+    int side();
+
+    /** The other side's players, for their skins. */
+    List<LiveRoomWire.Peer> peers();
 
     /** A random number both sides were given, for anything the two must roll alike. */
     int seed();
@@ -43,4 +51,11 @@ public interface LiveRoomSession {
 
     /** Walk out. The other side is told. */
     void leave();
+
+    /**
+     * Hand in this world's account of the room, for the matchmaking score. Call it once, when the
+     * room is over (after {@link #leave} or after the other side went). It is sent until the relay
+     * says it has it, for a few seconds at most.
+     */
+    void sendResult(RoomResult result);
 }

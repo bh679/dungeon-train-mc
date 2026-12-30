@@ -5,42 +5,46 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.net.Inet4Address;
 import java.net.InetSocketAddress;
-import java.net.PortUnreachableException;
+import java.net.SocketAddress;
+import java.net.StandardProtocolFamily;
 import java.nio.ByteBuffer;
 import java.nio.channels.ClosedChannelException;
 import java.nio.channels.DatagramChannel;
 import java.util.function.Consumer;
 
 /**
- * One outbound UDP socket to the relay. Nobody opens a port: the relay only ever answers the address
- * a packet came from. The socket is connected, so the system drops packets from anyone else.
+ * One outbound UDP socket for the relay. Nobody opens a port: the relay only ever answers the address
+ * a packet came from. Packets from anyone but the lobby and the relay a match named are dropped unread.
  */
 public final class UdpLiveRoomTransport implements LiveRoomTransport {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UdpLiveRoomTransport.class);
 
-    /** After the system says nobody is listening on the relay's port, wait this long before reading again. */
-    private static final long UNREACHABLE_PAUSE_MS = 200;
-
     private volatile DatagramChannel channel;
+    private volatile InetSocketAddress lobby;
+    private volatile InetSocketAddress other;
 
     @Override
-    public void open(String host, int port, Consumer<ByteBuffer> onPacket) throws IOException {
+    public InetSocketAddress open(String host, int port, Consumer<ByteBuffer> onPacket) throws IOException {
         close();
         InetSocketAddress relay = new InetSocketAddress(host, port);
         if (relay.isUnresolved()) throw new IOException("cannot find the relay host");
-        DatagramChannel opened = DatagramChannel.open();
+        DatagramChannel opened = relay.getAddress() instanceof Inet4Address
+            ? DatagramChannel.open(StandardProtocolFamily.INET) : DatagramChannel.open();
         try {
-            opened.connect(relay);
+            opened.bind(null);
         } catch (IOException | RuntimeException e) {
             opened.close();
             throw e;
         }
+        lobby = relay;
         channel = opened;
         Thread reader = new Thread(() -> read(opened, onPacket), "DungeonTrain-LiveRoom-Read");
         reader.setDaemon(true);
         reader.start();
+        return relay;
     }
 
     private void read(DatagramChannel from, Consumer<ByteBuffer> onPacket) {
@@ -49,13 +53,12 @@ public final class UdpLiveRoomTransport implements LiveRoomTransport {
         while (from.isOpen()) {
             try {
                 buffer.clear();
-                from.read(buffer);
+                SocketAddress sender = from.receive(buffer);
+                if (sender == null || !(sender.equals(lobby) || sender.equals(other))) continue;
                 buffer.flip();
                 ByteBuffer copy = ByteBuffer.allocate(buffer.remaining());
                 copy.put(buffer).flip();
                 onPacket.accept(copy);
-            } catch (PortUnreachableException nobodyListening) {
-                pause();
             } catch (ClosedChannelException closed) {
                 return;
             } catch (IOException | RuntimeException e) {
@@ -75,20 +78,22 @@ public final class UdpLiveRoomTransport implements LiveRoomTransport {
     }
 
     @Override
-    public void send(ByteBuffer packet) throws IOException {
+    public void alsoHear(InetSocketAddress relay) {
+        other = relay;
+    }
+
+    @Override
+    public void send(ByteBuffer packet, InetSocketAddress to) throws IOException {
         DatagramChannel current = channel;
         if (current == null || !current.isOpen()) throw new ClosedChannelException();
-        try {
-            current.write(packet);
-        } catch (PortUnreachableException nobodyListening) {
-            // The relay is down or not started. Not a broken socket: the next packet may get through.
-        }
+        current.send(packet, to);
     }
 
     @Override
     public void close() {
         DatagramChannel current = channel;
         channel = null;
+        other = null;
         if (current != null) closeQuietly(current);
     }
 
@@ -97,14 +102,6 @@ public final class UdpLiveRoomTransport implements LiveRoomTransport {
             channel.close();
         } catch (IOException e) {
             LOGGER.debug("[DungeonTrain] Live room socket did not close cleanly: {}", e.toString());
-        }
-    }
-
-    private static void pause() {
-        try {
-            Thread.sleep(UNREACHABLE_PAUSE_MS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
         }
     }
 }

@@ -7,17 +7,20 @@ package games.brennan.dungeontrain.liveroom;
 public interface LiveRoomLookup {
 
     enum State {
-        /** Never asked: a gate said no, or another lookup is already running. The room is a normal one. */
+        /**
+         * Not looking: a gate said no, another lookup is already running, or the relay refused the
+         * ticket. The room is a normal one.
+         */
         SOLO,
         /** Asked; the relay has not answered yet (or cannot be reached: it keeps trying, slowly). */
         LOOKING,
         /** The relay is holding the request. Someone may still turn up. */
         NOBODY_YET,
-        /** Matched, and this world's room is the one the other joins: this side may already be inside. */
+        /** Matched and both worlds are connected. This world's room is the one the other joins. */
         MATCHED_HOST,
         /** Matched into the other world's room: apply its edits before anyone sees the room. */
         MATCHED_JOINER,
-        /** The other side left or went silent. The room is a normal one again. */
+        /** The other side left, went silent or never arrived. The room is a normal one again. */
         PEER_GONE,
         /** {@link #cancel} was called. */
         CANCELLED;
@@ -34,6 +37,12 @@ public interface LiveRoomLookup {
 
     /** The session while {@link State#matched()}, else null. */
     LiveRoomSession session();
+
+    /**
+     * Tell the relay whether a player is inside the room yet. Two worlds that are both already inside
+     * are never matched, and a world that is inside is the host. Call it when that changes.
+     */
+    void inside(boolean inside);
 
     /** Stop looking, or leave the match. No listener call follows. Safe to call twice. */
     void cancel();
