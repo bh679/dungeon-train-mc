@@ -21,6 +21,10 @@ name: Re-upload to CurseForge
 # its GitHub Release and Modrinth version. This workflow once hardcoded `version-type: release`,
 # which is how v0.692.0 became the only full-release file on CurseForge while every other build
 # (and its own GitHub/Modrinth copies) was beta. Never hardcode a channel here again.
+#
+# The dependency list is likewise read from the TAG's release.yml (scripts/release/modrinth-recovery.py
+# deps). A hand copy here fell 54 entries behind, so a recovered file would not have made the
+# CurseForge app install most of DT's required mods. test_modrinth_recovery.py keeps a copy out.
 
 on:
   workflow_dispatch:
@@ -42,12 +46,12 @@ jobs:
       contents: read
       actions: write
     steps:
-      # Check out the DEFAULT BRANCH, not the tag. Nothing in this job wants tag-era files: the jar
-      # comes from the GitHub Release and the notes come from the release body. What it does need is
-      # the CURRENT tooling — checking out the tag pinned scripts/ to whatever shipped back then, and
-      # the verify step below died with "unrecognized arguments: --curseforge-project" because that
-      # flag was added after v0.692.0. The upload had already succeeded, so a green upload was
-      # reported as a failed run.
+      # Check out the DEFAULT BRANCH, not the tag. The jar comes from the GitHub Release, the notes
+      # from the release body, and the one tag-era file needed (release.yml, for the dependencies) is
+      # read with `git show` below. What the checkout must provide is the CURRENT tooling: checking out
+      # the tag pinned scripts/ to whatever shipped back then, and the verify step below died with
+      # "unrecognized arguments: --curseforge-project" because that flag was added after v0.692.0. The
+      # upload had already succeeded, so a green upload was reported as a failed run.
       - name: Check out the repo
         uses: actions/checkout@v4
 
@@ -107,6 +111,19 @@ jobs:
           # release.yml with test_release=true instead.
           scripts/release/release-type.sh "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
+      # After the release type step, which rejects a malformed tag.
+      - name: Read the dependencies the release shipped with
+        id: tagged
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet --depth 1 --no-tags origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          mkdir -p tagged
+          git show "refs/tags/$RELEASE_TAG:.github/workflows/release.yml" > tagged/release.yml
+          python3 scripts/release/modrinth-recovery.py deps --platform curseforge --release-yml tagged/release.yml > tagged/dependencies.txt
+          { echo "dependencies<<END_OF_DEPENDENCIES"; cat tagged/dependencies.txt; echo "END_OF_DEPENDENCIES"; } >> "$GITHUB_OUTPUT"
+
       - name: Check CurseForge publish prerequisites
         id: publish_check
         env:
@@ -123,7 +140,8 @@ jobs:
       - name: Dry run summary
         if: ${{ inputs.dry_run }}
         run: |
-          echo "DRY RUN — would upload ${{ steps.jar.outputs.path }} to CurseForge project ${{ vars.CURSEFORGE_PROJECT_ID }} as ${{ inputs.tag }} (version-type: ${{ steps.release_type.outputs.type }})."
+          echo "DRY RUN — would upload ${{ steps.jar.outputs.path }} to CurseForge project ${{ vars.CURSEFORGE_PROJECT_ID }} as ${{ inputs.tag }} (version-type: ${{ steps.release_type.outputs.type }}) with $(wc -l < tagged/dependencies.txt) dependencies:"
+          cat tagged/dependencies.txt
           echo "Re-run with dry_run=false to publish."
 
       - name: Publish to CurseForge
@@ -140,44 +158,7 @@ jobs:
           changelog-file: reupload-notes.md
           loaders: neoforge
           game-versions: 1.21.1
-          curseforge-dependencies: |
-            sable(required)
-            adventure-item-names(required)
-            adventure-item-stats(required)
-            interactive-player-mobs(required)
-            ender-chest-persistence(required)
-            trade-everything(required)
-            appleskin(optional)
-            ferritecore(optional)
-            modernfix(optional)
-            sodium(optional)
-            irisshaders(optional)
-            ambientsounds(optional)
-            creativecore(optional)
-            advancement-plaques(optional)
-            better-advancements(optional)
-            iceberg(optional)
-            distant-horizons(optional)
-            nemos-inventory-sorting(optional)
-            mouse-tweaks(optional)
-            jade(optional)
-            jade-sable-compat(optional)
-            controlling(optional)
-            searchables(optional)
-            equipment-compare(optional)
-            clumps(optional)
-            item-highlighter(optional)
-            pick-up-notifier(optional)
-            puzzles-lib(optional)
-            smooth-swapping(optional)
-            overloaded-armor-bar(optional)
-            kinetic-hosting-integration(optional)
-            effortless-building(optional)
-            punchy(optional)
-            worldedit(optional)
-            jei(optional)
-            scribble(optional)
-            shulkerboxtooltip(optional)
+          curseforge-dependencies: ${{ steps.tagged.outputs.dependencies }}
           java: 21
           retry-attempts: 5
           retry-delay: 30000

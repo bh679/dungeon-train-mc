@@ -332,7 +332,7 @@ logoFile="logo.png"
     ordering="AFTER"
     side="BOTH"
 
-# Dungeon Perks: the perk system, jarJar'd INSIDE this jar. DT hosts it (META-INF/services) and loads AFTER
+# Dungeon Perks: the perk system, a separate required download (not bundled). DT hosts it (META-INF/services) and loads AFTER
 # it, so DT's own perk resources (lang, textures, tags) override the mod's copies. BOTH sides: perk packets.
 [[dependencies.${mod_id}]]
     modId="dungeonperks"

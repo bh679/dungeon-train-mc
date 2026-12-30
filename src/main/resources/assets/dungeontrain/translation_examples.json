@@ -432,6 +432,15 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.guest_mods": {
+    "1": {
+      "label": "the name of the guest whose mods put them into Free Play",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.player": {
     "1": {
       "label": "the name of the player who went into Free Play",
@@ -4281,6 +4290,24 @@
     }
   },
   "death.attack.dungeontrain.abandoned.player": {
+    "1": {
+      "label": "the player who died",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "death.attack.dungeontrain.killed_while_away": {
+    "1": {
+      "label": "the player who died",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "death.attack.dungeontrain.killed_while_away.player": {
     "1": {
       "label": "the player who died",
       "examples": [
@@ -14085,15 +14112,6 @@
       "examples": [
         "",
         " Entered 'maze'."
-      ]
-    }
-  },
-  "chat.dungeontrain.train.track_generation_now_existing": {
-    "1": {
-      "label": "ON or OFF, already translated",
-      "examples": [
-        "ON",
-        "OFF"
       ]
     }
   },

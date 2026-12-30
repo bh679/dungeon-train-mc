@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.RandomSupport;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
@@ -44,6 +45,9 @@ import java.util.Optional;
  * touches the End band's void columns ({@link #touchesEndVoid}), islands first so the track rests on them.
  * The random is seeded exactly as vanilla seeds a feature at the top-layer step (decoration seed of the chunk,
  * feature index 0/1), so the fallback is as deterministic as the loop it stands in for.</p>
+ *
+ * <p>A flat world ("Dungeon Train (Flat)", vanilla Superflat) drops every biome feature, the track bed with
+ * them, so there the fallback places the track ({@link #wantsTrack}).</p>
  */
 public final class EndBandFeatureFallback {
 
@@ -73,6 +77,19 @@ public final class EndBandFeatureFallback {
         return false;
     }
 
+    /** The island stamp belongs to the End band alone. Pure. */
+    static boolean wantsIslands(boolean ranIslands, boolean endVoid) {
+        return !ranIslands && endVoid;
+    }
+
+    /**
+     * The track bed is owed to an End-void chunk, and to every chunk of a flat world: that generator runs no
+     * biome feature at all. {@link TrackBedFeature} itself keeps to the corridor of a world with a train. Pure.
+     */
+    static boolean wantsTrack(boolean ranTrack, boolean endVoid, boolean flatWorld) {
+        return !ranTrack && (endVoid || flatWorld);
+    }
+
     /**
      * Place the island stamp and/or the track bed on {@code chunk} when the decoration loop did not reach them
      * ({@code ranIslands} / {@code ranTrack}: it placed them). Overworld only; never inside an offline or vanilla-only sample.
@@ -86,16 +103,19 @@ public final class EndBandFeatureFallback {
             ServerLevel serverLevel = level.getLevel();
             if (!serverLevel.dimension().equals(Level.OVERWORLD)) return;
             ServerLevel overworld = serverLevel.getServer() == null ? null : serverLevel.getServer().overworld();
-            if (overworld == null || DisintegrationBand.startX(overworld) == DisintegrationBand.OFF) return;
+            if (overworld == null) return;
             ChunkPos pos = chunk.getPos();
-            WorldGenCycle cycle = MixBand.cycleAt(overworld, pos.x, pos.z);
-            if (!touchesEndVoid(cycle, pos.getMinBlockX())) return;
+            boolean endVoid = DisintegrationBand.startX(overworld) != DisintegrationBand.OFF
+                    && touchesEndVoid(MixBand.cycleAt(overworld, pos.x, pos.z), pos.getMinBlockX());
+            boolean wantIslands = wantsIslands(ranIslands, endVoid);
+            boolean wantTrack = wantsTrack(ranTrack, endVoid, generator instanceof FlatLevelSource);
+            if (!wantIslands && !wantTrack) return;
 
             BlockPos origin = new BlockPos(pos.getMinBlockX(), level.getMinBuildHeight(), pos.getMinBlockZ());
             WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(RandomSupport.generateUniqueSeed()));
             long decorationSeed = random.setDecorationSeed(level.getSeed(), origin.getX(), origin.getZ());
-            boolean islands = !ranIslands && place(level, generator, random, origin, decorationSeed, ISLANDS, 0);
-            boolean track = !ranTrack && place(level, generator, random, origin, decorationSeed, TRACK, 1);
+            boolean islands = wantIslands && place(level, generator, random, origin, decorationSeed, ISLANDS, 0);
+            boolean track = wantTrack && place(level, generator, random, origin, decorationSeed, TRACK, 1);
             if (islands || track) {
                 LOGGER.debug("[DungeonTrain] End-band feature fallback at {}: islands={} track={}", pos, islands, track);
             }

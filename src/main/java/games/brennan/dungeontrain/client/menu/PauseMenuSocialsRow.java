@@ -74,7 +74,7 @@ public final class PauseMenuSocialsRow {
         if (bottom < 0) {
             return;
         }
-        int y = bottom + TOP_GAP;
+        int y = bottom + PauseMenuReplayRow.height() + TOP_GAP;
         if (y + SIZE > pauseScreen.height - 2) {
             if (!loggedTooShort) {
                 loggedTooShort = true;

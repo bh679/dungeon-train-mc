@@ -32,6 +32,7 @@ public final class ReplyLoot {
         for (ReplyBooks.ReplyBook r : unlocked) {
             PoolBook b = r.book();
             if (ctx.hasRead().test(b.id()) || ctx.wasServed().test(b.id())) continue;
+            if (ctx.named().test(b.id())) continue;
             if (ctx.kidMode() && !b.kidSafe()) continue;
             if (ctx.politicalFilter() && b.political()) continue;
             if (ctx.isOwn().test(b)) continue;

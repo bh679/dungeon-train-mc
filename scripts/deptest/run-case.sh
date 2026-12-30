@@ -8,6 +8,7 @@
 #   dtcf       the freshly built CurseForge-only jar (build/libs/*-curseforge.jar)
 #   sable      the pinned Sable build
 #   ain ais pmob ecp te  the five un-bundled sibling mods, at their pinned versions
+#   perks      Dungeon Perks, un-bundled too, at its pinned version
 #   kt db sff  the three hybrid siblings (also jarJar'd in the DT jar), at their pinned versions
 #   fp moon    Fast Paintings + its Moonlight library (third-party required deps)
 #   bn bclib wover wunder  BetterNether: New Dawn + its three libraries (third-party required deps)
@@ -93,6 +94,7 @@ resolve() {
     ais)      cached "bh679/adventureitemstats"      "$(prop adventureitemstats_version)" ;;
     ecp)      cached "bh679/enderchestpersistence"   "$(prop enderchestpersistence_version)" ;;
     te)       cached "bh679/tradeeverything"         "$(prop tradeeverything_version)" ;;
+    perks)    cached "bh679/dungeonperks"            "$(prop dungeonperks_version)" ;;
     # Third-party required deps, keyed by Modrinth VERSION ID (see gradle.properties).
     fp)       cached "maven.modrinth/fast-paintings" "$(prop fastpaintings_version)" ;;
     moon)     cached "maven.modrinth/moonlight"      "$(prop moonlight_version)" ;;

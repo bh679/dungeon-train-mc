@@ -17,14 +17,8 @@ import games.brennan.playermob.entity.PlayerMobEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.effect.MobEffectUtil;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -33,10 +27,7 @@ import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.EmptyBlockGetter;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -105,7 +96,6 @@ public final class MobDigGoal extends Goal {
     /** Longest straight-line walk toward the target looking for something to dig. */
     private static final int APPROACH_TICKS = 100;
     private static final int REPLAN_EVERY_TICKS = 5;
-    private static final double CRACK_RANGE_SQR = 32.0 * 32.0;
     /** Padding around a carriage's box when looking for the carriage a cell belongs to. */
     private static final double CARRIAGE_PAD = 2.0;
     /** Highest rise (above the feet) a mob can jump onto rather than dig through. Vanilla jump is ~1.25. */
@@ -504,24 +494,9 @@ public final class MobDigGoal extends Goal {
     private void finishBreak(ServerLevel level, DigCell target) {
         sendCrack(level, target, -1);
         lastStage = -1;
-        boolean broke;
-        if (target.onCarriage()) {
-            BlockPos worldNow = BlockPos.containing(target.worldCentre());
-            ItemStack tool = mob.getItemInHand(target.hand);
-            // As a player's hands would: stone dug bare-handed comes off without dropping.
-            broke = MobBreakContext.run(() -> PlayerBlockBreakOff.breakOff(
-                    level, target.ship, target.subLevel, target.plotPos, worldNow,
-                    mob, tool, canHarvest(tool, target.state)));
-        } else {
-            // destroyBlock rolls its drops with no tool, so drop them here with the mob's own (Silk Touch,
-            // Fortune). A dig cell never holds a block entity (planDig skips those).
-            ItemStack tool = mob.getItemInHand(target.hand);
-            BlockState before = level.getBlockState(target.worldPos);
-            broke = level.destroyBlock(target.worldPos, false, mob);
-            if (broke && canHarvest(tool, before)) {
-                Block.dropResources(before, level, target.worldPos, null, mob, tool);
-            }
-        }
+        // A dig cell never holds a block entity (planDig skips those).
+        boolean broke = MobBlockBreaking.breakBlock(level, mob, mob.getItemInHand(target.hand),
+                target.ship, target.subLevel, target.levelPos(), BlockPos.containing(target.worldCentre()));
         LOGGER.debug("[DungeonTrain] MobDigGoal break: mob={} block={} at={} carriage={} broke={}",
                 mob.getUUID(), target.state, target.worldPos, target.onCarriage(), broke);
         if (broke) {
@@ -715,7 +690,7 @@ public final class MobDigGoal extends Goal {
         BlockPos levelPos = plotPos != null ? plotPos : pos;
         if (!EventHooks.onEntityDestroyBlock(mob, levelPos, state)) return blocked;
 
-        int ticks = digTicks(level, tool, state, hardness);
+        int ticks = MobBlockBreaking.ticks(level, mob, tool, state, hardness);
         if (ticks > MAX_DIG_TICKS) return blocked;
         return new DigCell(pos, ship, subLevel, plotPos, state, hand, ticks, false, top, bottom, low, false);
     }
@@ -798,38 +773,6 @@ public final class MobDigGoal extends Goal {
         return best == null && bareHanded ? InteractionHand.MAIN_HAND : best;
     }
 
-    /** Ticks a player holding {@code tool} under the mob's conditions would take to break {@code state}. */
-    private int digTicks(ServerLevel level, ItemStack tool, BlockState state, float hardness) {
-        if (hardness == 0) return 1;
-        float speed = tool.getDestroySpeed(state);
-        if (speed > 1.0F) {
-            int efficiency = EnchantmentHelper.getItemEnchantmentLevel(
-                    level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY), tool);
-            if (efficiency > 0) speed += efficiency * efficiency + 1;
-        }
-        if (MobEffectUtil.hasDigSpeed(mob)) {
-            speed *= 1.0F + (MobEffectUtil.getDigSpeedAmplification(mob) + 1) * 0.2F;
-        }
-        var fatigue = mob.getEffect(MobEffects.DIG_SLOWDOWN);
-        if (fatigue != null) {
-            speed *= switch (fatigue.getAmplifier()) {
-                case 0 -> 0.3F;
-                case 1 -> 0.09F;
-                case 2 -> 0.0027F;
-                default -> 8.1E-4F;
-            };
-        }
-        if (mob.isEyeInFluid(FluidTags.WATER)) speed /= 5.0F;
-        if (!mob.onGround()) speed /= 5.0F;
-        float perTick = speed / hardness / (canHarvest(tool, state) ? 30.0F : 100.0F);
-        if (perTick <= 0) return Integer.MAX_VALUE;
-        return (int) Math.ceil(1.0F / perTick);
-    }
-
-    private static boolean canHarvest(ItemStack tool, BlockState state) {
-        return !state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state);
-    }
-
     /** The block now at {@code c}'s cell, read where it lives (carriage plot or world). */
     private static BlockState currentState(ServerLevel level, DigCell c) {
         if (c.onCarriage()) return CarriageDeck.blockInPlot(c.subLevel.getPlot(), c.plotPos);
@@ -854,16 +797,7 @@ public final class MobDigGoal extends Goal {
         return ships;
     }
 
-    /**
-     * Show (or with {@code stage < 0} clear) the crack on {@code c} to players near its world cell.
-     * Sent directly: a carriage block's level position is in its far-off plot, where
-     * {@code destroyBlockProgress}'s own range check would find nobody.
-     */
     private void sendCrack(ServerLevel level, DigCell c, int stage) {
-        Vec3 centre = c.worldCentre();
-        ClientboundBlockDestructionPacket packet = new ClientboundBlockDestructionPacket(mob.getId(), c.levelPos(), stage);
-        for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(centre) < CRACK_RANGE_SQR) player.connection.send(packet);
-        }
+        MobBlockBreaking.sendCrack(level, mob, c.worldCentre(), c.levelPos(), stage);
     }
 }

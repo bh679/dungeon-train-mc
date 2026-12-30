@@ -49,7 +49,7 @@
     "mode": "bedrock/exact/off/off/mix:4:4:0:1:5:0"
   },
   "author_rooms": {
-    "weight": 2,
+    "weight": 4,
     "minLevel": 5,
     "mode": "bedrock/exact/off/off/mix:1:2:0:2:0:0"
   },
@@ -99,7 +99,7 @@
     "mode": "endless_repetition"
   },
   "book": {
-    "weight": 3,
+    "weight": 6,
     "minLevel": 3,
     "mode": "endless_repetition/exact/off/on:10"
   },
@@ -158,7 +158,7 @@
     "mode": "chunk_dimension/exact/off/off/off/day/sealed/0/9/0/9/dungeontrain:skybox_surface"
   },
   "chunk_dimension": {
-    "weight": 2,
+    "weight": 4,
     "mode": "chunk_dimension/exact/off/off/off/day/sealed/0/9/0/9/dungeontrain:skybox_surface"
   },
   "chunk_dimension_bop": {
@@ -241,7 +241,7 @@
       "name": "SharkishBlue"
     }
   },
-  "crma": 2,
+  "crma": 4,
   "cubes": {
     "weight": 1,
     "mode": "endless_repetition/exact/off/on/off/end"
@@ -275,7 +275,7 @@
     }
   },
   "default": {
-    "weight": 2,
+    "weight": 4,
     "phases": [
       "OVERWORLD",
       "NETHER",
@@ -481,7 +481,7 @@
     "mode": "endless_repetition/dynamic/off/random:64:10/off/none/repeated/-1/1"
   },
   "house": {
-    "weight": 1,
+    "weight": 3,
     "mode": "bedrock",
     "builder": {
       "uuid": "e79d74abff784cf8b96fa36e343dfcef",
@@ -503,7 +503,7 @@
   },
   "kfc": 1,
   "labrynth": {
-    "weight": 2,
+    "weight": 4,
     "mode": "endless_repetition/dynamic/off/random:20:8/off/none/repeated/0/0/0/0/minecraft:bedrock/auto/on/bottom/one_way"
   },
   "labs": {
@@ -519,7 +519,7 @@
     "mode": "bedrock/exact/off/off/mix:3:1:0:1:1:0/day/sealed/-1/5/-1/5/dungeontrain:skybox_block"
   },
   "library_dimension": {
-    "weight": 1,
+    "weight": 2,
     "minLevel": 5,
     "mode": "endless_repetition/dynamic/off/random:25:4/off/none/repeated/0/0/0/0/minecraft:bedrock/off"
   },
@@ -551,6 +551,10 @@
       "uuid": "e79d74abff784cf8b96fa36e343dfcef",
       "name": "AntonioMacarely"
     }
+  },
+  "meeting": {
+    "weight": 0,
+    "mode": "bedrock/exact/off/off/off/none/sealed/0/0/0/0/minecraft:bedrock/auto/off/bottom/two_way/0/off/on"
   },
   "midlibrary": {
     "weight": 1,
@@ -714,7 +718,7 @@
     }
   },
   "parkour": {
-    "weight": 2,
+    "weight": 4,
     "minLevel": 2,
     "mode": "void"
   },
@@ -737,7 +741,7 @@
     "mode": "endless_repetition/dynamic"
   },
   "patterns": {
-    "weight": 1,
+    "weight": 3,
     "minLevel": 5,
     "mode": "endless_repetition"
   },
@@ -809,7 +813,7 @@
     }
   },
   "singlepillar": {
-    "weight": 4,
+    "weight": 6,
     "minLevel": 2,
     "mode": "endless_open"
   },
@@ -881,7 +885,7 @@
     "mode": "endless_open/single:minecraft:stone"
   },
   "statues": {
-    "weight": 1,
+    "weight": 2,
     "phases": [
       "OVERWORLD",
       "UPSIDE_DOWN",
@@ -1091,7 +1095,7 @@
     }
   },
   "tribute": {
-    "weight": 2,
+    "weight": 4,
     "mode": "world_border/exact/off/off/off/day/sealed/0/2"
   },
   "tribute_entrance": {

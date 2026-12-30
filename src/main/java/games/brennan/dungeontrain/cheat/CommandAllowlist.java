@@ -173,7 +173,7 @@ public final class CommandAllowlist {
         "substep-tuner status", "contentsdespawn status", "gen-timing status", "mirror-drain status",
         "band-earlyout status", "band-spawn-gate status", "biome-memo status", "postprocess-fluid status", "lost-city-memo status",
         "disk-memo status", "lod-lite status", "traingen status", "dupe-guard status",
-        "chunk-saves", "nether-passes", "room-visits", "wind", "wind export", "trade-values dump",
+        "chunk-saves", "nether-passes", "room-visits", "wind", "wind export", "trade-values dump", "liveroom status",
         "mixin-guards", "fair-play", "mix-pick", "sphere-gravity", "comet", "transition-flatbeds", "overworld-laps",
         "event-countdown", "sampler-pool", "mailbox status", "memorial status", "perk list", "apples", "apples report", "carriage-id", "archive-bots status", "hacked info",
         "nap-gate # show", "market status", "market quote", "market box", "market browse",

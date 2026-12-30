@@ -22,7 +22,7 @@ import org.slf4j.Logger;
  *   - {@code numCarriages} — rolling-window size, [1, 50]
  *   - {@code speed} — train speed along +X in blocks/second, [0.0, 20.0]
  *   - {@code trainY} — world Y where new trains spawn, [-64, 320]
- *   - {@code generateTracks} — auto-place world-block tracks under the train
+ *   - {@code generateTracks} — no longer read (track is laid by world generation); kept so config files stay valid
  *   - {@code generateTunnels} — auto-place stone-brick tunnels through thick rock
  *   - {@code generationMode} — how {@link games.brennan.dungeontrain.train.CarriagePlacer#typeForIndex}
  *       picks a carriage variant (RANDOM, RANDOM_GROUPED, LOOPING)
@@ -245,23 +245,12 @@ public final class DungeonTrainConfig {
     public static final double MAX_SHARED_CARRIAGE_OWN_CHANCE = 1.0;
 
     /**
-     * How many whole CARRIAGE GROUPS a book's loot carriage must scroll behind before the shared-book
-     * loot selector treats it as "unloaded" and may serve an already-served-but-unread community book
-     * again in the same life. Below that distance a book served this life is never repeated.
-     *
-     * <p>Expressed in groups rather than raw carriages so the rule tracks the train's real structure —
-     * a group is {@link #getGroupSize()} carriages, the run between flatbed separators — instead of an
-     * arbitrary carriage count that means different things at different group sizes. Resolved to
-     * carriages by {@link #getSharedBookRepeatCarriages()}.</p>
-     *
-     * <p>Default 2. One group was tried first and proved too permissive at the boundary: a player riding
-     * a moving train can clear a single group BETWEEN two pickups, so once the servable pool was nearly
-     * exhausted the escape would re-admit a book they had just been handed (observed as back-to-back
-     * repeats in play). Two groups keeps the escape generous without allowing that.</p>
+     * Minutes of real time before a community book a player picked up but never opened may be given to
+     * them again in the same life. Until then picking it up counts as reading it.
      */
-    public static final int DEFAULT_SHARED_BOOK_REPEAT_GROUPS = 2;
-    public static final int MIN_SHARED_BOOK_REPEAT_GROUPS = 1;
-    public static final int MAX_SHARED_BOOK_REPEAT_GROUPS = 64;
+    public static final int DEFAULT_SHARED_BOOK_REPEAT_MINUTES = 20;
+    public static final int MIN_SHARED_BOOK_REPEAT_MINUTES = 1;
+    public static final int MAX_SHARED_BOOK_REPEAT_MINUTES = 1440;
 
     /**
      * How many approved books an author must have written for a portal room to lock to them.
@@ -386,7 +375,7 @@ public final class DungeonTrainConfig {
     public static final ModConfigSpec.BooleanValue LOVE_NOTES_ENABLED;
     public static final ModConfigSpec.BooleanValue LETTERS_ENABLED;
     public static final ModConfigSpec.DoubleValue SHARED_BOOK_LOOT_MAX_CHANCE;
-    public static final ModConfigSpec.IntValue SHARED_BOOK_REPEAT_GROUPS;
+    public static final ModConfigSpec.IntValue SHARED_BOOK_REPEAT_MINUTES;
     public static final ModConfigSpec.IntValue PORTAL_ROOM_AUTHOR_MIN_BOOKS;
     public static final ModConfigSpec.BooleanValue PORTAL_ROOM_DAYLIGHT;
     public static final ModConfigSpec.DoubleValue OWN_LIBRARY_CHANCE_SCALE;
@@ -456,7 +445,7 @@ public final class DungeonTrainConfig {
         LOVE_NOTES_ENABLED = pair.getLeft().loveNotesEnabled;
         LETTERS_ENABLED = pair.getLeft().lettersEnabled;
         SHARED_BOOK_LOOT_MAX_CHANCE = pair.getLeft().sharedBookLootMaxChance;
-        SHARED_BOOK_REPEAT_GROUPS = pair.getLeft().sharedBookRepeatGroups;
+        SHARED_BOOK_REPEAT_MINUTES = pair.getLeft().sharedBookRepeatMinutes;
         PORTAL_ROOM_AUTHOR_MIN_BOOKS = pair.getLeft().portalRoomAuthorMinBooks;
         PORTAL_ROOM_DAYLIGHT = pair.getLeft().portalRoomDaylight;
         OWN_LIBRARY_CHANCE_SCALE = pair.getLeft().ownLibraryChanceScale;
@@ -643,17 +632,12 @@ public final class DungeonTrainConfig {
                         "is empty or the relay is unreachable, the roll silently falls back to the local pool regardless.")
                 .defineInRange("sharedBookLootMaxChance", DEFAULT_SHARED_BOOK_LOOT_MAX_CHANCE,
                         MIN_SHARED_BOOK_LOOT_CHANCE, MAX_SHARED_BOOK_LOOT_CHANCE);
-        ModConfigSpec.IntValue sharedBookRepeatGroups = b
-                .comment("How far behind (in whole CARRIAGE GROUPS) a community book's loot carriage must scroll before",
-                        "the same book can appear again for a player in the same life. The shared-book loot selector never",
-                        "hands a player a book it already gave them this life UNLESS the book is still unread AND its",
-                        "carriage is at least this many groups behind their current position. A group is `groupSize`",
-                        "carriages (the run between flatbed separators), so this tracks the train's real structure rather",
-                        "than a fixed carriage count. Higher = books repeat less often within a life. Default 2 — 1 was",
-                        "tried and proved too permissive: a player on a moving train can clear a single group between two",
-                        "pickups, so a nearly-exhausted pool could hand back a book they had just received.")
-                .defineInRange("sharedBookRepeatGroups", DEFAULT_SHARED_BOOK_REPEAT_GROUPS,
-                        MIN_SHARED_BOOK_REPEAT_GROUPS, MAX_SHARED_BOOK_REPEAT_GROUPS);
+        ModConfigSpec.IntValue sharedBookRepeatMinutes = b
+                .comment("Minutes before a community book a player picked up but never opened can be given to them again in",
+                        "the same life. A book they opened is not given again that life. If every available book has",
+                        "already been given, one repeats sooner rather than showing a built-in book. Default 20.")
+                .defineInRange("sharedBookRepeatMinutes", DEFAULT_SHARED_BOOK_REPEAT_MINUTES,
+                        MIN_SHARED_BOOK_REPEAT_MINUTES, MAX_SHARED_BOOK_REPEAT_MINUTES);
         ModConfigSpec.IntValue portalRoomAuthorMinBooks = b
                 .comment("How many approved community books an author must have written before a dimensional carriage whose Books",
                         "setting is `player` or `signature` will lock to them. Strictly MORE than this, so 10 means an",
@@ -877,7 +861,7 @@ public final class DungeonTrainConfig {
                 freePlayNoticeToDiscord, devMessageConsentToDiscord, performanceHelpToDiscord, echoEncounterToDiscord, worldJoinReportToDiscord,
                 worldInfoToRelay, retiredLeaderboardBooks, shareBooksEnabled, discoverSharedBooksEnabled, deathNotesEnabled,
                 loveNotesEnabled, lettersEnabled,
-                sharedBookLootMaxChance, sharedBookRepeatGroups, portalRoomAuthorMinBooks, portalRoomDaylight,
+                sharedBookLootMaxChance, sharedBookRepeatMinutes, portalRoomAuthorMinBooks, portalRoomDaylight,
                 ownLibraryChanceScale, ownLibraryChanceWrittenScale,
                 discoverNarrativesEnabled, narrativeDiscoveryRampThreshold,
                 difficultyLevelNoticeToDiscord, introCinematicEnabled, introCinematicDurationTicks,
@@ -971,10 +955,6 @@ public final class DungeonTrainConfig {
 
     public static int getTrainY() {
         return isLoaded() ? TRAIN_Y.get() : DEFAULT_TRAIN_Y;
-    }
-
-    public static boolean getGenerateTracks() {
-        return isLoaded() ? GENERATE_TRACKS.get() : DEFAULT_GENERATE_TRACKS;
     }
 
     public static boolean getGenerateTunnels() {
@@ -1174,10 +1154,10 @@ public final class DungeonTrainConfig {
         return Math.max(MIN_SHARED_BOOK_LOOT_CHANCE, Math.min(MAX_SHARED_BOOK_LOOT_CHANCE, v));
     }
 
-    /** Whole carriage-GROUPS a book's carriage must scroll behind before it may repeat (while unread) this life. */
-    public static int getSharedBookRepeatGroups() {
-        int v = isLoaded() ? SHARED_BOOK_REPEAT_GROUPS.get() : DEFAULT_SHARED_BOOK_REPEAT_GROUPS;
-        return Math.max(MIN_SHARED_BOOK_REPEAT_GROUPS, Math.min(MAX_SHARED_BOOK_REPEAT_GROUPS, v));
+    /** Minutes before a book picked up but never opened may repeat this life. */
+    public static int getSharedBookRepeatMinutes() {
+        int v = isLoaded() ? SHARED_BOOK_REPEAT_MINUTES.get() : DEFAULT_SHARED_BOOK_REPEAT_MINUTES;
+        return Math.max(MIN_SHARED_BOOK_REPEAT_MINUTES, Math.min(MAX_SHARED_BOOK_REPEAT_MINUTES, v));
     }
 
     /** Approved books an author needs before a Random Player / Random Signature room will lock to them. */
@@ -1201,15 +1181,6 @@ public final class DungeonTrainConfig {
         double v = !isLoaded() ? fallback
             : wroteThisRun ? OWN_LIBRARY_CHANCE_WRITTEN_SCALE.get() : OWN_LIBRARY_CHANCE_SCALE.get();
         return Math.max(MIN_OWN_LIBRARY_CHANCE_SCALE, Math.min(MAX_OWN_LIBRARY_CHANCE_SCALE, v));
-    }
-
-    /**
-     * The repeat threshold in CARRIAGES — {@link #getSharedBookRepeatGroups()} × {@link #getGroupSize()}.
-     * The selector compares raw carriage indices, so the group-based setting is resolved here rather than
-     * teaching the selector about train structure. Floored at 1 so the escape always requires SOME travel.
-     */
-    public static int getSharedBookRepeatCarriages() {
-        return Math.max(1, getSharedBookRepeatGroups() * getGroupSize());
     }
 
     /** Master for serving approved player-written narrative series back on narrative lecterns. */
@@ -1359,12 +1330,6 @@ public final class DungeonTrainConfig {
         TRAIN_Y.save();
     }
 
-    public static void setGenerateTracks(boolean value) {
-        if (!isLoaded()) return;
-        GENERATE_TRACKS.set(value);
-        GENERATE_TRACKS.save();
-    }
-
     public static void setGenerateTunnels(boolean value) {
         if (!isLoaded()) return;
         GENERATE_TUNNELS.set(value);
@@ -1456,7 +1421,7 @@ public final class DungeonTrainConfig {
             ModConfigSpec.BooleanValue loveNotesEnabled,
             ModConfigSpec.BooleanValue lettersEnabled,
             ModConfigSpec.DoubleValue sharedBookLootMaxChance,
-            ModConfigSpec.IntValue sharedBookRepeatGroups,
+            ModConfigSpec.IntValue sharedBookRepeatMinutes,
             ModConfigSpec.IntValue portalRoomAuthorMinBooks,
             ModConfigSpec.BooleanValue portalRoomDaylight,
             ModConfigSpec.DoubleValue ownLibraryChanceScale,

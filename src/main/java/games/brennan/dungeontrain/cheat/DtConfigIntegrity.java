@@ -9,6 +9,7 @@ import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLPaths;
@@ -16,6 +17,7 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.nio.file.Files;
@@ -24,6 +26,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Dungeon Train's own balance config, held to its defaults — the DT-side twin of
@@ -56,13 +59,17 @@ import java.util.Map;
  * <p><b>Bundled siblings count as DT's config.</b> Edible Backpacks' server keys
  * ({@link #EB_FILE}) and PlayerMob's combat/scavenging settings ({@link PlayerMobConfigCheck}) are
  * part of the game DT ships, so their deviations join this list and share its notice, prompt and
- * {@code /fixconfig}. So does Farmers' Delight's stackable-soups switch while that mod is installed
+ * {@code /fixconfig}. So do the spawn settings of the mods DT ships with ({@link ModSpawnConfigCheck}), and Farmers' Delight's stackable-soups switch while that mod is installed
  * ({@link FarmersDelightSoupStacking}). AIS keeps its own twin ({@link AisDataIntegrity}) for historical reasons.</p>
  *
  * <p><b>Only balance keys are governed</b> — see {@link #GOVERNED}. Performance and visual knobs,
  * the Discord/relay privacy toggles, the player-content switches and everything in
  * {@code dungeontrain-client.toml} are deliberately excluded: a player turning off telemetry, or a
  * parent restricting content, must never be told they are cheating.</p>
+ *
+ * <p><b>A world's own copy wins.</b> NeoForge reads a SERVER config from the world's
+ * {@code serverconfig/} folder instead of {@code config/} when a copy is there, so while a world is
+ * running this does too ({@link #WORLD_OVERRIDABLE}).</p>
  *
  * <p>The check reads the config <em>files</em> rather than the loaded specs, because the SERVER
  * spec is not loaded outside a world (see {@code DungeonTrainConfig.isLoaded}) and the same code
@@ -226,6 +233,22 @@ public final class DtConfigIntegrity {
         Key.flag(FD_FILE, FarmersDelightSoupStacking.PATH, false)
     );
 
+    /** Every key judged from a file: DT's own list, then the bundled mods' spawn settings. */
+    private static final List<Key> FILE_KEYS =
+        Stream.concat(GOVERNED.stream(), ModSpawnConfigCheck.FILE_KEYS.stream()).toList();
+
+    /** The SERVER-type files, which a copy in the world's {@code serverconfig/} folder replaces. */
+    static final List<String> WORLD_OVERRIDABLE =
+        List.of(SERVER_FILE, EB_FILE, ModSpawnConfigCheck.LUMINOUS_FILE);
+
+    /** Every file whose change is worth a re-check: the ones read here, and those read live. */
+    private static final List<String> WATCHED_FILES = Stream.concat(
+        FILE_KEYS.stream().map(Key::file).distinct(),
+        Stream.of(ModSpawnConfigCheck.CREEPER_OVERHAUL_FILE)).toList();
+
+    /** NeoForge's per-world override folder, the same name {@code ServerLifecycleHooks} uses. */
+    private static final LevelResource WORLD_CONFIG_DIR = new LevelResource("serverconfig");
+
     /**
      * Deviations found at the current server session's boot; empty when DT's config matches its
      * defaults (or no server is running). Immutable snapshot, replaced whole — never mutated
@@ -265,8 +288,8 @@ public final class DtConfigIntegrity {
 
     @SubscribeEvent
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
-        lastStamp = filesStamp();
-        deviations = check(FMLPaths.CONFIGDIR.get());
+        lastStamp = filesStamp(event.getServer());
+        deviations = check(event.getServer());
         baseline = deviations;
         tickCounter = 0;
         if (!deviations.isEmpty()) {
@@ -287,16 +310,28 @@ public final class DtConfigIntegrity {
     public static void onServerTick(ServerTickEvent.Post event) {
         if (++tickCounter < SWEEP_INTERVAL_TICKS) return;
         tickCounter = 0;
-        // Cheap guard: two stat() calls. Only a file that actually changed is re-parsed.
-        if (filesStamp() == lastStamp) return;
+        // Cheap guard: a few stat() calls. Only a file that actually changed is re-parsed.
+        if (filesStamp(event.getServer()) == lastStamp) return;
         refreshMidSession(event.getServer());
     }
 
-    /** Weighted sum of the governed files' mtimes (0 for a missing/unreadable one) — changes whenever one is written. */
-    private static long filesStamp() {
+    /** Hash of the watched files' mtimes (0 for a missing/unreadable one) — changes whenever one is written. */
+    private static long filesStamp(MinecraftServer server) {
         Path dir = FMLPaths.CONFIGDIR.get();
-        return mtime(dir.resolve(SERVER_FILE)) + 31 * mtime(dir.resolve(COMMON_FILE))
-            + 961 * mtime(dir.resolve(EB_FILE)) + 29_791 * mtime(dir.resolve(FD_FILE));
+        Path worldDir = worldConfigDir(server);
+        long stamp = 0;
+        for (String file : WATCHED_FILES) stamp = 31 * stamp + mtime(dir.resolve(file));
+        for (String file : WORLD_OVERRIDABLE) stamp = 31 * stamp + mtime(worldDir.resolve(file));
+        return stamp;
+    }
+
+    /** The running world's own config folder. It need not exist. */
+    public static Path worldConfigDir(MinecraftServer server) {
+        return server.getWorldPath(WORLD_CONFIG_DIR);
+    }
+
+    private static List<String> check(MinecraftServer server) {
+        return check(FMLPaths.CONFIGDIR.get(), worldConfigDir(server));
     }
 
     private static long mtime(Path file) {
@@ -324,8 +359,10 @@ public final class DtConfigIntegrity {
      * has joined. The session still reads them as Free Play, exactly as the next boot would.
      */
     public static void rebaseline() {
-        lastStamp = filesStamp();
-        deviations = check(FMLPaths.CONFIGDIR.get());
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return;
+        lastStamp = filesStamp(server);
+        deviations = check(server);
         baseline = deviations;
     }
 
@@ -337,8 +374,8 @@ public final class DtConfigIntegrity {
      */
     static void refreshMidSession(MinecraftServer server) {
         if (server == null) return;
-        lastStamp = filesStamp();
-        List<String> current = check(FMLPaths.CONFIGDIR.get());
+        lastStamp = filesStamp(server);
+        List<String> current = check(server);
         List<String> added = introduced(baseline, current);
         if (!added.isEmpty()) {
             LOGGER.warn("[DungeonTrain] DT config changed mid-run — online runs are now permanently Free Play: {}",
@@ -388,16 +425,28 @@ public final class DtConfigIntegrity {
      * prompt uses this too.
      */
     public static List<String> check(Path configDir) {
+        return check(configDir, null);
+    }
+
+    /** As above for a running world, whose own {@code serverconfig/} copies replace the shared ones. */
+    static List<String> check(Path configDir, @Nullable Path worldConfigDir) {
         Map<String, Map<String, Object>> byFile = new LinkedHashMap<>();
-        byFile.put(SERVER_FILE, read(configDir.resolve(SERVER_FILE), SERVER_FILE));
-        byFile.put(COMMON_FILE, read(configDir.resolve(COMMON_FILE), COMMON_FILE));
-        byFile.put(EB_FILE, read(configDir.resolve(EB_FILE), EB_FILE));
-        if (FarmersDelightSoupStacking.isInstalled()) {
-            byFile.put(FD_FILE, read(configDir.resolve(FD_FILE), FD_FILE));
-        }
+        FILE_KEYS.stream().map(Key::file).distinct()
+            .filter(file -> !file.equals(FD_FILE) || FarmersDelightSoupStacking.isInstalled())
+            .forEach(file -> byFile.put(file, read(fileInUse(configDir, worldConfigDir, file), file)));
         List<String> found = new ArrayList<>(deviationsOfFiles(byFile));
+        found.addAll(ModSpawnConfigCheck.liveDeviations());
         found.addAll(PlayerMobConfigCheck.deviations());
         return List.copyOf(found);
+    }
+
+    /** The copy NeoForge loads: the world's own, for a SERVER config that has one, else the shared file. */
+    static Path fileInUse(Path configDir, @Nullable Path worldConfigDir, String file) {
+        if (worldConfigDir != null && WORLD_OVERRIDABLE.contains(file)) {
+            Path own = worldConfigDir.resolve(file);
+            if (Files.exists(own)) return own;
+        }
+        return configDir.resolve(file);
     }
 
     /**
@@ -417,7 +466,7 @@ public final class DtConfigIntegrity {
                 Object version = config.get(CONFIG_VERSION_PATH);
                 if (version != null) values.put(CONFIG_VERSION_PATH, version);
             }
-            for (Key key : GOVERNED) {
+            for (Key key : FILE_KEYS) {
                 if (!key.file().equals(fileName)) continue;
                 Object raw = config.get(key.path());
                 if (raw != null) values.put(key.path(), raw);
@@ -451,16 +500,24 @@ public final class DtConfigIntegrity {
     static List<String> deviationsOfFiles(Map<String, Map<String, Object>> byFile) {
         List<String> found = new ArrayList<>();
         int fileVersion = configVersionOf(byFile.getOrDefault(SERVER_FILE, Map.of()));
-        for (Key key : GOVERNED) {
+        for (Key key : FILE_KEYS) {
             if (notYetMigrated(key, fileVersion)) continue;
             Map<String, Object> values = byFile.getOrDefault(key.file(), Map.of());
-            Object effective = effectiveValue(key, values.get(key.path()));
-            if (!effective.equals(key.expected())) {
-                found.add(displayPrefix(key.file()) + key.path() + "=" + display(effective)
-                    + " (expected " + display(key.expected()) + ")");
-            }
+            Object raw = values.get(key.path());
+            if (deviates(key, raw)) found.add(describe(key, raw));
         }
         return List.copyOf(found);
+    }
+
+    /** Would this raw value load as something other than the default? */
+    static boolean deviates(Key key, @Nullable Object raw) {
+        return !effectiveValue(key, raw).equals(key.expected());
+    }
+
+    /** The line shown to the player for a changed key. */
+    static String describe(Key key, @Nullable Object raw) {
+        return displayPrefix(key.file()) + key.path() + "=" + display(effectiveValue(key, raw))
+            + " (expected " + display(key.expected()) + ")";
     }
 
     /** Other mods' keys live in their own file — name the mod so the player can find it. */
@@ -468,7 +525,7 @@ public final class DtConfigIntegrity {
         return switch (file) {
             case EB_FILE -> "ediblebackpacks: ";
             case FD_FILE -> FD_DISPLAY_PREFIX;
-            default -> "";
+            default -> ModSpawnConfigCheck.displayPrefix(file);
         };
     }
 

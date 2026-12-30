@@ -98,9 +98,6 @@ public final class TrainCommand {
                 .then(Commands.argument("count",
                         IntegerArgumentType.integer(DungeonTrainConfig.MIN_CARRIAGES, DungeonTrainConfig.MAX_CARRIAGES))
                     .executes(ctx -> runCarriages(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "count")))))
-            .then(Commands.literal("tracks")
-                .then(Commands.literal("on").executes(ctx -> runTracks(ctx.getSource(), true)))
-                .then(Commands.literal("off").executes(ctx -> runTracks(ctx.getSource(), false))))
             .then(Commands.literal("breakblocks")
                 .executes(ctx -> runBreakBlocksStatus(ctx.getSource()))
                 .then(Commands.literal("on").executes(ctx -> runBreakBlocks(ctx.getSource(), true)))
@@ -310,13 +307,6 @@ public final class TrainCommand {
         Boolean override = data.getBreakBlocksOnContactOverride();
         boolean effective = data.getEffectiveBreakBlocksOnContact();
         source.sendSuccess(() -> Component.translatable("chat.dungeontrain.train.train_contact_block_breaking_2", Component.translatable(effective ? "chat.dungeontrain.common.on_caps" : "chat.dungeontrain.common.off_caps"), Component.translatable(override == null ? "chat.dungeontrain.train.following_global_default" : "chat.dungeontrain.train.per_world_override")), false);
-        return 1;
-    }
-
-    private static int runTracks(CommandSourceStack source, boolean enabled) {
-        DungeonTrainConfig.setGenerateTracks(enabled);
-        LOGGER.info("[DungeonTrain] /dungeontrain tracks {} — generation flag flipped", enabled ? "on" : "off");
-        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.train.track_generation_now_existing", Component.translatable(enabled ? "chat.dungeontrain.common.on_caps" : "chat.dungeontrain.common.off_caps")), true);
         return 1;
     }
 

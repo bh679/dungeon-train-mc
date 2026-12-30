@@ -194,7 +194,7 @@ public record PortalStructure(BlockPos origin, String roomName, Vec3i roomSize,
             ? Objects.hash(roomName.hashCode(), pairKey)
             : Objects.hash(roomName.hashCode(), pairKey, seedSalt);
         if (settings.effectiveCopies().kind() != PortalRoomCopies.Kind.DYNAMIC) return base;
-        return Objects.hash(base, tile.x(), tile.z());
+        return PortalCopySeed.indexFor(base, tile);
     }
 
     /** Length of this pair's room along the direction of travel. */

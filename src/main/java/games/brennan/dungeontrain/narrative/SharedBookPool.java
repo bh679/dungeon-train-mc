@@ -205,6 +205,16 @@ public final class SharedBookPool {
      */
     private static volatile int approvedTotal = 0;
 
+    /**
+     * How many approved books in the host's language the host has neither read nor written, as of the last
+     * fetch, or -1 when the relay did not say (no consented uuid, or a relay too old). Exact when small,
+     * a lower bound when plenty are left. See {@link BookSupply}.
+     */
+    private static volatile int hostUnread = -1;
+
+    /** Whether the last completed fetch brought books the snapshot did not hold; a failed one did not. */
+    private static volatile boolean lastFetchBroughtNew = true;
+
     /** Prevents overlapping in-flight fetches (a slow relay shouldn't stack requests every tick). */
     private static volatile boolean fetchInFlight = false;
 
@@ -292,6 +302,16 @@ public final class SharedBookPool {
         return approvedTotal;
     }
 
+    /** The relay's count of books the host has neither read nor written, or -1 when unknown. */
+    public static int hostUnread() {
+        return hostUnread;
+    }
+
+    /** Whether the last completed fetch brought new books — a reason to fetch again soon. */
+    public static boolean lastFetchBroughtNew() {
+        return lastFetchBroughtNew;
+    }
+
     /**
      * Fetch a fresh pool from the relay off-thread and swap in the new snapshot. No-throw; a failed or
      * slow fetch leaves the existing snapshot in place. Skips if a fetch is already in flight.
@@ -323,6 +343,7 @@ public final class SharedBookPool {
                     .build();
             HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString())
                     .whenComplete((resp, err) -> {
+                        lastFetchBroughtNew = false; // until this reply proves otherwise
                         try {
                             if (err != null) {
                                 LOGGER.debug("[DungeonTrain] shared-book pool fetch failed: {}", err.toString());
@@ -342,6 +363,7 @@ public final class SharedBookPool {
         } catch (Throwable t) {
             // Building the request failed synchronously — release the guard so the next tick can retry.
             fetchInFlight = false;
+            lastFetchBroughtNew = false;
             LOGGER.debug("[DungeonTrain] shared-book pool refresh failed to start: {}", t.toString());
         }
     }
@@ -395,6 +417,7 @@ public final class SharedBookPool {
                 // non-numeric total — keep the last known value
             }
         }
+        hostUnread = parseUnread(obj);
         if (!obj.has("books") || !obj.get("books").isJsonArray()) {
             // Malformed reply — keep the last good snapshot rather than wiping loot over a transient blip.
             LOGGER.debug("[DungeonTrain] shared-book pool response missing books array — keeping last snapshot");
@@ -421,6 +444,11 @@ public final class SharedBookPool {
             return;
         }
 
+        java.util.Set<Integer> held = new java.util.HashSet<>();
+        if (!langChanged) for (PoolBook b : snapshot) held.add(b.id());
+        int added = 0;
+        for (PoolBook b : parsed) if (held.add(b.id())) added++;
+
         List<PoolBook> merged;
         if (langChanged) {
             merged = List.copyOf(parsed);
@@ -434,11 +462,21 @@ public final class SharedBookPool {
             if (all.size() > MAX_SNAPSHOT) all = all.subList(all.size() - MAX_SNAPSHOT, all.size());
             merged = List.copyOf(all);
         }
-        int added = merged.size() - snapshot.size();
         snapshot = merged;
         snapshotLang = fetchLang;
+        lastFetchBroughtNew = added > 0;
         LOGGER.debug("[DungeonTrain] shared-book pool refreshed: {} book(s) ({} new this fetch)",
-                merged.size(), Math.max(0, added));
+                merged.size(), added);
+    }
+
+    /** The reply's {@code unread}, or -1 when absent or not a number. */
+    private static int parseUnread(JsonObject obj) {
+        if (!obj.has("unread") || !obj.get("unread").isJsonPrimitive()) return -1;
+        try {
+            return Math.max(0, obj.get("unread").getAsInt());
+        } catch (RuntimeException notANumber) {
+            return -1;
+        }
     }
 
     /**
@@ -560,5 +598,7 @@ public final class SharedBookPool {
         snapshotLang = null;
         fetchInFlight = false;
         approvedTotal = 0;
+        hostUnread = -1;
+        lastFetchBroughtNew = true;
     }
 }

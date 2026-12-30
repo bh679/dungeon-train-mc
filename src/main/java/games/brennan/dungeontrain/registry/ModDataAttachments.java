@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.player.AfkLifeStats;
 import games.brennan.dungeontrain.player.PlayerBiomeProgress;
 import games.brennan.dungeontrain.player.PlayerRunState;
+import games.brennan.dungeontrain.player.leave.LastTrainSpot;
 import games.brennan.dungeontrain.worldgen.SampledCells;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
@@ -280,6 +281,21 @@ public final class ModDataAttachments {
         TYPES.register("run_cheated",
             () -> AttachmentType.<Boolean>builder(() -> Boolean.FALSE)
                 .serialize(Codec.BOOL)
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
+     * What a guest's game was caught with on this run (a cheat mod, an unapproved one), kept so
+     * that leaving and rejoining without it does not make the same run count again. Written and
+     * read by {@link games.brennan.dungeontrain.cheat.ClientModIntegrity} alone. {@code copyOnDeath}
+     * like {@link #RUN_CHEATED}; on a dedicated server, where a death starts a new run, that class
+     * removes it on the respawn clone. <b>Presence matters</b>: test {@code hasData} first.
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.cheat.ModCheckLatch>> MOD_CHECK_LATCH =
+        TYPES.register("mod_check_latch",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.cheat.ModCheckLatch.EMPTY)
+                .serialize(games.brennan.dungeontrain.cheat.ModCheckLatch.CODEC)
                 .copyOnDeath()
                 .build()
         );
@@ -750,6 +766,22 @@ public final class ModDataAttachments {
         );
 
     private ModDataAttachments() {}
+
+    /**
+     * The carriage a player stood on when they last left this world
+     * ({@link games.brennan.dungeontrain.player.leave.LastTrainSpot}), written at logout and read at
+     * the next login so they land where they left instead of at the front of the train.
+     *
+     * <p><b>Presence is the "recorded?" flag</b> (same idiom as {@link #RUN_SPAWN_X}): test
+     * {@code hasData} first. Removed at a logout off the train. Serialized, and no
+     * {@code copyOnDeath}: a new life starts wherever respawning puts it.</p>
+     */
+    public static final Supplier<AttachmentType<LastTrainSpot>> LAST_TRAIN_SPOT =
+        TYPES.register("last_train_spot",
+            () -> AttachmentType.<LastTrainSpot>builder(() -> LastTrainSpot.NONE)
+                .serialize(LastTrainSpot.CODEC)
+                .build()
+        );
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);

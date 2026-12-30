@@ -108,6 +108,11 @@ public final class ShelfBookLoader {
         return SHOWN.contains(id);
     }
 
+    /** Every community book a loaded shelf is showing, as a read-only view. */
+    static java.util.Set<Integer> shownIds() {
+        return SHOWN.books();
+    }
+
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();

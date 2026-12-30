@@ -93,6 +93,13 @@ public final class BookLanguages {
         return true;
     }
 
+    /** Approved books in {@code family} per {@code totals}: 0 when not listed, -1 when nothing is known yet. */
+    public static int totalOf(String family, List<FamilyTotal> totals) {
+        if (totals.isEmpty()) return -1;
+        for (FamilyTotal f : totals) if (f.family().equals(family)) return Math.max(0, f.total());
+        return 0;
+    }
+
     /** {@link #knownEmpty(String, List)} against the fetched list. */
     public static boolean knownEmpty(String family) {
         return knownEmpty(family, families);
