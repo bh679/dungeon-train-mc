@@ -119,6 +119,7 @@
     "ServerGamePacketListenerFloatAccessor",
     "ProjectileOwnerAccessor",
     "MobBucketItemAccessor",
+    "NameComposerMobNameMixin",
     "ChunkMapMixin",
     "ChunkMapTwinSpaceSkipMixin",
     "ChunkMapUntouchedSaveSkipMixin",

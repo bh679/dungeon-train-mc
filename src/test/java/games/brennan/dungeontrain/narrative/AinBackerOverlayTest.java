@@ -116,4 +116,31 @@ class AinBackerOverlayTest {
         assertTrue(!AinBackerOverlay.NAME_CHAINS.isEmpty());
         assertTrue(!AinBackerOverlay.PHRASE_CHAINS.isEmpty());
     }
+
+    // ---- stream viewers -----------------------------------------------------------
+
+    @Test
+    @DisplayName("a viewer ref weighs as much as every person's name in the segment together")
+    void viewerWeightMatchesPeople() {
+        ResourceLocation names = ResourceLocation.fromNamespaceAndPath("adventureitemnames", "names");
+        assertEquals(116f, AinBackerOverlay.personWeight(seg(names, TITLES, DISCORD).refs()));
+        assertEquals(0f, AinBackerOverlay.personWeight(seg(TITLES).refs()), "a segment naming nobody gets no viewers");
+    }
+
+    @Test
+    @DisplayName("no mob chain offers viewers, or a viewer could name two mobs")
+    void mobChainsHaveNoViewers() {
+        for (String mobs : List.of("mob_name", "playermob_name")) {
+            assertTrue(!AinBackerOverlay.VIEWER_CHAINS.contains(ResourceLocation.fromNamespaceAndPath("adventureitemnames", mobs)));
+        }
+    }
+
+    @Test
+    @DisplayName("a viewer is found in a made-up name only as a whole word")
+    void findsAViewerInAName() {
+        assertTrue(AinBackerOverlay.containsName("Mechanist of Alice", List.of("Bob", "Alice")));
+        assertTrue(AinBackerOverlay.containsName("Alicea, Alice!", List.of("Alice")));
+        assertTrue(!AinBackerOverlay.containsName("Malice", List.of("Alice")));
+        assertTrue(!AinBackerOverlay.containsName("Alice", List.of()));
+    }
 }
