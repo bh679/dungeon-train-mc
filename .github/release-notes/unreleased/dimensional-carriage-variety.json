@@ -1,0 +1,17 @@
+{
+  "id": "dimensional-carriage-variety",
+  "version": "0.3031.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "train"
+  ],
+  "title": "More variety in dimensional carriages",
+  "summary": "Exploring further into dimensional carriages now brings more variety.",
+  "highlights": [],
+  "pr": 3962,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

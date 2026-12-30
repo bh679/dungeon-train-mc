@@ -66,6 +66,12 @@ public final class SharedBookReadMirror {
         return set != null && set.contains(id);
     }
 
+    /** How many community books {@code player} has read, across every world. */
+    public static int count(ServerPlayer player) {
+        Set<Integer> set = player == null ? null : READ.get(player.getUUID());
+        return set == null ? 0 : set.size();
+    }
+
     /** Drop a player's mirrored read-set when they leave; called from {@link PlayerJoinEvents} logout. */
     public static void forget(UUID playerId) {
         if (playerId != null) {

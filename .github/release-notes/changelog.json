@@ -56302,6 +56302,179 @@
       "released": true,
       "released_in": "v0.3019.0",
       "released_at": "2026-12-30T09:48:53Z"
+    },
+    {
+      "id": "armour-stand-gear-scales",
+      "version": "0.3028.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot",
+        "balance"
+      ],
+      "title": "Armour stand gear grows with the run",
+      "summary": "Gear found on armour stands and in item frames can be stronger the deeper into the run you find it. The best pieces match the carriage they are in, and most fall short of that.",
+      "highlights": [],
+      "pr": 3957,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "bug-report-session-settings",
+      "version": "0.3020.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Bug report tweak",
+      "summary": "A small change to how bug reports are looked into.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "builtin-reset-keeps-settings",
+      "version": "0.3026.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor"
+      ],
+      "title": "Template reset fix",
+      "summary": "Resetting a built-in whole room, half or group in the train editor now keeps its weight, stage, name and builder credit.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "first-villager-smoother",
+      "version": "0.3023.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother first villager",
+      "summary": "The game no longer hitches as much when the first villager of a session appears.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3952,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "hidden-advancement-fix-3955",
+      "version": "0.3025.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements"
+      ],
+      "title": "Hidden advancement fix",
+      "summary": "A hidden advancement now counts in more places.",
+      "highlights": [],
+      "pr": 3955,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "per-player-train-windows",
+      "version": "0.3022.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "multiplayer",
+        "train"
+      ],
+      "title": "Smoother servers when players spread out along the train",
+      "summary": "A server no longer keeps every carriage between two far-apart players running. Each player keeps the carriages around them, and the stretch in between rests until someone walks into it.",
+      "highlights": [
+        "Two players 3,000 blocks apart: a third of the carriages running, and under half the server work per tick"
+      ],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3950,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "small-behind-the-scenes-tweak-3020",
+      "version": "0.3024.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Behind-the-scenes tweak",
+      "summary": "A small behind-the-scenes improvement.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "smoother-autosaves-slow-drives-4",
+      "version": "0.3027.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother autosaves",
+      "summary": "The game pauses less when it autosaves, most of all on slower drives or after finding many photos.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "submit-review-answers-kept",
+      "version": "0.3021.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Submit for Review fix",
+      "summary": "Your answers are kept if a submit does not go through.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "tribute-room-effect",
+      "version": "0.3029.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Tribute Room effect",
+      "summary": "While you are in your own Tribute Room, a Tribute Room effect now shows beside your other effects. Hover it to read the room's rule: only you can edit or loot it.",
+      "highlights": [],
+      "pr": 3954,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
     }
   ]
 }

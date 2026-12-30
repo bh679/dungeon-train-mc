@@ -203,4 +203,25 @@ final class SharedBookPoolTest {
     private static SharedBookPool.PoolBook byId(List<SharedBookPool.PoolBook> books, int id) {
         return books.stream().filter(b -> b.id() == id).findFirst().orElseThrow();
     }
+
+    @Test
+    @DisplayName("unread: parsed, absent or garbage → -1; new books are counted even at the window cap")
+    void unreadAndNewCount() {
+        SharedBookPool.applyResponse("{\"ok\":true,\"books\":[],\"unread\":27865}");
+        assertEquals(27_865, SharedBookPool.hostUnread());
+        SharedBookPool.applyResponse("{\"ok\":true,\"books\":[],\"unread\":\"many\"}");
+        assertEquals(-1, SharedBookPool.hostUnread());
+        SharedBookPool.applyResponse("{\"ok\":true,\"books\":[]}");
+        assertEquals(-1, SharedBookPool.hostUnread());
+
+        StringBuilder full = new StringBuilder();
+        for (int id = 1; id <= SharedBookPool.MAX_SNAPSHOT; id++) {
+            full.append(id > 1 ? "," : "").append("{\"id\":").append(id).append(",\"title\":\"t\",\"pages\":[\"p\"]}");
+        }
+        SharedBookPool.applyResponse("{\"ok\":true,\"books\":[" + full + "]}");
+        SharedBookPool.applyResponse("{\"ok\":true,\"books\":[{\"id\":9001,\"title\":\"t\",\"pages\":[\"p\"]}]}");
+        assertTrue(SharedBookPool.lastFetchBroughtNew());
+        SharedBookPool.applyResponse("{\"ok\":true,\"books\":[{\"id\":9001,\"title\":\"t\",\"pages\":[\"p\"]}]}");
+        assertFalse(SharedBookPool.lastFetchBroughtNew());
+    }
 }
