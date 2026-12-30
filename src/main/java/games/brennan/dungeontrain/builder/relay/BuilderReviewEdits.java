@@ -28,7 +28,7 @@ public final class BuilderReviewEdits {
 
     /** Whether {@code player} may review a build owned by {@code ownerUuid}: the developer, not the owner. */
     public static boolean canReview(ServerPlayer player, String ownerUuid) {
-        if (player == null || !BuilderNoteEdits.isDeveloper()) return false;
+        if (player == null || !BuilderNoteEdits.isDeveloper(player)) return false;
         return !BuilderNoteEdits.sameOwner(player.getUUID().toString(), ownerUuid);
     }
 

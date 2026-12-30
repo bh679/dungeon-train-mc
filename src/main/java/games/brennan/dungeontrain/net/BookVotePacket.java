@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.net;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.BookIdentity;
 import games.brennan.dungeontrain.discord.BookVoteReporter;
-import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.event.UploadConsent;
 import games.brennan.dungeontrain.narrative.BookCopy;
 import games.brennan.dungeontrain.narrative.BookVoteTag;
 import games.brennan.dungeonperks.perks.Perks;
@@ -28,7 +28,7 @@ import java.util.Optional;
  * thrown / swapped mid-read) is dropped silently. On a match it ALWAYS stamps
  * {@link BookVoteTag} on the stack — the vote works fully offline (burn flame color, reopen
  * seeding, inventory sync back to the client) — and only then, gated on the player's network
- * consent ({@link NetworkConsentMirror#isGranted}, the same fail-closed rule every reporter uses),
+ * consent ({@link UploadConsent#allowed}, the same fail-closed rule every reporter uses),
  * hands off to {@link BookVoteReporter} for the relay POST.</p>
  *
  * <p>{@code variantIndex} is which text variant the player was shown (random/starting books;
@@ -86,7 +86,8 @@ public record BookVotePacket(String bookType, String bookId, int vote, int varia
 
             // Per-player, fail-closed: the vote only leaves the machine with the same network consent
             // that gates every other reporter. No consent → local stamp only, no relay POST.
-            if (!NetworkConsentMirror.isGranted(player)) return;
+            if (!UploadConsent.allowed(player)) return;
+            if (!PacketLimits.BOOK_ACTION.allow(player.getUUID())) return;
             int weight = VoteWeight.weight(Perks.rank(player, ArchivistPerks.VOTE_WEIGHT));
             BookVoteReporter.report(player.getUUID(), player.getName().getString(), packet, weight);
         });

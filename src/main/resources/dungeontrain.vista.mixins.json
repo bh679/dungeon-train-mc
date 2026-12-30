@@ -8,6 +8,7 @@
     "vista.TVBlockMixin",
     "vista.TVBlockEntityMixin",
     "vista.LivingEntityTvHeadMixin",
+    "vista.InventoryMenuTvHeadMixin",
     "vista.TVItemMixin",
     "vista.GazeRedirectNoSyncLoadMixin"
   ],

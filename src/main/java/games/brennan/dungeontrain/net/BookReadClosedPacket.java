@@ -1,9 +1,10 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.BookIdentity;
 import games.brennan.dungeontrain.discord.BookReadReporter;
 import games.brennan.dungeontrain.event.AchievementEvents;
-import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.event.UploadConsent;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.narrative.StoryFile;
 import games.brennan.dungeontrain.narrative.StoryRegistry;
@@ -25,7 +26,7 @@ import java.util.Optional;
  * server owns authorisation + narrative enrichment + the relay POST.
  *
  * <p>On receipt the server gates on the player's network consent
- * ({@link NetworkConsentMirror#isGranted}) — same per-player, fail-closed rule the shared-book upload
+ * ({@link UploadConsent#allowed}) — same per-player, fail-closed rule the shared-book upload
  * uses — and, for a narrative read, resolves the story's total letter count + whether the whole story
  * is now read (server-authoritative, cross-session state the client can't know). It then hands off to
  * {@link BookReadReporter}. Metadata + timings only; page text is never sent.</p>
@@ -45,6 +46,9 @@ public record BookReadClosedPacket(
 
     /** Defensive cap on the per-page dwell array decoded off the wire (vanilla books max ~100 pages). */
     private static final int MAX_PAGES = 256;
+    /** Longest book type, and longest id, title, author or story name; the sender trims to them. */
+    static final int MAX_TYPE_CHARS = 32;
+    static final int MAX_TEXT_CHARS = 256;
 
     public static final Type<BookReadClosedPacket> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "book_read_closed"));
@@ -53,10 +57,10 @@ public record BookReadClosedPacket(
         StreamCodec.of(BookReadClosedPacket::encode, BookReadClosedPacket::decode);
 
     private static void encode(FriendlyByteBuf buf, BookReadClosedPacket p) {
-        buf.writeUtf(p.bookType);
-        buf.writeUtf(p.bookId);
-        buf.writeUtf(p.title == null ? "" : p.title);
-        buf.writeUtf(p.author == null ? "" : p.author);
+        buf.writeUtf(PacketText.clip(p.bookType, MAX_TYPE_CHARS), MAX_TYPE_CHARS);
+        buf.writeUtf(PacketText.clip(p.bookId, MAX_TEXT_CHARS), MAX_TEXT_CHARS);
+        buf.writeUtf(PacketText.clip(p.title, MAX_TEXT_CHARS), MAX_TEXT_CHARS);
+        buf.writeUtf(PacketText.clip(p.author, MAX_TEXT_CHARS), MAX_TEXT_CHARS);
         buf.writeVarInt(p.pageCount);
         buf.writeVarInt(p.pagesViewed);
         buf.writeVarInt(p.maxPage);
@@ -66,16 +70,16 @@ public record BookReadClosedPacket(
         int n = Math.min(dwell.size(), MAX_PAGES);
         buf.writeVarInt(n);
         for (int i = 0; i < n; i++) buf.writeVarInt(Math.max(0, dwell.get(i)));
-        buf.writeUtf(p.story == null ? "" : p.story);
+        buf.writeUtf(PacketText.clip(p.story, MAX_TEXT_CHARS), MAX_TEXT_CHARS);
         buf.writeVarInt(p.letter);
         buf.writeVarInt(p.variantIndex);
     }
 
     private static BookReadClosedPacket decode(FriendlyByteBuf buf) {
-        String bookType = buf.readUtf();
-        String bookId = buf.readUtf();
-        String title = buf.readUtf();
-        String author = buf.readUtf();
+        String bookType = buf.readUtf(MAX_TYPE_CHARS);
+        String bookId = buf.readUtf(MAX_TEXT_CHARS);
+        String title = buf.readUtf(MAX_TEXT_CHARS);
+        String author = buf.readUtf(MAX_TEXT_CHARS);
         int pageCount = buf.readVarInt();
         int pagesViewed = buf.readVarInt();
         int maxPage = buf.readVarInt();
@@ -84,7 +88,7 @@ public record BookReadClosedPacket(
         int n = Math.min(buf.readVarInt(), MAX_PAGES);
         List<Integer> dwell = new ArrayList<>(Math.max(0, n));
         for (int i = 0; i < n; i++) dwell.add(buf.readVarInt());
-        String story = buf.readUtf();
+        String story = buf.readUtf(MAX_TEXT_CHARS);
         int letter = buf.readVarInt();
         int variantIndex = buf.readVarInt();
         return new BookReadClosedPacket(bookType, bookId, title, author, pageCount, pagesViewed,
@@ -99,6 +103,8 @@ public record BookReadClosedPacket(
     public static void handle(BookReadClosedPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
+            // The client only times a book in the player's hand, so it is still there as the screen closes.
+            if (!BookIdentity.isHeld(player, packet.bookType, packet.bookId)) return;
             // "The Enchiridion" — read (open then close) any book. This is a gameplay
             // advancement, not telemetry, so it fires regardless of network consent,
             // before the consent gate below. Idempotent (vanilla award), so re-reads
@@ -106,7 +112,8 @@ public record BookReadClosedPacket(
             AchievementEvents.notifyBookRead(player);
             // Per-player, fail-closed: reading behaviour only leaves the machine with the same network
             // consent that gates shared-book uploads. No consent → drop silently.
-            if (!NetworkConsentMirror.isGranted(player)) return;
+            if (!UploadConsent.allowed(player)) return;
+            if (!PacketLimits.BOOK_READ.allow(player.getUUID())) return;
 
             String story = null;
             int letter = 0;

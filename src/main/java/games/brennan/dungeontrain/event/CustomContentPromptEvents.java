@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.event;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.ActionReach;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
@@ -12,6 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
@@ -46,8 +48,10 @@ import org.slf4j.Logger;
  * it on. The world choice stays {@link CustomContentChoice#UNSET}: it is permanent
  * and world-wide, so a clean run still gets to answer it properly.</p>
  *
- * <p>The decision is per-world, not per-player. On a shared server every player
- * who joins while the world is {@link CustomContentChoice#UNSET} is prompted,
+ * <p>The decision is per-world, not per-player, and it is the host's or an operator's to make
+ * ({@link ActionReach#answersForWorld(ServerPlayer)}): it changes the train for everyone, and
+ * keeping the content makes the world Free Play for good. A guest is never asked. On a shared server
+ * every such player who joins while the world is {@link CustomContentChoice#UNSET} is prompted,
  * the first answer to arrive wins, and any later answer is reported back rather
  * than applied — otherwise two players answering differently would flip the
  * content back and forth mid-session.</p>
@@ -83,6 +87,12 @@ public final class CustomContentPromptEvents {
                 LOGGER.info("[DungeonTrain] Skipping the custom content prompt for {} — run is "
                         + "already Free Play for another reason; content ({}) stays off, choice stays UNSET.",
                     player.getName().getString(), packageSummary());
+                sendDisabledNotice(player);
+                return;
+            }
+            if (!ActionReach.answersForWorld(player)) {
+                LOGGER.info("[DungeonTrain] Not asking {} about custom content: only the host or an operator decides.",
+                    player.getName().getString());
                 sendDisabledNotice(player);
                 return;
             }
@@ -126,6 +136,11 @@ public final class CustomContentPromptEvents {
             player.getName().getString(), answer);
         if (!EditorContentIntegrity.hasCustomContent()) return; // content vanished mid-prompt
         if (!answer.isAnswered()) return; // UNSET can't come from the prompt; ignore a bad payload
+        if (!ActionReach.answersForWorld(player)) {
+            // Never prompted, so only a changed client (or someone de-opped mid-prompt) sends this.
+            LOGGER.info("[DungeonTrain] Ignored it: only the host or an operator decides for this world.");
+            return;
+        }
 
         CustomContentChoice existing = EditorContentIntegrity.choice();
         if (existing.isAnswered()) {
@@ -187,8 +202,10 @@ public final class CustomContentPromptEvents {
 
     /** Content is installed but off for this world, with the one-click way to turn it on. */
     private static void sendDisabledNotice(ServerPlayer player) {
-        player.sendSystemMessage(Component.translatable("chat.dungeontrain.custom_content.disabled")
-            .withStyle(ChatFormatting.GRAY)
+        MutableComponent line = Component.translatable("chat.dungeontrain.custom_content.disabled")
+            .withStyle(ChatFormatting.GRAY);
+        // No link for a guest: the command behind it isn't theirs to run.
+        player.sendSystemMessage(!ActionReach.answersForWorld(player) ? line : line
             .append(Component.literal(" "))
             .append(fixLink("chat.dungeontrain.custom_content.enable_link", COMMAND_ON)));
     }
@@ -214,6 +231,7 @@ public final class CustomContentPromptEvents {
         player.sendSystemMessage(Component.translatable(
                 "chat.dungeontrain.custom_content.packages", packageSummary())
             .withStyle(ChatFormatting.GRAY));
+        if (!ActionReach.answersForWorld(player)) return;
         player.sendSystemMessage(fixLink("chat.dungeontrain.custom_content.disable_link", COMMAND_OFF));
     }
 
