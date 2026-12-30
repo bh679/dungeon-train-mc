@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the first live room, meeting.nbt: a room two worlds can share.
 
-15 x 7 x 13, a quiet stone hall: dark oak floor, a round carpet in the middle, four pillars, hanging
+15 x 7 x 13, a quiet stone hall: dark oak floor, a carpet in the middle, four pillars, hanging
 lanterns, and two benches facing each other across the middle. Doorways are one wide and two tall in
 the middle of each end wall, as in default.nbt.
 
@@ -94,7 +94,7 @@ def build():
     put(cells, MID_X - 2, 1, 2, "minecraft:potted_fern")
     put(cells, MID_X + 2, 1, 2, "minecraft:potted_fern")
 
-    # A round carpet in the middle.
+    # A carpet in the middle, red with a grey rim.
     for dx in range(-3, 4):
         for dz in range(-3, 4):
             far = dx * dx + dz * dz
