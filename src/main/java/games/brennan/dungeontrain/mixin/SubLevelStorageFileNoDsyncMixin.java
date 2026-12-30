@@ -6,6 +6,7 @@ import dev.ryanhcode.sable.sublevel.storage.region.SubLevelStorageFile;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.ship.sable.DeferredCloseFile;
 import games.brennan.dungeontrain.ship.sable.SableFileCloser;
+import games.brennan.dungeontrain.ship.sable.SableRegionIndex;
 import games.brennan.dungeontrain.ship.sable.SableStorageSync;
 import games.brennan.dungeontrain.ship.sable.SableWrites;
 import org.spongepowered.asm.mixin.Final;
@@ -105,6 +106,7 @@ public abstract class SubLevelStorageFileNoDsyncMixin implements DeferredCloseFi
         index = 1
     )
     private OpenOption[] dungeontrain$dropDsync(OpenOption[] options) {
+        SableRegionIndex.devOpenDelay();
         return SableStorageSync.withoutDsync(options);
     }
 
