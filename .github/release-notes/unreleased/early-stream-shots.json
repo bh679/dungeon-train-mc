@@ -1,0 +1,17 @@
+{
+  "id": "early-stream-shots",
+  "version": "0.3066.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Stream cameras see you coming",
+  "summary": "Outside shots on your live stream can now start just before you walk into view, so viewers see you step out of a carriage.",
+  "highlights": [],
+  "pr": 3995,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
