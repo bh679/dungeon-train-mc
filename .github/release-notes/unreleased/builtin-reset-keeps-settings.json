@@ -1,6 +1,6 @@
 {
   "id": "builtin-reset-keeps-settings",
-  "version": "0.3025.0",
+  "version": "0.3026.0",
   "type": "fix",
   "tags": [
     "fix",
