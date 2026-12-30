@@ -292,6 +292,7 @@
     "SubLevelStorageFileNoDsyncMixin",
     "SubLevelStorageFileAsyncWriteMixin",
     "SubLevelStoragePruneMixin",
+    "SubLevelStorageEmptyRegionMixin",
     "SubLevelSerializerTimingMixin",
     "ServerSubLevelContainerReloadBiomeMixin",
     "SubLevelTrackingOrderedSnapshotMixin",

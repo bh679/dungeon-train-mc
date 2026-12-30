@@ -305,6 +305,17 @@ neoForge {
             if (sableAsyncPrune) {
                 systemProperty 'dungeontrain.sable.asyncPrune', sableAsyncPrune.toString()
             }
+            // -PsableOpenDelayMs=1200 makes every open of a Sable storage file sleep that long first, to show
+            // chunk loads no longer open empty ones (ship/sable/SableRegionIndex); dev builds only.
+            // -PsableSkipEmptyRegions=false opens them all again, for the comparison.
+            def sableOpenDelayMs = project.findProperty('sableOpenDelayMs')
+            if (sableOpenDelayMs) {
+                systemProperty 'dungeontrain.debug.sableOpenDelayMs', sableOpenDelayMs.toString()
+            }
+            def sableSkipEmptyRegions = project.findProperty('sableSkipEmptyRegions')
+            if (sableSkipEmptyRegions) {
+                systemProperty 'dungeontrain.sable.skipEmptyRegions', sableSkipEmptyRegions.toString()
+            }
             // Muted-launch seam: CLI / agent-driven dev clients start at master volume 0 on every
             // launch (client/DevFirstLaunchDefaults). On automatically when an agent shell launched
             // Gradle (CLAUDECODE / AI_AGENT env) or a headless seam is in use; -PmuteSound forces it
@@ -548,6 +559,17 @@ neoForge {
             def sableAsyncPrune = project.findProperty('sableAsyncPrune')
             if (sableAsyncPrune) {
                 systemProperty 'dungeontrain.sable.asyncPrune', sableAsyncPrune.toString()
+            }
+            // -PsableOpenDelayMs=1200 makes every open of a Sable storage file sleep that long first, to show
+            // chunk loads no longer open empty ones (ship/sable/SableRegionIndex); dev builds only.
+            // -PsableSkipEmptyRegions=false opens them all again, for the comparison.
+            def sableOpenDelayMs = project.findProperty('sableOpenDelayMs')
+            if (sableOpenDelayMs) {
+                systemProperty 'dungeontrain.debug.sableOpenDelayMs', sableOpenDelayMs.toString()
+            }
+            def sableSkipEmptyRegions = project.findProperty('sableSkipEmptyRegions')
+            if (sableSkipEmptyRegions) {
+                systemProperty 'dungeontrain.sable.skipEmptyRegions', sableSkipEmptyRegions.toString()
             }
             // Jitter-namespace DEBUG is on by default in dev (DtLogging: not FMLEnvironment.production);
             // -PjitterDebug=false logs like a player: jitter capped at INFO ([mspt] kept) and the dev
