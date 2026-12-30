@@ -1,6 +1,7 @@
 # Classes loaded on a background thread while a world loads (perf/FirstUsePreload).
 # Server-side classes only; no mixin or client classes. A name that no longer exists is skipped.
 games.brennan.adventureitemnames.api.NameComposer$BossTags
+games.brennan.adventureitemnames.api.NameComposer$Tags
 games.brennan.adventureitemnames.api.NameLink
 games.brennan.discordpresence.discord.DiscordMessageRef
 games.brennan.discordpresence.discord.DiscordService$JoinMessage
@@ -427,9 +428,11 @@ games.brennan.playermob.entity.goal.ReadBookGoal$Kind
 games.brennan.playermob.player.ReflexHooks
 games.brennan.playermob.player.ShoppingHooks
 games.brennan.tradeeverything.trade.DemandLedger
+games.brennan.tradeeverything.trade.DemandLedger$Entry
 games.brennan.tradeeverything.trade.PlaceholderIconCycle
 games.brennan.tradeeverything.trade.RepriceSuppression
 games.brennan.tradeeverything.trade.SyntheticOffer
+games.brennan.tradeeverything.trade.SyntheticOfferFactory
 games.brennan.tradeeverything.trade.VillagerDemands
 net.minecraft.network.chat.RemoteChatSession
 net.minecraft.network.chat.RemoteChatSession$Data
@@ -478,6 +481,8 @@ net.minecraft.world.entity.ai.behavior.FollowTemptation
 net.minecraft.world.entity.ai.behavior.GateBehavior
 net.minecraft.world.entity.ai.behavior.GateBehavior$OrderPolicy
 net.minecraft.world.entity.ai.behavior.GateBehavior$RunningPolicy
+net.minecraft.world.entity.ai.behavior.GateBehavior$RunningPolicy$1
+net.minecraft.world.entity.ai.behavior.GateBehavior$RunningPolicy$2
 net.minecraft.world.entity.ai.behavior.GiveGiftToHero
 net.minecraft.world.entity.ai.behavior.GoAndGiveItemsToTarget
 net.minecraft.world.entity.ai.behavior.GoToClosestVillage
@@ -559,11 +564,20 @@ net.minecraft.world.entity.ai.behavior.WorkAtComposter
 net.minecraft.world.entity.ai.behavior.WorkAtPoi
 net.minecraft.world.entity.ai.behavior.YieldJobSite
 net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$1
 net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Constant
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Constant$1
 net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Instance
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Instance$1
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Instance$2
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Instance$3
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Instance$4
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Instance$5
 net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$PureMemory
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$PureMemory$1
 net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$TriggerWithResult
 net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$TriggerWrapper
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$TriggerWrapper$1
 net.minecraft.world.entity.ai.behavior.declarative.MemoryAccessor
 net.minecraft.world.entity.ai.behavior.declarative.MemoryCondition
 net.minecraft.world.entity.ai.behavior.declarative.MemoryCondition$Absent
