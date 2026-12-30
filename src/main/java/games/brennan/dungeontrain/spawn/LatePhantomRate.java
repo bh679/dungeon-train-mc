@@ -25,6 +25,10 @@ public final class LatePhantomRate {
     public static final int STEPS_PER_EXTRA_PHANTOM = 40;
     /** Largest group. */
     public static final int MAX_GROUP = 4;
+    /** Vex share of the groups where the phantoms start: vexes have been coming alone since the Far Lands by then. */
+    public static final double BASE_VEX_SHARE = 0.50;
+    /** Highest vex share, reached where the night chance tops out, so phantoms never disappear. */
+    public static final double MAX_VEX_SHARE = 0.75;
     /**
      * End or Nether sky intensity at or above which the player counts as under that sky box. Vanilla never
      * spawns phantoms in the End or the Nether, so neither do we.
@@ -50,6 +54,32 @@ public final class LatePhantomRate {
     public static int groupSize(long steps) {
         if (steps < 0L) return 0;
         return (int) Math.min(MAX_GROUP, 1L + steps / STEPS_PER_EXTRA_PHANTOM);
+    }
+
+    /** Chance that one member of a group arrives as a vex instead of a phantom, climbing with distance. */
+    public static double vexShare(long steps) {
+        if (steps < 0L) return 0.0;
+        double progress = Math.min(1.0, (double) steps / STEPS_TO_MAX);
+        return BASE_VEX_SHARE + (MAX_VEX_SHARE - BASE_VEX_SHARE) * progress;
+    }
+
+    /**
+     * Chance one check spawns a lone vex in the stretch before the phantoms, {@code vexStartX} to
+     * {@code phantomStartX}: climbs from 0 to the rate vexes have at the phantoms' start, so nothing jumps
+     * there. 0 outside the stretch.
+     */
+    public static double earlyVexChance(double worldX, long vexStartX, long phantomStartX, boolean night) {
+        if (worldX <= vexStartX || worldX > phantomStartX) return 0.0;
+        double progress = (worldX - vexStartX) / (phantomStartX - vexStartX);
+        return progress * BASE_VEX_SHARE * chance(0L, night);
+    }
+
+    /**
+     * Mob-effect level for a vex {@code vexSteps} past the vexes' own start: none there, then one level per
+     * step, on the curve every other mob uses (whose first effect is at level 15).
+     */
+    public static int vexEffectLevel(long vexSteps) {
+        return (int) Math.max(0L, Math.min(Integer.MAX_VALUE, vexSteps));
     }
 
     /** Steps at which the night chance reaches {@link #MAX_CHANCE} (150 with the defaults). */

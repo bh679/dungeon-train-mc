@@ -61,6 +61,37 @@ final class LatePhantomRateTest {
         assertEquals(0.90, LatePhantomRate.chance(LatePhantomRate.STEPS_TO_MAX, true), EPS);
     }
 
+    @Test
+    @DisplayName("vexes take a growing share of the group and never all of it")
+    void vexShare() {
+        assertEquals(0.0, LatePhantomRate.vexShare(-1L), EPS);
+        assertEquals(0.50, LatePhantomRate.vexShare(0L), EPS);
+        assertEquals(0.625, LatePhantomRate.vexShare(75L), EPS);
+        assertEquals(0.75, LatePhantomRate.vexShare(LatePhantomRate.STEPS_TO_MAX), EPS);
+        assertEquals(0.75, LatePhantomRate.vexShare(100_000L), EPS);
+    }
+
+    @Test
+    @DisplayName("lone vexes climb from nothing after the Far Lands to the rate they have where phantoms start")
+    void earlyVexes() {
+        long farLandsEnd = 62_000L;
+        assertEquals(0.0, LatePhantomRate.earlyVexChance(farLandsEnd, farLandsEnd, EXIT, true), EPS);
+        assertEquals(0.0375, LatePhantomRate.earlyVexChance((farLandsEnd + EXIT) / 2.0, farLandsEnd, EXIT, true), EPS);
+        assertEquals(LatePhantomRate.chance(0L, true) * LatePhantomRate.vexShare(0L),
+                LatePhantomRate.earlyVexChance(EXIT, farLandsEnd, EXIT, true), EPS);
+        assertEquals(0.01875, LatePhantomRate.earlyVexChance(EXIT, farLandsEnd, EXIT, false), EPS);
+        assertEquals(0.0, LatePhantomRate.earlyVexChance(EXIT + 1, farLandsEnd, EXIT, true), EPS);
+        assertEquals(0.0, LatePhantomRate.earlyVexChance(EXIT, EXIT, EXIT, true), EPS);
+    }
+
+    @Test
+    @DisplayName("vexes start with no effects and gain a level per step")
+    void vexEffectLevel() {
+        assertEquals(0, LatePhantomRate.vexEffectLevel(-1L));
+        assertEquals(0, LatePhantomRate.vexEffectLevel(0L));
+        assertEquals(15, LatePhantomRate.vexEffectLevel(LatePhantomRate.steps(65_000, 62_000L)));
+    }
+
     private static void assertRow(int blocksPast, double nightChance, int group) {
         long steps = LatePhantomRate.steps(EXIT + blocksPast, EXIT);
         assertEquals(nightChance, LatePhantomRate.chance(steps, true), EPS, "chance at " + blocksPast);
