@@ -50,7 +50,7 @@ class CommandAllowlistDebugTreeTest {
         "lost-city-templates reset", "lucky-gear #", "lucky-gear # #", "lucky-gear # # #", "mailbox clear",
         "mailbox goto", "mailbox goto #", "mailbox mail add #", "mailbox mail clear", "mailbox mail note",
         "mailbox mail note #", "mailbox mail note # #", "mailbox mine", "mailbox mine #", "mailbox place",
-        "mailbox press", "chat-spawn # #", "memorial add #", "memorial goto", "market accept #", "market buy #", "market cancel #", "market collect",
+        "mailbox press", "chat-spawn # #", "memorial add #", "memorial add # #", "memorial goto", "market accept #", "market buy #", "market cancel #", "market collect",
         "market offer #", "market reject #", "market report #", "market sell-ask # #",
         "market sell-book # #", "market sell-price # #", "market visit close", "market visit open",
         "market withdraw #", "mirror-drain legacy", "mirror-drain ready", "nap-gate # clear",

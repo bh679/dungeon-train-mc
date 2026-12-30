@@ -64,6 +64,40 @@ class FlowerTributeBookTest {
         return new FlowerTributePool.Book(id, 1_000L * id, "Steve", "Steve drowned", null, planted);
     }
 
+    private static FlowerTributePool.Book mixed(int id, int flowers, int mushrooms) {
+        List<Honour> planted = new ArrayList<>(flowers == 0 ? List.of() : book(id, flowers).flowers());
+        for (int i = 0; i < mushrooms; i++) {
+            planted.add(new Honour("Bo", "Steve", "Red Mushroom", "block.minecraft.red_mushroom", 0, 0));
+        }
+        return new FlowerTributePool.Book(id, 1_000L * id, "Steve", "Steve drowned", null, planted);
+    }
+
+    @Test
+    @DisplayName("mushrooms are counted apart, as a question; a book of nothing else closes in doubt")
+    void mushrooms() {
+        String only = pages(mixed(1, 0, 2)).get(0);
+        assertTrue(only.startsWith("Flowers for Steve\n\n") && only.endsWith("\n\n2 mushrooms were planted?"), only);
+        assertTrue(pages(mixed(1, 0, 1)).get(0).endsWith("\n\n1 mushroom was planted?"));
+        String both = pages(mixed(1, 3, 2)).get(0);
+        assertTrue(both.endsWith("\n\n3 flowers were planted.\nand ... 2 mushrooms were planted?"), both);
+        assertTrue(pages(mixed(1, 0, 1)).get(1).equals("Bo planted a Red Mushroom to honour Steve, or so they say"));
+
+        Set<String> doubts = new HashSet<>();
+        for (int i = 0; i < FlowerTributeBook.MUSHROOM_ENDINGS; i++) {
+            doubts.add(en.get(FlowerTributeBook.KEY + "mushroom_ending." + i).getAsString());
+        }
+        Set<String> seen = new HashSet<>();
+        for (int id = 1; id < 300; id++) {
+            List<String> pages = pages(mixed(id, 0, 1));
+            seen.add(pages.get(pages.size() - 1));
+            List<String> mixed = pages(mixed(id, 1, 1));
+            assertFalse(doubts.contains(mixed.get(mixed.size() - 1)));
+            assertTrue(FlowerTributeBook.ending(mixed(id, 1, 5)) > 0, "one flower never gets the line about several");
+        }
+        assertEquals(doubts, seen);
+        assertFalse(en.has(FlowerTributeBook.KEY + "mushroom_ending." + FlowerTributeBook.MUSHROOM_ENDINGS));
+    }
+
     private static final String ANSWER = """
         {"ok":true,"books":[
           {"id":7,"ts":1000,"name":"Steve","text":"Steve was slain by Zombie",

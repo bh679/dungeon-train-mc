@@ -19319,6 +19319,32 @@
       ]
     }
   },
+  "book.dungeontrain.flower_tribute.mushrooms.one": {
+    "1": {
+      "label": "how many mushrooms were planted",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "book.dungeontrain.flower_tribute.mushrooms.other": {
+    "1": {
+      "label": "how many mushrooms were planted",
+      "examples": [
+        "2",
+        "14"
+      ]
+    }
+  },
+  "book.dungeontrain.flower_tribute.and_mushrooms": {
+    "1": {
+      "label": "the line asking how many mushrooms were planted",
+      "examples": [
+        "1 mushroom was planted?",
+        "2 mushrooms were planted?"
+      ]
+    }
+  },
   "chat.dungeontrain.live_honour.hover": {
     "1": {
       "label": "the Minecraft player name of someone who just died in the stream's chat",
@@ -19515,6 +19541,69 @@
     }
   },
   "chat.dungeontrain.live_honour.phrase.6": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.0": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.1": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.2": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.3": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.4": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.5": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.6": {
     "1": {
       "label": "the Minecraft player name of someone who just died in the stream's chat",
       "examples": [
