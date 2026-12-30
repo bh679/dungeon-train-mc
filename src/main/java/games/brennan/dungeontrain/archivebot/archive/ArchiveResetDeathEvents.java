@@ -8,7 +8,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 /**
- * Carries out a booked perk reset when its player dies. Last in line, and never for a cancelled death (a
+ * Carries out a booked perk reset, or booked single reversals, when their player dies. Last in line, and never for a cancelled death (a
  * totem save is not a death), so the reset happens exactly when the death screen's perks menu opens up.
  *
  * <p>Nothing that saves a player comes after this listener. A vanilla Totem of Undying saves inside
@@ -25,6 +25,9 @@ public final class ArchiveResetDeathEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) ArchiveResetEvents.applyBooked(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // Only ever one of the two: booking a whole reset cancels the single reversals.
+        ArchiveResetEvents.applyBooked(player);
+        ArchiveResetEvents.applyReversals(player);
     }
 }
