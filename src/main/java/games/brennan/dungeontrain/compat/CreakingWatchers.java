@@ -53,7 +53,8 @@ public final class CreakingWatchers {
     private static boolean isLookingAt(PlayerMobEntity mob, Creaking creaking) {
         double eyes = creaking.getEyeY();
         double feet = creaking.getY();
-        return WorldUtilities.EntityUtils.isLookingAtMe(mob, creaking, LOOK_TOLERANCE, false, true,
+        // The watched mob goes first, the watcher second.
+        return WorldUtilities.EntityUtils.isLookingAtMe(creaking, mob, LOOK_TOLERANCE, false, true,
             eyes, feet + 0.5 * creaking.getScale(), (eyes + feet) / 2.0);
     }
 }
