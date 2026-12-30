@@ -16,8 +16,8 @@ import java.util.List;
 
 /**
  * "Flowers for Steve", by The Live Chat: how they died and how many flowers came, every flower and who planted it,
- * and one closing line. Its pages are lang keys, so it reads in the reader's language; the title and author are plain
- * strings and stay English.
+ * and one closing line. Mushrooms are counted apart, as a question. Its pages are lang keys, so it reads in the
+ * reader's language; the title and author are plain strings and stay English.
  */
 public final class FlowerTributeBook {
 
@@ -25,11 +25,16 @@ public final class FlowerTributeBook {
     static final String AUTHOR = "The Live Chat";
     /** Closing lines {@code ending.0} on. The first speaks of several flowers, so one flower never gets it. */
     static final int ENDINGS = 5;
+    /** Closing lines {@code mushroom_ending.0} on, for a book of nothing but mushrooms. */
+    static final int MUSHROOM_ENDINGS = 3;
 
     static final int PER_PAGE = 3;
     private static final int PAGE_LINES = 14;
     /** Letters to a line, kept low: a page must hold in every language, and some run a third longer than English. */
     private static final int LINE_CHARS = 18;
+    /** Letters of wording in one tribute, besides its names; a mushroom's ending says more. */
+    private static final int WORDING = 24;
+    private static final int MUSHROOM_WORDING = 48;
     /** The cover and the closing page always fit under vanilla's page cap. */
     private static final int MAX_FLOWER_PAGES = BookFactory.MAX_PAGES - 2;
 
@@ -45,17 +50,39 @@ public final class FlowerTributeBook {
         pages.add(Component.empty()
             .append(Component.translatable(KEY + "cover", book.name())).append("\n\n")
             .append(Component.translatable(LiveChatTexts.diedKey(book.streamer()), death(book, registries))).append("\n\n")
-            .append(PluralRules.clause(locale, KEY + "count", book.flowers().size())));
+            .append(count(locale, book)));
         pages.addAll(flowerPages(book.flowers()));
-        pages.add(Component.translatable(KEY + "ending." + ending(book)));
+        pages.add(Component.translatable(KEY + (flowersOnly(book) == 0 ? "mushroom_ending." : "ending.") + ending(book)));
         return pages;
     }
 
-    /** The same book always closes the same way. */
+    /** How many real flowers {@code book} holds: everything but its mushrooms. */
+    private static int flowersOnly(FlowerTributePool.Book book) {
+        return (int) book.flowers().stream().filter(h -> !LiveChatTexts.isMushroom(h)).count();
+    }
+
+    /** "3 flowers were planted.", then on its own line "and ... 2 mushrooms were planted?"; either alone without the other. */
+    private static Component count(String locale, FlowerTributePool.Book book) {
+        int flowers = flowersOnly(book);
+        int mushrooms = book.flowers().size() - flowers;
+        if (mushrooms == 0) return PluralRules.clause(locale, KEY + "count", flowers);
+        Component asked = PluralRules.clause(locale, KEY + "mushrooms", mushrooms);
+        if (flowers == 0) return asked;
+        return Component.empty().append(PluralRules.clause(locale, KEY + "count", flowers)).append("\n")
+            .append(Component.translatable(KEY + "and_mushrooms", asked));
+    }
+
+    /** Which closing line, of the mushrooms' own when there is no flower. The same book always closes the same way. */
     static int ending(FlowerTributePool.Book book) {
-        int first = book.flowers().size() > 1 ? 0 : 1;
+        int flowers = flowersOnly(book);
+        if (flowers == 0) return pick(book, MUSHROOM_ENDINGS);
+        int first = flowers > 1 ? 0 : 1;
+        return first + pick(book, ENDINGS - first);
+    }
+
+    private static int pick(FlowerTributePool.Book book, int of) {
         // The time too: ids alone would walk through the endings in order.
-        return first + (int) Math.floorMod((book.id() * 31L + book.ts()) * 0x9E3779B97F4A7C15L >>> 33, (long) (ENDINGS - first));
+        return (int) Math.floorMod((book.id() * 31L + book.ts()) * 0x9E3779B97F4A7C15L >>> 33, (long) of);
     }
 
     private static List<Component> flowerPages(List<Honour> flowers) {
@@ -82,9 +109,10 @@ public final class FlowerTributeBook {
         return pages;
     }
 
-    /** How many lines one tribute may take: its names and flower, and about 24 letters of wording. */
+    /** How many lines one tribute may take: its names and flower, and its wording. */
     private static int lines(Honour h) {
-        return (h.name().length() + h.flower().length() + h.target().length() + 24) / LINE_CHARS + 1;
+        return (h.name().length() + h.flower().length() + h.target().length()
+            + (LiveChatTexts.isMushroom(h) ? MUSHROOM_WORDING : WORDING)) / LINE_CHARS + 1;
     }
 
     /** "Alice planted a Poppy to honour Steve"; words from a newer relay fall back to the first ones. */

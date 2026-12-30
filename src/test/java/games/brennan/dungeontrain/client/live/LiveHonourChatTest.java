@@ -50,7 +50,17 @@ class LiveHonourChatTest {
     }
 
     @Test
-    @DisplayName("in every language all 21 sentences are different and name the planter, the flower and the honoured")
+    @DisplayName("a mushroom's tribute doubts itself, by key or by name")
+    void mushrooms() throws IOException {
+        JsonObject en = lang(LANG.resolve("en_us.json"));
+        assertEquals("Alice planted a Red Mushroom to honour Steve, or so they say",
+            render(en, LiveHonourChat.sentence(honour("Red Mushroom", 0, 0), k -> false)));
+        assertEquals("Alice offered a Toadstool to pay respects to Steve, if that's what this is",
+            render(en, LiveHonourChat.sentence(new Honour("Alice", "Steve", "Toadstool", "block.biomesoplenty.toadstool", 1, 2), k -> false)));
+    }
+
+    @Test
+    @DisplayName("in every language all 21 sentences are different, for a flower and for a mushroom, and name the planter, the flower and the honoured")
     void everyLanguage() throws IOException {
         List<Path> files;
         try (var s = Files.list(LANG)) {
@@ -59,15 +69,16 @@ class LiveHonourChatTest {
         for (Path file : files) {
             JsonObject lang = lang(file);
             Set<String> seen = new HashSet<>();
+            for (String plant : List.of("Poppy", "Toadstool"))
             for (int v = 0; v < LiveHonourChat.VERBS; v++) {
                 for (int p = 0; p < LiveHonourChat.PHRASES; p++) {
-                    String s = render(lang, LiveHonourChat.sentence(honour("Poppy", v, p), k -> false));
-                    for (String part : List.of("Alice", "Steve", "Poppy")) assertEquals(2, s.split(part, -1).length, file + ": " + s);
+                    String s = render(lang, LiveHonourChat.sentence(honour(plant, v, p), k -> false));
+                    for (String part : List.of("Alice", "Steve", plant)) assertEquals(2, s.split(part, -1).length, file + ": " + s);
                     assertFalse(s.contains("%"), s);
                     seen.add(s);
                 }
             }
-            assertEquals(LiveHonourChat.VERBS * LiveHonourChat.PHRASES, seen.size(), file.toString());
+            assertEquals(2 * LiveHonourChat.VERBS * LiveHonourChat.PHRASES, seen.size(), file.toString());
         }
     }
 

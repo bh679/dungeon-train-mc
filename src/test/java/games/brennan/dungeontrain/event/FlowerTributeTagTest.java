@@ -3,6 +3,8 @@ package games.brennan.dungeontrain.event;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
+import games.brennan.dungeontrain.chat.LiveChatTexts;
+import games.brennan.dungeontrain.net.relay.LiveFeedClient.Honour;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +16,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -56,6 +59,29 @@ class FlowerTributeTagTest {
             String id = idOf(value);
             if (id.startsWith("#minecraft:") || VANILLA.contains(id)) continue;
             assertTrue(value.isJsonObject() && !value.getAsJsonObject().get("required").getAsBoolean(), id);
+        }
+    }
+
+    @Test
+    @DisplayName("Every mushroom in the tag is told as one, by key and by name, and no flower is")
+    void mushroomsAreKnown() throws IOException {
+        Set<String> mushrooms = new HashSet<>();
+        for (JsonElement value : values()) {
+            String id = idOf(value);
+            if (id.startsWith("#")) continue;
+            String name = id.substring(id.indexOf(':') + 1).replace('_', ' ');
+            boolean byKey = LiveChatTexts.isMushroom(new Honour("A", "B", "x", "block." + id.replace(':', '.'), 0, 0));
+            assertEquals(byKey, LiveChatTexts.isMushroom(new Honour("A", "B", name, null, 0, 0)), id);
+            if (byKey) mushrooms.add(id);
+        }
+        assertEquals(Set.of("minecraft:red_mushroom", "minecraft:brown_mushroom", "minecraft:crimson_fungus",
+            "minecraft:warped_fungus", "minecraft:shelf_mushroom", "biomesoplenty:toadstool", "biomesoplenty:glowshroom",
+            "betternether:orange_mushroom", "betternether:bone_mushroom", "betternether:hook_mushroom",
+            "betternether:wall_mushroom_red", "betternether:wall_mushroom_brown", "betternether:lucis_spore",
+            "betterend:bolux_mushroom", "betterend:chorus_mushroom_seed", "betterend:small_amaranita_mushroom",
+            "betterend:small_jellyshroom"), mushrooms);
+        for (String flower : new String[] {"Poppy", "Spore Blossom", "Oak Sapling", "Wither Rose"}) {
+            assertFalse(LiveChatTexts.isMushroom(new Honour("A", "B", flower, null, 0, 0)), flower);
         }
     }
 

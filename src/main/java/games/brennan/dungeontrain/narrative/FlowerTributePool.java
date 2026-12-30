@@ -126,14 +126,19 @@ public final class FlowerTributePool {
         }
     }
 
-    /** Dev builds: queue a made-up book with {@code flowers} flowers. */
-    public static int addDevStub(ServerPlayer player, int flowers) {
+    private static final String[][] DEV_FLOWERS =
+        {{"Poppy", "poppy"}, {"Allium", "allium"}, {"Sunflower", "sunflower"}, {"Oxeye Daisy", "oxeye_daisy"}};
+    private static final String[][] DEV_MUSHROOMS =
+        {{"Red Mushroom", "red_mushroom"}, {"Brown Mushroom", "brown_mushroom"}, {"Crimson Fungus", "crimson_fungus"}};
+
+    /** Dev builds: queue a made-up book with {@code flowers} flowers and {@code mushrooms} mushrooms after them. */
+    public static int addDevStub(ServerPlayer player, int flowers, int mushrooms) {
         Session s = SESSIONS.computeIfAbsent(player.getUUID(), k -> new Session(System.currentTimeMillis()));
         String me = player.getGameProfile().getName();
-        String[][] kinds = {{"Poppy", "poppy"}, {"Allium", "allium"}, {"Sunflower", "sunflower"}, {"Oxeye Daisy", "oxeye_daisy"}};
         String[] names = {"Alice", "Steve", "Maya", "LongestNameEver1"};
         List<Honour> planted = new ArrayList<>();
-        for (int i = 0; i < flowers; i++) {
+        for (int i = 0; i < flowers + mushrooms; i++) {
+            String[][] kinds = i < flowers ? DEV_FLOWERS : DEV_MUSHROOMS;
             String[] kind = kinds[i % kinds.length];
             planted.add(new Honour(names[i % names.length], me, kind[0], "block.minecraft." + kind[1], i % 3, i % 7));
         }
