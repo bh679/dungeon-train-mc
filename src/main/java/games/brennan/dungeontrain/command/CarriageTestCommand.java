@@ -84,7 +84,8 @@ import java.util.List;
  *       runs through its own contents allow-list and the template weights, so a shell that only ever
  *       carries a library is tested holding a library.</li>
  *   <li><b>Contents</b> are stood up inside a carriage that has them enabled, drawn by carriage
- *       weight — never a shell the train would not put them in. A group parent
+ *       weight. When none has, they stand in the default carriage for their size, so a new room
+ *       can be tested before any carriage carries it. A group parent
  *       rolls one of its members exactly as a carriage would; naming a member tests that member.</li>
  * </ul>
  *
@@ -164,8 +165,13 @@ public final class CarriageTestCommand {
                 .then(Commands.literal("others").executes(ctx -> runRestamp(ctx.getSource(), TestReroll.OTHERS))));
     }
 
-    /** What a test stands up: the shell, and what goes in it. */
-    private record Plan(CarriageVariant shell, CarriageContents contents) {}
+    /**
+     * What a test stands up: the shell, and what goes in it.
+     *
+     * @param standIn the shell is the default carriage, standing in because no carriage has the
+     *                contents enabled
+     */
+    private record Plan(CarriageVariant shell, CarriageContents contents, boolean standIn) {}
 
     /**
      * @param freshRoll salt the rolls whatever the world switch says — a reseed of the copy the
@@ -277,6 +283,12 @@ public final class CarriageTestCommand {
             planB.shell().id(), contentsIdB, shellSeedB, contentsSeedB);
         source.sendSuccess(() -> Component.translatable("chat.dungeontrain.carriage_test.standing_in",
             WorkbenchTestScratch.shownName(id), WorkbenchTestScratch.shownName(plan.shell().id()), WorkbenchTestScratch.shownName(contentsId)).withStyle(ChatFormatting.AQUA), false);
+        // Once for the pair, and only where the game is being built: a player testing their room does
+        // not need telling, the copy in front of them is the answer.
+        if ((plan.standIn() || planB.standIn()) && games.brennan.dungeontrain.DungeonTrain.isDevBuild()) {
+            source.sendSuccess(() -> Component.translatable("chat.dungeontrain.carriage_test.default_shell_note",
+                WorkbenchTestScratch.shownName(id)).withStyle(ChatFormatting.YELLOW), false);
+        }
         return 1;
     }
 
@@ -581,33 +593,30 @@ public final class CarriageTestCommand {
         if (kind == CarriageTestSession.Kind.CARRIAGE) {
             Optional<CarriageVariant> variant = CarriageVariantRegistry.find(id);
             if (variant.isEmpty()) return fail(source, "chat.dungeontrain.editor.unknown_carriage", id);
-            return new Plan(variant.get(), contentsFor(variant.get(), seed));
+            return new Plan(variant.get(), contentsFor(variant.get(), seed), false);
         }
         Optional<CarriageContents> contents = CarriageContentsRegistry.find(id);
         if (contents.isEmpty()) return fail(source, "chat.dungeontrain.editor.unknown_contents", id);
-        // Only a carriage that would actually carry these contents on the train stands around them:
-        // one of their size whose allow-list has them enabled and that spawns at all. A member is
-        // allowed through its group's top parent — the allow-list is only ever consulted at the
-        // top-level pick.
+        // A carriage that would actually carry these contents on the train stands around them: one of
+        // their size whose allow-list has them enabled and that spawns at all. A member is allowed
+        // through its group's top parent — the allow-list is only ever consulted at the top-level pick.
         String topId = ContentsShellPicker.topParentOf(contents.get().id());
         games.brennan.dungeontrain.train.ContentsSize size = CarriageContentsPlacer.sizeOf(contents.get());
-        CarriageVariant shell = ContentsShellPicker.pick(topId, shellSeed).orElse(null);
-        if (shell == null) {
-            // A corridor's furnishing — and any Half contents — stand in a portal corridor, which the
-            // picker never offers (it is placed by the portal lottery, not rolled): test them in the
-            // shell their plot uses.
-            CarriageVariant plotShell = games.brennan.dungeontrain.editor.CarriageContentsEditor.shellFor(contents.get());
-            boolean fits = CarriagePlacer.sizeOf(plotShell) == size;
-            if (fits && (ContentsShellPicker.isPortalPart(plotShell)
-                    || size != games.brennan.dungeontrain.train.ContentsSize.ROOM)) {
-                shell = plotShell;
-            }
-        }
+        Optional<CarriageVariant> picked = ContentsShellPicker.pick(topId, shellSeed);
+        // With none, the shell their plot uses: a corridor's furnishing — and any Half contents —
+        // stand in a portal corridor, which the picker never offers (it is placed by the portal
+        // lottery, not rolled), and a room no carriage has enabled yet stands in the default carriage,
+        // so a new room can be tested before it is put on the train.
+        CarriageVariant plotShell = picked.isPresent() ? null
+            : games.brennan.dungeontrain.editor.CarriageContentsEditor.shellFor(contents.get());
+        CarriageVariant shell = ContentsShellPicker.testShell(picked, plotShell,
+            plotShell != null && CarriagePlacer.sizeOf(plotShell) == size).orElse(null);
         if (shell == null) return fail(source, "chat.dungeontrain.carriage_test.no_shell_allows", topId);
+        boolean standIn = picked.isEmpty() && !ContentsShellPicker.isPortalPart(shell);
         // Exactly the template the author is testing — a group parent is shown as itself, never
         // swapped for one of its members. A re-roll changes only what the seed drives inside it
         // (block variants, flip), so the author sees their own template under a new roll.
-        return new Plan(shell, contents.get());
+        return new Plan(shell, contents.get(), standIn);
     }
 
     /**

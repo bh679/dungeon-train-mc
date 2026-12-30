@@ -1,0 +1,17 @@
+{
+  "id": "test-carriage-default-shell",
+  "version": "0.3008.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "editor"
+  ],
+  "title": "Test the Carriage works on a brand new room",
+  "summary": "In the Train Editor, you can now test a new room straight away, before switching it on in any carriage's Contents list. It is shown in the standard carriage.",
+  "highlights": [],
+  "pr": 3936,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

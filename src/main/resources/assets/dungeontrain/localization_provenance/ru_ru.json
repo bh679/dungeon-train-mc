@@ -5330,6 +5330,7 @@
       "chat.dungeontrain.carriage_test.standing_in",
       "chat.dungeontrain.test_mode.nothing_saves",
       "chat.dungeontrain.carriage_test.no_shell_allows",
+      "chat.dungeontrain.carriage_test.default_shell_note",
       "chat.dungeontrain.carriage_test.no_whole_template",
       "chat.dungeontrain.track_test.standing_in",
       "chat.dungeontrain.track_test.unknown_piece",

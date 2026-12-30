@@ -5966,6 +5966,7 @@
   "chat.dungeontrain.carriage_test.standing_in": "你正在 '%s' 的测试副本内（外壳 %s，内部布置 %s），未连接列车。在菜单中选择“返回”即可回到地块。",
   "chat.dungeontrain.test_mode.nothing_saves": "测试模式：你在这里建造的任何东西都不会被保存。",
   "chat.dungeontrain.carriage_test.no_shell_allows": "目前没有车厢启用 '%s'。请先在某节车厢的“内部布置”列表中启用它，再进行测试。",
+  "chat.dungeontrain.carriage_test.default_shell_note": "目前没有车厢启用 '%s'，因此显示在默认车厢中。请在某节车厢的“内部布置”列表中启用它，让它出现在列车上。",
   "chat.dungeontrain.carriage_test.no_whole_template": "'%s' 没有按此世界车厢尺寸保存的模板，请先保存，再重新测试。",
   "chat.dungeontrain.track_test.standing_in": "你正在一段含有 '%s' 的测试线路上，位于 %s 区段，没有连接列车。在菜单中点“返回”即可回到地块。",
   "chat.dungeontrain.track_test.unknown_piece": "'%s' 不是可以测试的线路部件。",
