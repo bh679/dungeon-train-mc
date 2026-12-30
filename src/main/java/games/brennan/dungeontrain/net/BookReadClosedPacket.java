@@ -1,9 +1,10 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.BookIdentity;
 import games.brennan.dungeontrain.discord.BookReadReporter;
 import games.brennan.dungeontrain.event.AchievementEvents;
-import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.event.UploadConsent;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.narrative.StoryFile;
 import games.brennan.dungeontrain.narrative.StoryRegistry;
@@ -25,7 +26,7 @@ import java.util.Optional;
  * server owns authorisation + narrative enrichment + the relay POST.
  *
  * <p>On receipt the server gates on the player's network consent
- * ({@link NetworkConsentMirror#isGranted}) — same per-player, fail-closed rule the shared-book upload
+ * ({@link UploadConsent#allowed}) — same per-player, fail-closed rule the shared-book upload
  * uses — and, for a narrative read, resolves the story's total letter count + whether the whole story
  * is now read (server-authoritative, cross-session state the client can't know). It then hands off to
  * {@link BookReadReporter}. Metadata + timings only; page text is never sent.</p>
@@ -99,6 +100,8 @@ public record BookReadClosedPacket(
     public static void handle(BookReadClosedPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
+            // The client only times a book in the player's hand, so it is still there as the screen closes.
+            if (!BookIdentity.isHeld(player, packet.bookType, packet.bookId)) return;
             // "The Enchiridion" — read (open then close) any book. This is a gameplay
             // advancement, not telemetry, so it fires regardless of network consent,
             // before the consent gate below. Idempotent (vanilla award), so re-reads
@@ -106,7 +109,8 @@ public record BookReadClosedPacket(
             AchievementEvents.notifyBookRead(player);
             // Per-player, fail-closed: reading behaviour only leaves the machine with the same network
             // consent that gates shared-book uploads. No consent → drop silently.
-            if (!NetworkConsentMirror.isGranted(player)) return;
+            if (!UploadConsent.allowed(player)) return;
+            if (!PacketLimits.BOOK_READ.allow(player.getUUID())) return;
 
             String story = null;
             int letter = 0;
