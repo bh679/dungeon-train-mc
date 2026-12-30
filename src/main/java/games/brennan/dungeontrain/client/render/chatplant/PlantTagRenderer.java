@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.registry.ModEntities;
 import games.brennan.dungeontrain.train.chatplant.PlantTagEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.NoopRenderer;
@@ -19,6 +20,8 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 final class PlantTagRenderer extends NoopRenderer<PlantTagEntity> {
 
     private static final float SCALE = 0.016f;
+    private static final int FAINT = 0x20FFFFFF;
+    private static final float LETTERS_FORWARD = 0.5f;
     private static final float OVER_ANIMAL = 0.4f;
     private static final float BACKGROUND = 0.25f;
 
@@ -38,8 +41,11 @@ final class PlantTagRenderer extends NoopRenderer<PlantTagEntity> {
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
         pose.scale(SCALE, -SCALE, SCALE);
         int background = (int) (Minecraft.getInstance().options.getBackgroundOpacity(BACKGROUND) * 255.0f) << 24;
-        getFont().drawInBatch(name, -getFont().width(name) / 2.0f, 0.0f, 0xFFFFFFFF, false, pose.last().pose(), buffers,
-            Font.DisplayMode.NORMAL, background, light);
+        float x = -getFont().width(name) / 2.0f;
+        // The font puts a name's backing a hair in front of its letters. Backing first, then the letters moved clear of it.
+        getFont().drawInBatch(name, x, 0.0f, FAINT, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, background, LightTexture.FULL_BRIGHT);
+        pose.translate(0.0f, 0.0f, LETTERS_FORWARD);
+        getFont().drawInBatch(name, x, 0.0f, 0xFFFFFFFF, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
         pose.popPose();
     }
 

@@ -12,6 +12,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -23,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
@@ -103,6 +105,13 @@ final class SentMobs {
         if (event.getLevel().isClientSide() || !(entity instanceof SnowGolem golem) || !golem.getTags().contains(SENT)) return;
         golem.targetSelector.removeAllGoals(goal -> true);
         golem.goalSelector.removeAllGoals(goal -> goal instanceof RangedAttackGoal);
+    }
+
+    /** Rain and warm biomes would melt a snowman before the streamer ever reached it. */
+    @SubscribeEvent
+    public static void onMelt(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof SnowGolem golem) || !golem.getTags().contains(SENT)) return;
+        if (event.getSource().is(DamageTypes.DROWN) || event.getSource().is(DamageTypes.ON_FIRE)) event.setCanceled(true);
     }
 
     @SubscribeEvent
