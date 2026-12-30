@@ -1,0 +1,21 @@
+{
+  "id": "dead-players-watch-party",
+  "version": "0.3056.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "multiplayer"
+  ],
+  "title": "Watch your party after you fall",
+  "summary": "Die while friends are still alive and you now watch them play on until the whole party falls. Then everyone starts again together on the train.",
+  "highlights": [
+    "You watch through the eyes of the nearest living player and can fly free nearby",
+    "When the last player falls, the whole party returns to the train together",
+    "Beds no longer save your place in a shared world"
+  ],
+  "pr": 3986,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
