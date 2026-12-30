@@ -283,6 +283,17 @@ neoForge {
             if (levelDataWriteDelayMs) {
                 systemProperty 'dungeontrain.debug.levelDataWriteDelayMs', levelDataWriteDelayMs.toString()
             }
+            // Slow-disk seam: -PsaveDiskDelayMs=1500 makes each player file and the low disk space check sleep
+            // that long first (world/SlowDiskSeam). -PautosaveBackground=false does them on the server thread
+            // again, for the comparison. The delay is dev builds only.
+            def saveDiskDelayMs = project.findProperty('saveDiskDelayMs')
+            if (saveDiskDelayMs) {
+                systemProperty 'dungeontrain.debug.saveDiskDelayMs', saveDiskDelayMs.toString()
+            }
+            def autosaveBackground = project.findProperty('autosaveBackground')
+            if (autosaveBackground) {
+                systemProperty 'dungeontrain.autosave.background', autosaveBackground.toString()
+            }
             // Slow-disk seam: -PsableSyncDelayMs=250 makes every sync of a Sable storage file sleep that long
             // first, to show the autosave no longer waits for its closes (ship/sable/SableFileCloser).
             // -PsableAsyncPrune=false closes them on the server thread again, for the comparison. Dev builds only.
@@ -516,6 +527,17 @@ neoForge {
             def levelDataWriteDelayMs = project.findProperty('levelDataWriteDelayMs')
             if (levelDataWriteDelayMs) {
                 systemProperty 'dungeontrain.debug.levelDataWriteDelayMs', levelDataWriteDelayMs.toString()
+            }
+            // Slow-disk seam: -PsaveDiskDelayMs=1500 makes each player file and the low disk space check sleep
+            // that long first (world/SlowDiskSeam). -PautosaveBackground=false does them on the server thread
+            // again, for the comparison. The delay is dev builds only.
+            def saveDiskDelayMs = project.findProperty('saveDiskDelayMs')
+            if (saveDiskDelayMs) {
+                systemProperty 'dungeontrain.debug.saveDiskDelayMs', saveDiskDelayMs.toString()
+            }
+            def autosaveBackground = project.findProperty('autosaveBackground')
+            if (autosaveBackground) {
+                systemProperty 'dungeontrain.autosave.background', autosaveBackground.toString()
             }
             // Slow-disk seam: -PsableSyncDelayMs=250 makes every sync of a Sable storage file sleep that long
             // first, to show the autosave no longer waits for its closes (ship/sable/SableFileCloser).

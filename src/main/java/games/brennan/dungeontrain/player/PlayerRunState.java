@@ -1178,6 +1178,11 @@ public final class PlayerRunState {
         return servedBookToCarriage.containsKey(bookId);
     }
 
+    /** Every community shared-book served to this player this life, as a read-only view. */
+    public java.util.Set<Integer> servedBookIds() {
+        return java.util.Collections.unmodifiableSet(servedBookToCarriage.keySet());
+    }
+
     /**
      * The signed carriage index at which {@code bookId} was served this life, or {@code null} if it has
      * not been served. Used by the far-behind re-serve escape.

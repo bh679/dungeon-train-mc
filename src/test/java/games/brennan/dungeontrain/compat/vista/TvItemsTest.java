@@ -5,9 +5,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Which hand a left-click toggles. */
+/** Which hand a left-click toggles, and when a shift-click stops at the head. */
 final class TvItemsTest {
 
     @Test
@@ -24,5 +26,19 @@ final class TvItemsTest {
         assertNull(TvItems.toggleHand(false, false, true));
         assertNull(TvItems.toggleHand(false, true, false));
         assertNull(TvItems.toggleHand(false, false, false));
+    }
+
+    @Test
+    @DisplayName("a shift-click stops once a TV has gone onto a bare head")
+    void stopsOnceWorn() {
+        assertTrue(TvItems.stopsAfterWearing(true, true, true));
+    }
+
+    @Test
+    @DisplayName("a covered head, a TV that stayed off, and other hats keep the ordinary shift-click")
+    void ordinaryShiftClicks() {
+        assertFalse(TvItems.stopsAfterWearing(true, false, true));
+        assertFalse(TvItems.stopsAfterWearing(true, true, false));
+        assertFalse(TvItems.stopsAfterWearing(false, true, true));
     }
 }

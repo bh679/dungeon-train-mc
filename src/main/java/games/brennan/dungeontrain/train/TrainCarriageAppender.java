@@ -99,6 +99,21 @@ public final class TrainCarriageAppender {
     private static final double NEAR_RADIUS_SQ = NEAR_RADIUS * NEAR_RADIUS;
 
     /**
+     * Two players' windows closer than this many groups are held as one. Further apart, each
+     * player keeps their own window and the groups between them are released, so Sable saves
+     * and holds them until a window reaches them again (see {@link #needWindows}).
+     */
+    static final int WINDOW_BRIDGE_GROUPS = 2;
+
+    /**
+     * On: each player holds their own window. Off: one window from the rearmost player's back
+     * edge to the frontmost player's front edge, every group between them loaded (the behaviour
+     * before per-player windows). Only measurement probes turn it off, to compare the two on one
+     * train in one launch.
+     */
+    static volatile boolean PER_PLAYER_WINDOWS = true;
+
+    /**
      * Per-player last carriage index pushed to the client via
      * {@link CarriageIndexPacket}. Server-thread only.
      */
@@ -2372,6 +2387,9 @@ public final class TrainCarriageAppender {
 
         List<Integer> nearPlayerPIdxs = new ArrayList<>();
         List<ServerPlayer> nearPlayers = new ArrayList<>();
+        // Each counted player's own needed range. The lanes work from the global min/max above;
+        // the hold, the wake veto and the in-window reload work from these (see needWindows).
+        List<NeedWindow> playerWindows = new ArrayList<>();
         // The player driving globalMinNeededPIdx — i.e. the one nearest the tail,
         // whose window decides whether the backward lane has anything to do. Kept
         // for the [bwdgen] trace only; null until the first near player is seen.
@@ -2473,6 +2491,7 @@ public final class TrainCarriageAppender {
             int pHalfFront = pTargetCount - pHalfBack - 1;
             int pMaxNeeded = pIdx + pHalfFront;
             int pMinNeeded = pIdx - pHalfBack;
+            playerWindows.add(new NeedWindow(pMinNeeded, pMaxNeeded));
             if (pMaxNeeded > globalMaxNeededPIdx) {
                 globalMaxNeededPIdx = pMaxNeeded;
                 maxDriverPIdx = pIdx;
@@ -2768,9 +2787,11 @@ public final class TrainCarriageAppender {
         // carriage window around near players (sentinel MAX/MIN when none),
         // which drives the near-player resident window hold.
         long tWindow = System.nanoTime();
+        List<NeedWindow> windows = needWindows(playerWindows, globalMinNeededPIdx,
+            globalMaxNeededPIdx, groupSize, PER_PLAYER_WINDOWS);
         maintainTrailingForceLoadWindow(
             level, trainId, train, backwardExtensionWanted, forwardExtensionWanted,
-            !nearPlayerPIdxs.isEmpty(), globalMinNeededPIdx, globalMaxNeededPIdx);
+            !nearPlayerPIdxs.isEmpty(), globalMinNeededPIdx, globalMaxNeededPIdx, windows);
         tWindow = AppenderPhases.add(AppenderPhases.Phase.WINDOW, tWindow);
 
         // Held groups INSIDE the players' window come back on demand — the case where the
@@ -2778,8 +2799,8 @@ public final class TrainCarriageAppender {
         // a group above the player that Sable culled at the sim-bubble edge. The lanes only
         // reload the frontier below the player; nothing else brought these back.
         if (!nearPlayerPIdxs.isEmpty()) {
-            reloadHeldInRange(level, trainId, train, globalMinNeededPIdx, globalMaxNeededPIdx,
-                tracePlayerPIdx, groupSize);
+            reloadHeldInRange(level, trainId, train, windows,
+                PER_PLAYER_WINDOWS ? nearPlayerPIdxs : List.of(tracePlayerPIdx), groupSize);
             AppenderPhases.add(AppenderPhases.Phase.RELOAD, tWindow);
         }
 
@@ -3596,9 +3617,46 @@ public final class TrainCarriageAppender {
         return nearMaxPIdx + Math.max(0, groupSize);
     }
 
+    /**
+     * The carriage ranges the players need held on one train. With per-player windows on, that is
+     * each player's own range, joined where two overlap or sit within
+     * {@link #WINDOW_BRIDGE_GROUPS} groups of each other; off, the single range from the lowest
+     * need to the highest. Empty when nobody is counted (the sentinel min/max). Pure;
+     * package-private for unit tests.
+     *
+     * <p><b>Why per player.</b> One range over everybody keeps every group between two players
+     * loaded, however far apart they are, and a pinned group is not free: Sable puts an
+     * entity-ticking chunk ticket on every chunk under it. Two players 1,500 blocks apart held 56
+     * groups and 7,000 chunks where each alone holds 16 and 3,000; at 3,000 blocks it was 96 and
+     * 9,800 (probe, 30 Dec 2026). A player's own window is what a solo rider has always had, so
+     * nothing changes inside anybody's view. The groups between windows are released like those
+     * far behind a solo rider: saved, held, and reloaded when a window reaches them
+     * ({@link #reloadHeldInRange}); {@link HeldGroupWakeVeto} keeps Sable from waking them early.</p>
+     */
+    static List<NeedWindow> needWindows(List<NeedWindow> perPlayer, int globalMinPIdx, int globalMaxPIdx,
+                                          int groupSize, boolean perPlayerWindows) {
+        if (globalMinPIdx > globalMaxPIdx) return List.of();
+        if (!perPlayerWindows || perPlayer.isEmpty()) {
+            return List.of(new NeedWindow(globalMinPIdx, globalMaxPIdx));
+        }
+        return NeedWindow.merge(perPlayer, WINDOW_BRIDGE_GROUPS * Math.max(1, groupSize));
+    }
+
+    /**
+     * {@code windows} with each top raised by the front slack of {@link #nearHoldTop}: the ranges
+     * actually pinned, and the ranges {@link HeldGroupWakeVeto} lets Sable wake inside. Pure;
+     * package-private for unit tests.
+     */
+    static List<NeedWindow> holdSpans(List<NeedWindow> windows, int groupSize) {
+        List<NeedWindow> out = new ArrayList<>(windows.size());
+        for (NeedWindow w : windows) out.add(w.withMax(nearHoldTop(w.max(), groupSize)));
+        return out;
+    }
+
     private static void maintainTrailingForceLoadWindow(
         ServerLevel level, UUID trainId, List<Trains.Carriage> train,
-        boolean needsBackward, boolean needsForward, boolean playerNear, int nearMinPIdx, int nearMaxPIdx
+        boolean needsBackward, boolean needsForward, boolean playerNear, int nearMinPIdx, int nearMaxPIdx,
+        List<NeedWindow> windows
     ) {
         // Sticky: stay engaged once we've started force-loading this train, so a
         // pause in backward travel never drops (then re-acquires) the window.
@@ -3620,26 +3678,29 @@ public final class TrainCarriageAppender {
         // lapses (#547/#548).
         // Build the force-load target set. A singleplayer resume still pins the
         // WHOLE train transiently (#547/#548). Otherwise the target is the UNION
-        // of the trailing-N window (backward-gen) and a render-distance-bounded
-        // near-player WINDOW: every loaded group whose carriage range overlaps
-        // [nearMinPIdx, nearMaxPIdx]. The window closes the steady-state riding
+        // of the trailing-N window (backward-gen) and the render-distance-bounded
+        // near-player WINDOWS: every loaded group whose carriage range overlaps
+        // a player's window (needWindows). A window closes the steady-state riding
         // hole — mid/rear carriages that leave the player's sim bubble but sit
         // outside the trailing-N would otherwise cull → reload → catch-up-
         // teleport (the `[tripwire]` jitter) and network movement to clients
-        // that culled them (Sable's "non-existent sub-level" error). Pinning
-        // already-loaded groups loads no new chunks; it only stops Sable culling
-        // them, so those drivers keep ticking (no gap, no catch-up). Because it
-        // is a window (not a fixed cap) it slides with the player and never dumps
-        // the near-player set all at once — the mass-release churn a group cap
-        // caused once a long ride exceeded it.
+        // that culled them (Sable's "non-existent sub-level" error). Pinning stops
+        // Sable culling them, so those drivers keep ticking (no gap, no catch-up).
+        // It is not free: Sable puts an entity-ticking chunk ticket on every chunk
+        // under a pinned group (PhysicsChunkTicketManager.inhabitChunk), which is
+        // why only the players' own windows are pinned and not the stretch between
+        // two players. Because each is a window (not a fixed cap) it slides with
+        // its player and never dumps the near-player set all at once — the
+        // mass-release churn a group cap caused once a long ride exceeded it.
         boolean resumeHold = isResumeHoldActive(trainId, level.getGameTime());
         // Tell Sable's own wake-on-chunk-load which groups this train wants this tick; one
         // outside the window stays held until a lane asks for it (see HeldGroupWakeVeto). A resume or
         // save hold keeps this on: lifting it woke every group waiting on it, at each autosave.
+        List<NeedWindow> held = List.of();
         if (HeldGroupWakeVeto.windowApplies(playerNear, nearMinPIdx, nearMaxPIdx, train.isEmpty())) {
             int groupSize = train.get(0).provider().getGroupSize();
-            HeldGroupWakeVeto.record(trainId, nearMinPIdx, nearHoldTop(nearMaxPIdx, groupSize),
-                groupSize, level.getGameTime());
+            held = holdSpans(windows, groupSize);
+            HeldGroupWakeVeto.record(trainId, held, groupSize, level.getGameTime());
         } else {
             HeldGroupWakeVeto.forget(trainId);
         }
@@ -3651,8 +3712,8 @@ public final class TrainCarriageAppender {
         // 9.9 s of chunk waits). holdWholeTrainForResume already pinned the at-risk groups.
         Set<UUID> target = new HashSet<>();
         if (resumeHold) {
-            Set<UUID> held = FORCELOADED_BY_TRAIN.get(trainId);
-            if (held != null) target.addAll(held);
+            Set<UUID> alreadyHeld = FORCELOADED_BY_TRAIN.get(trainId);
+            if (alreadyHeld != null) target.addAll(alreadyHeld);
         }
         if (active) {
             // The train list is one entry per group/sub-level, so target the
@@ -3669,10 +3730,11 @@ public final class TrainCarriageAppender {
             target.addAll(frontmostForceLoadTargets(ids, TRAILING_FORCELOAD_GROUPS));
         }
         if (playerNear) {
+            // `held` is empty when the veto stood aside (no usable window), and then nothing
+            // overlaps: the same answer the single-window test gave on a sentinel range.
             for (Trains.Carriage c : train) {
                 TrainTransformProvider p = c.provider();
-                if (shouldHoldGroupNearPlayer(true, p.getPIdx(), p.getGroupHighestPIdx(),
-                        nearMinPIdx, nearHoldTop(nearMaxPIdx, p.getGroupSize()))) {
+                if (NeedWindow.anyOverlaps(held, p.getPIdx(), p.getGroupHighestPIdx())) {
                     target.add(c.ship().subLevelId());
                 }
             }
@@ -4820,8 +4882,9 @@ public final class TrainCarriageAppender {
 
     /**
      * Compute the per-player target carriage count from the player's
-     * render distance. Used when the {@code numCarriages} config is set
-     * to {@code 0} (auto). Falls back to the server-wide view distance
+     * render distance, capped at the server's view distance (the player's
+     * number is whatever their client sent). Used when the
+     * {@code numCarriages} config is set to {@code 0} (auto). Falls back to the server-wide view distance
      * if the player hasn't reported their setting yet (early-join window),
      * then to a hardcoded 10-chunk floor if even that is unavailable
      * (dedicated server with no setting). Clamps to
@@ -4830,15 +4893,8 @@ public final class TrainCarriageAppender {
      * rd values still produce a sensible train length.
      */
     static int autoTargetFromRenderDistance(ServerPlayer player, int carriageLength) {
-        int rdChunks = player.requestedViewDistance();
-        if (rdChunks <= 0) {
-            rdChunks = player.serverLevel().getServer().getPlayerList().getViewDistance();
-            if (rdChunks <= 0) rdChunks = 10;
-        }
-        int rdBlocks = rdChunks * 16;
-        int target = (rdBlocks * 2) / Math.max(1, carriageLength);
-        return Math.max(DungeonTrainConfig.MIN_CARRIAGES_AUTO_FLOOR,
-                        Math.min(DungeonTrainConfig.MAX_CARRIAGES, target));
+        int serverChunks = player.serverLevel().getServer().getPlayerList().getViewDistance();
+        return CarriageWindowTarget.forPlayer(player.requestedViewDistance(), serverChunks, carriageLength);
     }
 
     /**
@@ -4860,11 +4916,8 @@ public final class TrainCarriageAppender {
      * so very-low view-distance values still produce a sensible train.</p>
      */
     private static int bootstrapTargetFromServerViewDistance(ServerLevel level, int carriageLength) {
-        int rdChunks = level.getServer().getPlayerList().getViewDistance();
-        if (rdChunks <= 0) rdChunks = 10;
-        int rdBlocks = rdChunks * 16;
-        int target = (rdBlocks * 2) / Math.max(1, carriageLength);
-        return Math.max(DungeonTrainConfig.MIN_CARRIAGES_AUTO_FLOOR, target);
+        return CarriageWindowTarget.forBootstrap(
+            level.getServer().getPlayerList().getViewDistance(), carriageLength);
     }
 
     /**
@@ -6678,15 +6731,15 @@ public final class TrainCarriageAppender {
     }
 
     /**
-     * Ask back one held group whose anchor lies inside the players' window
-     * {@code [minNeeded, maxNeeded]}, nearest {@code centrePIdx} first, at most one per tick
+     * Ask back one held group whose carriages lie inside one of the players' {@code windows},
+     * nearest any of {@code centrePIdxs} first, at most one per tick
      * and each at most once per window episode. The reloaded instance is
      * adopted (registry handle + force-load) in the same tick, and the window hold then keeps
      * it. Removed ghosts are left to the lanes (the frontier reaps those below the player).
      */
     private static void reloadHeldInRange(ServerLevel level, UUID trainId, List<Trains.Carriage> train,
-                                          int minNeeded, int maxNeeded, int centrePIdx, int groupSize) {
-        if (minNeeded > maxNeeded) return; // sentinel window: no near player
+                                          List<NeedWindow> windows, List<Integer> centrePIdxs, int groupSize) {
+        if (windows.isEmpty()) return; // no near player
         Set<UUID> visible = new HashSet<>(train.size());
         for (Trains.Carriage c : train) visible.add(c.ship().subLevelId());
         Set<UUID> issued = RANGE_RELOAD_ISSUED.computeIfAbsent(trainId, k -> ConcurrentHashMap.newKeySet());
@@ -6696,7 +6749,7 @@ public final class TrainCarriageAppender {
         Set<UUID> inWindow = new HashSet<>();
         for (Map.Entry<Integer, ManagedShip> e : Trains.knownGroups(trainId).entrySet()) {
             int a = e.getKey();
-            if (a + groupSize - 1 < minNeeded || a > maxNeeded) continue;
+            if (!NeedWindow.anyOverlaps(windows, a, a + groupSize - 1)) continue;
             ManagedShip ship = e.getValue();
             if (ship == null) continue;
             inWindow.add(ship.subLevelId());
@@ -6705,7 +6758,7 @@ public final class TrainCarriageAppender {
         }
         issued.retainAll(inWindow); // left the window: a later return is a new episode
         if (candidates.isEmpty()) return;
-        candidates.sort(Comparator.comparingInt(e -> Math.abs(e.getKey() - centrePIdx)));
+        candidates.sort(Comparator.comparingInt(e -> distanceToNearest(centrePIdxs, e.getKey())));
 
         Shipyard shipyard = Shipyards.of(level);
         for (Map.Entry<Integer, ManagedShip> e : candidates) {
@@ -6717,11 +6770,28 @@ public final class TrainCarriageAppender {
             issued.add(uuid);
             if (shipyard.reloadFromHolding(uuid)) {
                 ManagedShip live = adoptReloadedGroup(level, shipyard, trainId, e.getKey(), uuid);
-                LOGGER.info("[DungeonTrain][remote] Reloaded held group anchor={} inside the players' window [{}, {}] for trainId={} (adopted={})",
-                    e.getKey(), minNeeded, maxNeeded, trainId, live != null);
+                LOGGER.info("[DungeonTrain][remote] Reloaded held group anchor={} inside the players' window {} for trainId={} (adopted={})",
+                    e.getKey(), describeWindows(windows), trainId, live != null);
             }
             return; // one per tick
         }
+    }
+
+    /** How far carriage {@code pIdx} is from the nearest of {@code centres}; 0 with none. Pure. */
+    static int distanceToNearest(List<Integer> centres, int pIdx) {
+        int best = Integer.MAX_VALUE;
+        for (int c : centres) best = Math.min(best, Math.abs(pIdx - c));
+        return best == Integer.MAX_VALUE ? 0 : best;
+    }
+
+    /** {@code [a, b]} for one window, {@code [a, b] + [c, d]} for several: the log form. */
+    static String describeWindows(List<NeedWindow> windows) {
+        StringBuilder sb = new StringBuilder();
+        for (NeedWindow w : windows) {
+            if (sb.length() > 0) sb.append(" + ");
+            sb.append('[').append(w.min()).append(", ").append(w.max()).append(']');
+        }
+        return sb.toString();
     }
 
     /**

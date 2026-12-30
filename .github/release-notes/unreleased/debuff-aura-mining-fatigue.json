@@ -1,0 +1,17 @@
+{
+  "id": "debuff-aura-mining-fatigue",
+  "version": "0.3035.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs",
+    "balance"
+  ],
+  "title": "Debuff Aura can slow digging",
+  "summary": "Debuff Aura can now give Mining Fatigue, so mobs dig slower. It is the sixth debuff, so its range and levels grow differently from rank 21.",
+  "highlights": [],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

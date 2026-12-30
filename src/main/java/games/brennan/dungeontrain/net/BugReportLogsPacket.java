@@ -39,6 +39,8 @@ public record BugReportLogsPacket(String optionLabel, String systemInfo, List<Lo
     private static final int MAX_FILES = 8;
     /** Defensive cap on the system-spec string on decode (the client builds it well under 2 KB). */
     private static final int MAX_SYSINFO = 8 * 1024;
+    /** Longest option label or file name; the sender trims to it. */
+    static final int MAX_LABEL = 256;
 
     public static final Type<BugReportLogsPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "bug_report_logs"));
@@ -47,24 +49,24 @@ public record BugReportLogsPacket(String optionLabel, String systemInfo, List<Lo
             StreamCodec.of(BugReportLogsPacket::encode, BugReportLogsPacket::decode);
 
     private static void encode(RegistryFriendlyByteBuf buf, BugReportLogsPacket p) {
-        buf.writeUtf(p.optionLabel());
+        buf.writeUtf(PacketText.clip(p.optionLabel(), MAX_LABEL), MAX_LABEL);
         buf.writeUtf(p.systemInfo() == null ? "" : p.systemInfo());
         int count = Math.min(p.files().size(), MAX_FILES);
         buf.writeVarInt(count);
         for (int i = 0; i < count; i++) {
             LogBlob b = p.files().get(i);
-            buf.writeUtf(b.filename());
+            buf.writeUtf(PacketText.clip(b.filename(), MAX_LABEL), MAX_LABEL);
             buf.writeByteArray(b.bytes());
         }
     }
 
     private static BugReportLogsPacket decode(RegistryFriendlyByteBuf buf) {
-        String optionLabel = buf.readUtf();
+        String optionLabel = buf.readUtf(MAX_LABEL);
         String systemInfo = buf.readUtf(MAX_SYSINFO);
         int count = Math.min(Math.max(0, buf.readVarInt()), MAX_FILES);
         List<LogBlob> files = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            String name = buf.readUtf();
+            String name = buf.readUtf(MAX_LABEL);
             byte[] bytes = buf.readByteArray(MAX_BLOB);
             files.add(new LogBlob(name, bytes));
         }

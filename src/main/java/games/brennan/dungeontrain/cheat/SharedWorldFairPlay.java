@@ -131,6 +131,7 @@ public final class SharedWorldFairPlay {
         if (!active || !event.isWasDeath()) return;
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         player.removeData(ModDataAttachments.RUN_CHEATED.get());
+        player.removeData(ModDataAttachments.RUN_CHEATED_ALONE.get());
         player.removeData(ModDataAttachments.FREE_PLAY_CAUSE.get());
         MinecraftServer server = player.getServer();
         if (server == null || server.overworld() == null) return;

@@ -51,6 +51,11 @@ public final class TvItems {
         return copy;
     }
 
+    /** Whether a shift-click ends here, leaving the rest of the stack in its slot: it just put a TV on a bare head. */
+    public static boolean stopsAfterWearing(boolean isTv, boolean headWasEmpty, boolean headNowFilled) {
+        return isTv && headWasEmpty && headNowFilled;
+    }
+
     /**
      * Which hand a right-click toggles, or null when the click is an ordinary use: the main hand
      * when it holds a TV; the offhand when the main hand is empty and the offhand holds one. A sword

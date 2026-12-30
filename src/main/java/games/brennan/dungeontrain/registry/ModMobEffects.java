@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.registry.effect.ForceEffect;
 import games.brennan.dungeontrain.registry.effect.FreePlayEffect;
 import games.brennan.dungeontrain.registry.effect.LiveEffect;
 import games.brennan.dungeontrain.registry.effect.PhantomSkiesEffect;
+import games.brennan.dungeontrain.registry.effect.TributeRoomEffect;
 import games.brennan.dungeontrain.registry.effect.WarmthOfTheFireEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
@@ -70,6 +71,10 @@ public final class ModMobEffects {
     /** "Phantom Skies": marker shown while the late-run phantoms can spawn on the player. */
     public static final DeferredHolder<MobEffect, PhantomSkiesEffect> PHANTOM_SKIES =
         MOB_EFFECTS.register("phantom_skies", PhantomSkiesEffect::new);
+
+    /** "Tribute Room": marker shown while a player visits their own Tribute Room. */
+    public static final DeferredHolder<MobEffect, TributeRoomEffect> TRIBUTE_ROOM =
+        MOB_EFFECTS.register("tribute_room", TributeRoomEffect::new);
 
     private ModMobEffects() {}
 
