@@ -5987,7 +5987,6 @@
   "chat.dungeontrain.train.default_carriages_set_appender": "預設車廂數已設為 %s。附加器會在下一個 tick、玩家跨越 pIdx 邊界時延伸或裁減所需的視窗。",
   "chat.dungeontrain.train.train_contact_block_breaking": "此世界的列車接觸破壞方塊現在為 %s（下一個 tick 生效）。[sweep.perf] 視窗已重設，比較開啟與關閉視窗之間的 avgMs 以歸因成本。",
   "chat.dungeontrain.train.train_contact_block_breaking_2": "列車接觸破壞方塊：%s%s",
-  "chat.dungeontrain.train.track_generation_now_existing": "軌道生成現在為 %s。既有軌道會保留；這只影響之後的區塊載入與每 tick 的掃描。",
   "chat.dungeontrain.train.difficulty_level_set_game": "難度等級已設為 %s。遊戲現在會把所有人視為已行駛了 %s 節車廂，因此 HUD、生物生成、新手引導階段、戰利品與村民交易都會隨之調整。此偏移量在你行駛時保持固定，所以實際等級會隨真實進度漂移；再次執行此指令可重新錨定，或用 'difficulty auto' 清除。已生成的生物會保留現有裝備。",
   "chat.dungeontrain.train.difficulty_offset_cleared_everything": "難度偏移已清除。一切現在重新依照你實際行駛的距離。",
   "chat.dungeontrain.train.replaying_intro_cinematic": "正在重播開場動畫：%s。",

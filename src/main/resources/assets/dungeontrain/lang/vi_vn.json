@@ -5973,7 +5973,6 @@
   "chat.dungeontrain.train.default_carriages_set_appender": "Số toa mặc định đặt thành %s. Appender sẽ mở rộng hoặc cắt bớt cửa sổ cần thiết ở tick tiếp theo khi người chơi vượt qua ranh giới pIdx.",
   "chat.dungeontrain.train.train_contact_block_breaking": "Phá khối khi tàu va chạm hiện %s cho thế giới này (có hiệu lực ở tick tiếp theo). Đã đặt lại cửa sổ [sweep.perf] — so sánh avgMs giữa một cửa sổ BẬT và một cửa sổ TẮT để quy chi phí.",
   "chat.dungeontrain.train.train_contact_block_breaking_2": "Phá khối khi tàu va chạm: %s%s",
-  "chat.dungeontrain.train.track_generation_now_existing": "Sinh đường ray hiện %s. Đường ray hiện có được giữ nguyên; chỉ ảnh hưởng tới các lần tải chunk và quét mỗi tick sau này.",
   "chat.dungeontrain.train.difficulty_level_set_game": "Cấp độ khó đặt thành %s — trò chơi giờ coi như mọi người đã đi qua %s toa, nên HUD, sinh quái, các chặng nhập môn, chiến lợi phẩm và giao dịch dân làng đều thay đổi theo. Độ lệch giữ cố định khi bạn di chuyển, nên cấp hiệu dụng trôi theo tiến trình thực — chạy lại lệnh này để neo lại, hoặc 'difficulty auto' để xóa. Quái đã sinh giữ nguyên trang bị hiện có.",
   "chat.dungeontrain.train.difficulty_offset_cleared_everything": "Đã xóa độ lệch độ khó. Mọi thứ giờ lại theo quãng đường thực bạn đã đi.",
   "chat.dungeontrain.train.replaying_intro_cinematic": "Đang phát lại đoạn phim mở đầu — %s.",

@@ -6038,7 +6038,6 @@
   "chat.dungeontrain.train.default_carriages_set_appender": "Standaardaantal wagons ingesteld op %s. De appender breidt zijn benodigde venster bij de volgende tick uit of kort het in zodra de speler pIdx-grenzen passeert.",
   "chat.dungeontrain.train.train_contact_block_breaking": "Blokken breken bij treincontact staat nu %s voor deze wereld (geldt vanaf de volgende tick). [sweep.perf]-venster teruggezet — vergelijk avgMs tussen een AAN- en een UIT-venster om de kosten toe te wijzen.",
   "chat.dungeontrain.train.train_contact_block_breaking_2": "Blokken breken bij treincontact: %s%s",
-  "chat.dungeontrain.train.track_generation_now_existing": "Spoorgeneratie staat nu %s. Bestaande sporen blijven behouden; dit geldt alleen voor toekomstige chunk-loads en scans per tick.",
   "chat.dungeontrain.train.difficulty_level_set_game": "Moeilijkheidsniveau ingesteld op %s — het spel behandelt iedereen nu alsof ze %s wagons hebben afgelegd, dus de HUD, mob-spawns, onboarding-etappes, buit en dorpelingenhandel verschuiven mee. De verschuiving blijft vast terwijl je reist, dus het effectieve niveau drijft mee met je echte voortgang — voer dit opnieuw uit om het opnieuw te verankeren, of 'difficulty auto' om het te wissen. Al gespawnde mobs houden hun huidige uitrusting.",
   "chat.dungeontrain.train.difficulty_offset_cleared_everything": "Moeilijkheidsverschuiving gewist. Alles volgt nu weer je werkelijk afgelegde afstand.",
   "chat.dungeontrain.train.replaying_intro_cinematic": "Introfilmpje wordt opnieuw afgespeeld — %s.",

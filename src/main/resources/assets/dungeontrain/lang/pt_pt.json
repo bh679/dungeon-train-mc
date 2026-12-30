@@ -6038,7 +6038,6 @@
   "chat.dungeontrain.train.default_carriages_set_appender": "Carruagens por defeito definidas em %s. O acrescentador vai estender ou aparar a janela necessária no próximo tick quando o jogador cruzar os limites de pIdx.",
   "chat.dungeontrain.train.train_contact_block_breaking": "A quebra de blocos por contacto com o comboio está agora %s neste mundo (aplica-se no próximo tick). Janela [sweep.perf] reposta — compara o avgMs entre uma janela LIGADA e uma DESLIGADA para atribuir o custo.",
   "chat.dungeontrain.train.train_contact_block_breaking_2": "Quebra de blocos por contacto com o comboio: %s%s",
-  "chat.dungeontrain.train.track_generation_now_existing": "A geração de vias está agora %s. As vias existentes são preservadas; isto só afeta futuros carregamentos de chunks e as análises por tick.",
   "chat.dungeontrain.train.difficulty_level_set_game": "Nível de dificuldade definido em %s — o jogo trata agora toda a gente como se tivesse viajado %s carruagens, por isso o HUD, a geração de mobs, as etapas de introdução, o saque e as trocas dos aldeões ajustam-se todos. O desvio fica fixo à medida que viajas, por isso o nível efetivo deriva com o progresso real — executa isto outra vez para o reancorar, ou 'difficulty auto' para o limpar. Os mobs já gerados mantêm o equipamento que têm.",
   "chat.dungeontrain.train.difficulty_offset_cleared_everything": "Desvio de dificuldade limpo. Tudo volta a seguir a tua distância real percorrida.",
   "chat.dungeontrain.train.replaying_intro_cinematic": "A repetir a cinemática de introdução — %s.",

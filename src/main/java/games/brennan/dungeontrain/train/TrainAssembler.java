@@ -15,8 +15,6 @@ import games.brennan.dungeontrain.ship.Shipyard;
 import games.brennan.dungeontrain.ship.Shipyards;
 import games.brennan.dungeontrain.ship.sable.ColliderBatch;
 import games.brennan.dungeontrain.template.GateContext;
-import games.brennan.dungeontrain.track.TrackGenerator;
-import games.brennan.dungeontrain.track.TrackGeometry;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.worldgen.SilentBlockOps;
 import net.minecraft.core.BlockPos;
@@ -396,12 +394,6 @@ public final class TrainAssembler {
 
         UUID trainId = UUID.randomUUID();
 
-        TrackGeometry geometry = new TrackGeometry(
-            origin.getY() - 2,
-            origin.getY() - 1,
-            origin.getZ(),
-            origin.getZ() + dims.width() - 1);
-
         LOGGER.info("[DungeonTrain] Spawning train trainId={} seedAnchor={} (initialPIdx={}, targetCount={}) groupSize={} halfPadLen={} subLevelStride={} dims={}x{}x{} velocity={} origin={} — appender will extend",
             trainId, seedAnchor, initialPIdx, count, groupSize, halfPadLen, subLevelStride,
             length, dims.height(), dims.width(),
@@ -411,8 +403,6 @@ public final class TrainAssembler {
         TrainCarriageAppender.holdSpawnedSeed(level, trainId, seedShip);
         if (seedShip.getKinematicDriver() instanceof TrainTransformProvider seedProvider) {
             recordPlotReadoutOffset(level, seedProvider, seedGroupOrigin);
-            seedProvider.setTrackGeometry(geometry);
-            TrackGenerator.bootstrapPendingChunks(level, seedShip, seedProvider);
         }
 
         return seedShip;

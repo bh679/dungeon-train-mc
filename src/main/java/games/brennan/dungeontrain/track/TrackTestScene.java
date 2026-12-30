@@ -201,7 +201,7 @@ public final class TrackTestScene {
             TrackGenerator.TilePaint paint = paints.computeIfAbsent(idx,
                 i -> TrackGenerator.tilePaintNamed(level, dims, roll.nameFor(TrackKind.TILE, i), seed, i));
             for (int z = g.trackZMin(); z <= g.trackZMax(); z++) {
-                TrackGenerator.placeTrackColumn(level, null, x, z, g, paint, null);
+                TrackGenerator.placeTrackColumn(level, null, x, z, g, paint);
             }
         }
     }

@@ -22,7 +22,7 @@ import org.slf4j.Logger;
  *   - {@code numCarriages} — rolling-window size, [1, 50]
  *   - {@code speed} — train speed along +X in blocks/second, [0.0, 20.0]
  *   - {@code trainY} — world Y where new trains spawn, [-64, 320]
- *   - {@code generateTracks} — auto-place world-block tracks under the train
+ *   - {@code generateTracks} — no longer read (track is laid by world generation); kept so config files stay valid
  *   - {@code generateTunnels} — auto-place stone-brick tunnels through thick rock
  *   - {@code generationMode} — how {@link games.brennan.dungeontrain.train.CarriagePlacer#typeForIndex}
  *       picks a carriage variant (RANDOM, RANDOM_GROUPED, LOOPING)
@@ -957,10 +957,6 @@ public final class DungeonTrainConfig {
         return isLoaded() ? TRAIN_Y.get() : DEFAULT_TRAIN_Y;
     }
 
-    public static boolean getGenerateTracks() {
-        return isLoaded() ? GENERATE_TRACKS.get() : DEFAULT_GENERATE_TRACKS;
-    }
-
     public static boolean getGenerateTunnels() {
         return isLoaded() ? GENERATE_TUNNELS.get() : DEFAULT_GENERATE_TUNNELS;
     }
@@ -1332,12 +1328,6 @@ public final class DungeonTrainConfig {
         int clamped = Math.max(MIN_TRAIN_Y, Math.min(MAX_TRAIN_Y, value));
         TRAIN_Y.set(clamped);
         TRAIN_Y.save();
-    }
-
-    public static void setGenerateTracks(boolean value) {
-        if (!isLoaded()) return;
-        GENERATE_TRACKS.set(value);
-        GENERATE_TRACKS.save();
     }
 
     public static void setGenerateTunnels(boolean value) {
