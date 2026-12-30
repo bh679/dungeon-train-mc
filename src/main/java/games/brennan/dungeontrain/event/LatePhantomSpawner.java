@@ -46,12 +46,12 @@ import org.slf4j.Logger;
  * the sky, the group appearing 20–34 blocks overhead. Night (vanilla's {@code skyDarken >= 5}) runs at the
  * full chance; by day the chance is a quarter and the group wears Fire Resistance so it doesn't burn.</p>
  *
- * <p><b>Vexes start sooner</b>, where the first cycle's Far Lands end ({@link #vexStartX}): one at a time and
- * rare at first ({@link LatePhantomRate#earlyVexChance}). Once the phantoms start, vexes take more and more of
- * their places: each member of a group rolls phantom or vex on its own ({@link LatePhantomRate#vexShare}). The
- * cap and every rule here are shared. Vexes begin with no potion effects and gain them with the distance from
- * their own start ({@link LatePhantomRate#vexEffectLevel}), but wear the armor of the player's level from the
- * first one on ({@link DifficultyApplier#applyArmorAtLevel}).</p>
+ * <p><b>Vexes take more and more of the phantoms' places</b> from the second cycle's Far Lands on
+ * ({@link #vexStartX}): each member of a group rolls phantom or vex on its own ({@link LatePhantomRate#vexShare}).
+ * The group size, the cap and every rule here are shared, so vexes replace phantoms rather than adding to them.
+ * They begin with no potion effects and gain them with the distance from their own start
+ * ({@link LatePhantomRate#vexEffectLevel}), but wear the armor of the player's level from the first one on
+ * ({@link DifficultyApplier#applyArmorAtLevel}).</p>
  *
  * <p>Once the spawn rate tops out ({@link LatePhantomRate#STEPS_TO_MAX}) each phantom also rolls potion
  * effects off the same curve as every other mob, its level counting from that point
@@ -124,28 +124,25 @@ public final class LatePhantomSpawner {
         RandomSource rng = level.getRandom();
         CarriageDims dims = data.dims();
         for (ServerPlayer player : level.players()) {
-            long vexSteps = LatePhantomRate.steps(player.getX(), vexStartX);
-            if (vexSteps < 0L) continue;
+            long steps = LatePhantomRate.steps(player.getX(), startX);
+            if (steps < 0L) continue;
             String refused = refusal(level, player, cycle, dims);
             if (refused != null) {
                 LOGGER.debug("[DungeonTrain] late phantoms: {} at x={} refused ({})", player.getScoreboardName(),
                     player.getBlockX(), refused);
                 continue;
             }
-            long steps = LatePhantomRate.steps(player.getX(), startX);
-            boolean vexesOnly = steps < 0L;
-            double chance = vexesOnly
-                    ? LatePhantomRate.earlyVexChance(player.getX(), vexStartX, startX, night)
-                    : LatePhantomRate.chance(steps, night);
+            long vexSteps = LatePhantomRate.steps(player.getX(), vexStartX);
+            double chance = LatePhantomRate.chance(steps, night);
             LOGGER.debug("[DungeonTrain] late phantoms: {} at x={} steps={} vexSteps={} chance={} night={}",
                 player.getScoreboardName(), player.getBlockX(), steps, vexSteps, chance, night);
             if (rng.nextDouble() >= chance) continue;
             AABB around = player.getBoundingBox().inflate(NEARBY_RADIUS);
             int nearby = level.getEntitiesOfClass(Mob.class, around,
                     m -> m.getTags().contains(LATE_PHANTOM_TAG)).size();
-            int group = Math.min(vexesOnly ? 1 : LatePhantomRate.groupSize(steps), NEARBY_CAP - nearby);
+            int group = Math.min(LatePhantomRate.groupSize(steps), NEARBY_CAP - nearby);
             if (group <= 0) continue;
-            Mix mix = new Mix(vexesOnly ? 1.0 : LatePhantomRate.vexShare(steps),
+            Mix mix = new Mix(LatePhantomRate.vexShare(vexSteps),
                     LatePhantomRate.effectLevel(steps), LatePhantomRate.vexEffectLevel(vexSteps));
             spawnGroup(level, player, rng, dims, group, night, mix);
         }
@@ -258,8 +255,8 @@ public final class LatePhantomSpawner {
     }
 
     /**
-     * World-X where the vexes start: the end of the first cycle's Far Lands, or the phantoms' own start when
-     * the world has no Far Lands. {@link Long#MAX_VALUE} with no band layout.
+     * World-X where the vexes start: where the second cycle's Far Lands begin, or the start of the third cycle
+     * when the world has no Far Lands. {@link Long#MAX_VALUE} with no band layout.
      */
     static long vexStartX(WorldGenCycle cycle) {
         refreshStarts(cycle);
@@ -270,23 +267,23 @@ public final class LatePhantomSpawner {
         if (cycle == cachedCycle) return;
         boolean bands = cycle.hasLayout() && cycle.period() > 0L;
         cachedStartX = bands ? cycle.worldXOfBase(1, 0L) : Long.MAX_VALUE;
-        cachedVexStartX = bands ? Math.min(cachedStartX, firstFarLandsEndX(cycle)) : Long.MAX_VALUE;
+        cachedVexStartX = bands ? secondFarLandsX(cycle) : Long.MAX_VALUE;
         cachedCycle = cycle;
         if (bands) {
-            LOGGER.info("[DungeonTrain] late vexes start after the Far Lands at x={}, late phantoms with the second cycle at x={}",
-                cachedVexStartX, cachedStartX);
+            LOGGER.info("[DungeonTrain] late phantoms start with the second cycle at x={}, vexes among them from its Far Lands at x={}",
+                cachedStartX, cachedVexStartX);
         } else {
-            LOGGER.info("[DungeonTrain] late vexes and phantoms: none, the world has no band layout");
+            LOGGER.info("[DungeonTrain] late phantoms and vexes: none, the world has no band layout");
         }
     }
 
-    /** World-X where the Far Lands core of the first cycle ends, or {@link Long#MAX_VALUE} without one. */
-    private static long firstFarLandsEndX(WorldGenCycle cycle) {
-        WorldGenCycle.LegacyRun run = cycle.legacyRunOf(LegacyBandKind.FAR_LANDS, (int) cycle.worldXOfBase(0, 0L));
-        if (run == null) return Long.MAX_VALUE;
+    private static long secondFarLandsX(WorldGenCycle cycle) {
+        long thirdCycleX = cycle.worldXOfBase(2, 0L);
+        WorldGenCycle.LegacyRun run = cycle.legacyRunOf(LegacyBandKind.FAR_LANDS, (int) cycle.worldXOfBase(1, 0L));
+        if (run == null) return thirdCycleX;
         return run.eras().stream()
                 .filter(era -> era.kind() == LegacyBandKind.FAR_LANDS)
-                .mapToLong(WorldGenCycle.LegacyRunEra::coreEndX)
-                .findFirst().orElse(Long.MAX_VALUE);
+                .mapToLong(WorldGenCycle.LegacyRunEra::coreStartX)
+                .findFirst().orElse(thirdCycleX);
     }
 }
