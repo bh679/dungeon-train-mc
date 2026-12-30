@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.builder.relay.BuilderRelayDownload.Outcome;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayDownload.PrefabAnswer;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayDownload.Result;
 import games.brennan.dungeontrain.editor.CarriagePartEditor;
+import games.brennan.dungeontrain.editor.EditorAuthority;
 import games.brennan.dungeontrain.editor.EditorCategory;
 import games.brennan.dungeontrain.editor.EditorStampedCategoryState;
 import games.brennan.dungeontrain.editor.RelayTemplates;
@@ -58,6 +59,7 @@ public final class BuilderRelayReload {
     public static CompletableFuture<Result> reload(ServerPlayer player, ServerLevel level, int relayId,
                                                    String localId, String ownerUuid, boolean live, int seq,
                                                    boolean overwrite, PrefabAnswer prefabs) {
+        if (!EditorAuthority.canManage(player)) return BuilderRelayDownload.refused(player, relayId);
         return BuilderRelayDownload.fetch(player, level, relayId, ownerUuid, live).thenCompose(fetched -> {
             if (fetched.failed()) return CompletableFuture.completedFuture(Result.of(fetched.failure()));
             if (seq <= 0) {

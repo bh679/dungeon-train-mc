@@ -1,0 +1,15 @@
+{
+  "id": "small-behind-the-scenes-tweak-3020",
+  "version": "0.3024.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Behind-the-scenes tweak",
+  "summary": "A small behind-the-scenes improvement.",
+  "highlights": [],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

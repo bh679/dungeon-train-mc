@@ -11,6 +11,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.Filterable;
+import net.minecraft.server.network.FilteredText;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -56,6 +57,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class LetterLecternEvents {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** Reach slack beyond the player's block interaction range, same as vanilla's menu still-valid check. */
+    private static final double REACH_SLACK = 1.0;
 
     /**
      * Player UUID → the lectern (dimension + pos) whose letter sign screen they currently have open.
@@ -164,23 +168,55 @@ public final class LetterLecternEvents {
      * Client closed the sign screen WITHOUT signing (via {@code LetterDraftToLecternPacket}): leave
      * the book &amp; quill on the lectern as an unsigned draft, unchanged. No-op if the player no longer
      * holds a book &amp; quill (they actually signed) or the lectern is occupied.
+     *
+     * <p>{@code pos} and {@code pages} come from the client. The position only counts when it is the
+     * lectern this player opened the screen from, in a loaded chunk and within reach; otherwise the
+     * book stays in their hand. The pages go through the server's text filter, as vanilla's own book
+     * edits do. The filter may answer later, so everything is checked again before the book moves.</p>
      */
     public static void handleDraftToLectern(ServerPlayer player, BlockPos pos, List<String> pages) {
-        PENDING_LECTERN.remove(player.getUUID());
+        GlobalPos opened = PENDING_LECTERN.remove(player.getUUID());
+        if (opened == null || !opened.pos().equals(pos)) return;
+        if (findWritableInHand(player).isEmpty() || !canPlaceDraft(player, opened)) return;
+
+        player.getTextFilter().processMessageBundle(trimDraftPages(pages))
+                .thenAcceptAsync(filtered -> placeDraft(player, opened, filtered), player.server)
+                .exceptionally(t -> {
+                    LOGGER.debug("[DungeonTrain] Letter: draft-to-lectern failed at {}: {}", pos, t.toString());
+                    return null;
+                });
+    }
+
+    /**
+     * Whether {@code player} can leave a draft on the lectern at {@code target} right now. The loaded
+     * and reach checks come first, so a far-away position never makes the server load a chunk.
+     */
+    private static boolean canPlaceDraft(ServerPlayer player, GlobalPos target) {
+        ServerLevel level = player.serverLevel();
+        BlockPos pos = target.pos();
+        if (player.hasDisconnected() || !level.dimension().equals(target.dimension())) return false;
+        if (!level.isLoaded(pos) || !player.canInteractWithBlock(pos, REACH_SLACK)) return false;
+        BlockState state = level.getBlockState(pos);
+        // Occupied (e.g. a narrative lectern): the book stays in hand.
+        return state.getBlock() instanceof LecternBlock && !state.getValue(LecternBlock.HAS_BOOK);
+    }
+
+    private static void placeDraft(ServerPlayer player, GlobalPos target, List<FilteredText> pages) {
+        BlockPos pos = target.pos();
         try {
             ItemStack book = findWritableInHand(player);
-            if (book.isEmpty()) return;
+            if (book.isEmpty() || !canPlaceDraft(player, target)) return;
+            // They opened the editor again while the filter was still answering: that session owns the book.
+            if (PENDING_LECTERN.containsKey(player.getUUID())) return;
             ServerLevel level = player.serverLevel();
             BlockState state = level.getBlockState(pos);
-            if (!(state.getBlock() instanceof LecternBlock)) return;
-            if (state.getValue(LecternBlock.HAS_BOOK)) return; // occupied (e.g. a narrative lectern) — keep it in hand
 
             // Write the text the player just typed, carried by the packet. Vanilla's own edit
             // packet cannot be relied on here: Done closes the screen before sending it, and
             // handleEditBook applies it asynchronously (filterTextPacket().thenAcceptAsync), so it
             // may well land after this — on a hand slot the book has already left, which is exactly
             // how an edited-but-unsigned draft came back blank.
-            applyDraftPages(book, pages);
+            applyDraftPages(player, book, pages);
 
             // The draft rests on the lectern EXACTLY as the player wrote it — no rename, no added
             // components. It is an unfinished book & quill, not a titled artefact: the title is
@@ -230,30 +266,34 @@ public final class LetterLecternEvents {
     }
 
     /**
-     * Write client-supplied draft {@code pages} onto {@code book}, clamped to vanilla's own limits.
+     * Client-supplied draft {@code pages}, clamped to vanilla's own limits.
      *
      * <p>This is untrusted client input reaching a persisted item, so it gets the same ceilings
      * vanilla applies to a book edit — at most {@link WritableBookContent#MAX_PAGES} pages of at
      * most {@link WritableBookContent#PAGE_EDIT_LENGTH} characters — and trailing empty pages are
-     * dropped the way {@code BookEditScreen#eraseEmptyTrailingPages} does before a save. An empty
-     * list leaves the book untouched rather than blanking it.</p>
-     *
-     * <p>Unlike vanilla's edit path the text is NOT run through the chat filter: a draft is local to
-     * this world and goes nowhere until it is signed, and signing routes through vanilla's own
-     * filtered {@code signBook} path.</p>
+     * dropped the way {@code BookEditScreen#eraseEmptyTrailingPages} does before a save.</p>
      */
-    private static void applyDraftPages(ItemStack book, List<String> pages) {
-        if (pages == null || pages.isEmpty()) return;
-
+    private static List<String> trimDraftPages(List<String> pages) {
         List<String> trimmed = new ArrayList<>(pages.subList(0, Math.min(pages.size(), WritableBookContent.MAX_PAGES)));
         while (!trimmed.isEmpty() && trimmed.get(trimmed.size() - 1).isEmpty()) {
             trimmed.remove(trimmed.size() - 1);
         }
-        List<Filterable<String>> content = trimmed.stream()
+        return trimmed.stream()
                 .map(page -> page.length() > WritableBookContent.PAGE_EDIT_LENGTH
                         ? page.substring(0, WritableBookContent.PAGE_EDIT_LENGTH)
                         : page)
-                .map(Filterable::passThrough)
+                .toList();
+    }
+
+    /**
+     * Write the filtered draft {@code pages} onto {@code book}, choosing raw or filtered text the way
+     * vanilla's {@code ServerGamePacketListenerImpl#filterableFromOutgoing} does: other players can
+     * read a draft on a lectern.
+     */
+    private static void applyDraftPages(ServerPlayer player, ItemStack book, List<FilteredText> pages) {
+        boolean filterOwnText = player.isTextFilteringEnabled();
+        List<Filterable<String>> content = pages.stream()
+                .map(page -> filterOwnText ? Filterable.passThrough(page.filteredOrEmpty()) : Filterable.from(page))
                 .toList();
         book.set(DataComponents.WRITABLE_BOOK_CONTENT, new WritableBookContent(content));
     }

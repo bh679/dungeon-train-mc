@@ -235,10 +235,12 @@ public final class WholeEditorCommand {
         if (model == null) return 0;
         try {
             ServerLevel overworld = source.getServer().overworld();
-            boolean existed = games.brennan.dungeontrain.editor.pool.PoolDeletes.whole(overworld,
-                DungeonTrainWorldData.get(overworld).dims(), kind, model, true).existed();
-            source.sendSuccess(() -> existed
-                ? Component.translatable("chat.dungeontrain.editor.deleted_template", model.displayName())
+            var removed = games.brennan.dungeontrain.editor.pool.PoolDeletes.whole(overworld,
+                DungeonTrainWorldData.get(overworld).dims(), kind, model, true);
+            source.sendSuccess(() -> removed.existed()
+                ? Component.translatable("chat.dungeontrain.editor.deleted_template", model.displayName(),
+                    Component.translatable(removed.wasCustom()
+                        ? "chat.dungeontrain.editor.and_removed_from_registry" : "chat.dungeontrain.common.full_stop"))
                 : Component.translatable("chat.dungeontrain.editor.no_template_delete", model.displayName()), true);
             return 1;
         } catch (IOException e) {

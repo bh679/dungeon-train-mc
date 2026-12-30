@@ -88,6 +88,28 @@ public final class EditorDirtyCheck {
      * is on.
      */
     public static List<DirtyEntry> findDirty(ServerLevel overworld, CarriageDims dims) {
+        return scanAll(overworld, dims);
+    }
+
+    /**
+     * {@link #findDirty} counting only what an author must have done: blocks and variant cells.
+     * Mobs and decorations are left out, because a live mob walking out of its plot reads exactly
+     * like one the author removed. For guards that would otherwise refuse over a plot nobody
+     * touched; a warning that only names plots should use {@link #findDirty}.
+     */
+    public static List<DirtyEntry> findDirtyBlocksOnly(ServerLevel overworld, CarriageDims dims) {
+        ignoreDecor = true;
+        try {
+            return scanAll(overworld, dims);
+        } finally {
+            ignoreDecor = false;
+        }
+    }
+
+    /** Set only inside {@link #findDirtyBlocksOnly}. Server thread only, like every scan here. */
+    private static boolean ignoreDecor;
+
+    private static List<DirtyEntry> scanAll(ServerLevel overworld, CarriageDims dims) {
         List<DirtyEntry> out = new ArrayList<>();
         boolean devmode = EditorDevMode.isEnabled();
 
@@ -429,7 +451,7 @@ public final class EditorDirtyCheck {
         // Decoration first, because it is cheap and because it is the half the position walk below
         // structurally cannot see: an item frame is an entity, so hanging one leaves every
         // BlockState in the plot exactly as the stamp left it.
-        if (!EditorPlotSnapshots.decorMatches(key, level, origin, length, height, width)) return false;
+        if (!ignoreDecor && !EditorPlotSnapshots.decorMatches(key, level, origin, length, height, width)) return false;
         // Every stamped plot is walked on each request, millions of cells in all, so the walk
         // allocates nothing: one cursor for the local position (a mutable position equals and
         // hashes as the BlockPos the snapshot is keyed by), one for the world position, and the
@@ -449,13 +471,27 @@ public final class EditorDirtyCheck {
                     BlockState exp = snapshot.get(local);
                     if (exp == null) {
                         if (!live.isAir()) return false;
-                    } else if (!exp.equals(live)) {
+                    } else if (!sameForAuthor(exp, live)) {
                         return false;
                     }
                 }
             }
         }
         return true;
+    }
+
+    /**
+     * Whether {@code live} is what the stamp left, as far as an author is concerned. Leaves work out
+     * their own distance to a log a few ticks after they are placed, so a stamped tree read as
+     * edited without anyone touching it (and its interior refused every New before it): that one
+     * property is not compared.
+     */
+    static boolean sameForAuthor(BlockState expected, BlockState live) {
+        if (expected.equals(live)) return true;
+        if (expected.getBlock() != live.getBlock()) return false;
+        var distance = net.minecraft.world.level.block.state.properties.BlockStateProperties.DISTANCE;
+        return expected.hasProperty(distance)
+            && expected.setValue(distance, live.getValue(distance)).equals(live);
     }
 
     /**
@@ -614,7 +650,7 @@ public final class EditorDirtyCheck {
                         if (!live.isAir()) {
                             out.add(new DiffEntry(local, "air", describe(live)));
                         }
-                    } else if (!exp.equals(live)) {
+                    } else if (!sameForAuthor(exp, live)) {
                         out.add(new DiffEntry(local, describe(exp), describe(live)));
                     }
                 }

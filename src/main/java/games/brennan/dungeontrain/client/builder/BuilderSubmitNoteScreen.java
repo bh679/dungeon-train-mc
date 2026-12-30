@@ -346,12 +346,18 @@ public final class BuilderSubmitNoteScreen extends Screen {
      * return to it afterwards — the path every Submit for Review press takes.
      */
     public static void open(int relayId, Component buildName, Consumer<SubmitNote> onSubmit) {
-        // Whatever was written in the editor beforehand carries into the submit.
+        // Whatever was written in the editor beforehand carries into the submit — and ahead of that,
+        // the answers of a submit the relay never confirmed, so a failed submit costs no retyping.
         BuilderProfilePacket.Entry own = BuilderProfileState.ownBuild(relayId);
-        SubmitNote initial = own == null ? SubmitNote.EMPTY : own.note();
+        SubmitNote initial = SubmitDraftStore.pick(relayId, own == null ? SubmitNote.EMPTY : own.note());
+        Consumer<SubmitNote> keepThenSubmit = note -> {
+            SubmitDraftStore.remember(relayId, note);
+            onSubmit.accept(note);
+        };
         BuilderSubmitHintsRequests.ask(relayId, answer -> {
             Minecraft mc = Minecraft.getInstance();
-            mc.setScreen(new BuilderSubmitNoteScreen(mc.screen, buildName, answer.hints(), initial, false, onSubmit));
+            mc.setScreen(new BuilderSubmitNoteScreen(mc.screen, buildName, answer.hints(), initial, false,
+                    keepThenSubmit));
         });
     }
 
@@ -366,6 +372,9 @@ public final class BuilderSubmitNoteScreen extends Screen {
                                   SubmitHints.Hints hints, SubmitNote current) {
         Minecraft mc = Minecraft.getInstance();
         mc.setScreen(new BuilderSubmitNoteScreen(mc.screen, buildName, hints, current, true, note -> {
+            // Newer than any answers kept from a failed submit, which must not come back over them.
+            // Not on the live toggle, whose ids belong to another pool.
+            if (!live) SubmitDraftStore.forget(relayId);
             BuilderProfileState.noteAnswers(relayId, note);
             DungeonTrainNet.sendToServer(new BuilderNoteEditPacket(relayId, ownerUuid, live, note));
         }));

@@ -77,4 +77,13 @@ final class EditorModalHostTest {
         assertEquals("", EditorModalHost.prettyArg(null));
         assertEquals("", EditorModalHost.prettyArg("  "));
     }
+
+    @Test
+    @DisplayName("a title that wraps makes the header taller by a line each, so no line is cut off")
+    void wrappedTitleGrowsTheHeader() {
+        int lineHeight = 9;
+        assertEquals(EditorModalHost.HEADER_H, EditorModalHost.headerHeight(0, lineHeight), "no title keeps the plain header");
+        assertEquals(EditorModalHost.HEADER_H, EditorModalHost.headerHeight(1, lineHeight));
+        assertEquals(EditorModalHost.HEADER_H + 2 * lineHeight, EditorModalHost.headerHeight(3, lineHeight));
+    }
 }

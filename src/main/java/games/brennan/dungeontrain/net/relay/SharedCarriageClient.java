@@ -920,16 +920,28 @@ public final class SharedCarriageClient {
         // only re-queued when the submitting client is on it (the relay's resubmit rule).
         body.addProperty("dtVersion", games.brennan.dungeontrain.client.VersionInfo.VERSION);
         return post("/carriages/publish", body).thenApply(resp -> {
-            if (resp == null) return new VisibilityResult(CallStatus.ERROR, false, false, "");
+            // Every failure below reaches the player as one line ("Couldn't reach the relay"), so the
+            // log is the only place that says which it was.
+            if (resp == null) {
+                logFailure("/carriages/publish", null);
+                return new VisibilityResult(CallStatus.ERROR, false, false, "");
+            }
             int sc = resp.statusCode();
-            if (sc == 403) return new VisibilityResult(CallStatus.FORBIDDEN, false, false, "");
+            if (sc == 403) {
+                logFailure("/carriages/publish", resp);
+                return new VisibilityResult(CallStatus.FORBIDDEN, false, false, "");
+            }
             if (sc == 404) return new VisibilityResult(CallStatus.UNKNOWN, false, false, "");
             JsonObject o = sc / 100 == 2 ? asObject(resp) : null;
-            if (o == null) return new VisibilityResult(CallStatus.ERROR, false, false, "");
+            if (o == null) {
+                logFailure("/carriages/publish", resp);
+                return new VisibilityResult(CallStatus.ERROR, false, false, "");
+            }
             boolean ok = o.has("ok") && o.get("ok").getAsBoolean();
             String reason = ok ? "" : str(o, "reason");
             boolean inUse = "in_use".equals(reason);
             boolean needsVersion = "needs_version".equals(reason);
+            if (!ok && !inUse && !needsVersion) logFailure("/carriages/publish", resp);
             return new VisibilityResult(ok ? CallStatus.OK : CallStatus.ERROR, ok, inUse, str(o, "token"),
                     needsVersion, needsVersion ? str(o, "version") : "", needsVersion ? str(o, "op") : "");
         });

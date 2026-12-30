@@ -5,7 +5,8 @@ package games.brennan.dungeontrain.ship.sable;
  *
  * <p>Left to Sable, a player at a one-block hole drops into a crawl only when the train's own
  * motion carries the block into them: riding and moving with the train, or off it and moving
- * against it. This rule adds the other sides, on the train or off it: a player who starts a sprint
+ * against it. This rule adds the other sides, and every other low block anywhere (the world's own
+ * blocks too, so dimensional carriages and the ground count): a player who starts a sprint
  * right beside such a hole, or already pressed against it, is put into a crawl
  * ({@link TrainSprintStart} spots the start). It starts nothing for a sprint that was already
  * running when it reached the hole, and never stops a crawl Sable allows.</p>
