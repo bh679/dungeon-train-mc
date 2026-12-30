@@ -805,6 +805,8 @@ public final class RunStatsEvents {
         List<ServerPlayer> players = level.players();
         if (players.isEmpty()) return;
         for (ServerPlayer player : players) {
+            // Dead and watching the party: nothing met while watching belongs to a run.
+            if (games.brennan.dungeontrain.player.spectate.DeadSpectators.is(player)) continue;
             PlayerRunState run = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
             boolean cheated = RunIntegrity.isOffRecord(player);
             // Behind a nap point, mobs met are re-rolled copies: neither met nor befriended.

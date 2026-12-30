@@ -808,6 +808,7 @@
   "chat.dungeontrain.bed.no_respawn.3": "Repose-toi autant que tu veux ; aucun point de réapparition n'a été défini. Seul le train te ramène.",
   "chat.dungeontrain.bed.no_respawn.4": "Le lit ne définit rien. Tu te réveilleras à bord du train, où que la ligne l'ait emmené.",
   "chat.dungeontrain.bed.no_respawn.5": "Le train est ton seul point de réapparition.",
+  "chat.dungeontrain.spectate.fallen": "Vous êtes tombé. Vous observez jusqu'à la chute du groupe.",
   "chat.dungeontrain.portal.reviving": "Ce couloir a perdu la trace de son train. Accroche-toi…",
   "chat.dungeontrain.portal.no_train": "Cette salle a perdu son train. Ses couloirs ne mènent nulle part.",
   "chat.dungeontrain.portal.returned": "Cette salle a perdu son train — tu as été remis à bord.",

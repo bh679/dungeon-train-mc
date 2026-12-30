@@ -31,6 +31,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import games.brennan.dungeontrain.player.spectate.DeadSpectators;
 import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -571,6 +572,8 @@ public final class CheatDetectionEvents {
     }
 
     private static void markGameModeFreePlay(ServerPlayer player, GameType mode) {
+        // A dead player put into spectator to watch the party chose nothing.
+        if (DeadSpectators.exemptFromFreePlay(DeadSpectators.is(player), mode)) return;
         if (isTaintingMode(mode)) {
             RunIntegrity.markCheated(player, Component.translatable(
                 "chat.dungeontrain.free_play.cause.gamemode", mode.getLongDisplayName()));
