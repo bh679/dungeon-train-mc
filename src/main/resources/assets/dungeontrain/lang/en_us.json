@@ -1510,6 +1510,8 @@
   "effect.dungeontrain.gravity_well.description": "Something nearby has its own gravity.",
   "effect.dungeontrain.phantom_skies": "Phantom Skies",
   "effect.dungeontrain.phantom_skies.description": "Phantoms hunt here, even if you've slept. Get under a roof.",
+  "effect.dungeontrain.tribute_room": "Tribute Room",
+  "effect.dungeontrain.tribute_room.description": "This is your room, only you can change it. Others can find it, but can't take from it.",
   "effect.dungeontrain.live": "Live",
   "effect.dungeontrain.live.description": "You're live. Viewers see what you see.",
   "effect.dungeontrain.live_open": "Live: Open",

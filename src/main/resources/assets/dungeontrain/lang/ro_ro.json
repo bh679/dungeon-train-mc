@@ -1557,6 +1557,8 @@
   "effect.dungeontrain.gravity_well.description": "Ceva din apropiere are propria gravitație.",
   "effect.dungeontrain.phantom_skies": "Cerul fantasmelor",
   "effect.dungeontrain.phantom_skies.description": "Fantasmele vânează aici, chiar dacă ai dormit. Adăpostește-te sub un acoperiș.",
+  "effect.dungeontrain.tribute_room": "Camera de tribut",
+  "effect.dungeontrain.tribute_room.description": "Aceasta este camera ta, doar tu o poți schimba. Alții o pot găsi, dar nu pot lua nimic din ea.",
   "effect.dungeontrain.live": "Live",
   "effect.dungeontrain.live.description": "Ești live. Spectatorii văd ce vezi tu.",
   "effect.dungeontrain.live_open": "Live: Deschis",

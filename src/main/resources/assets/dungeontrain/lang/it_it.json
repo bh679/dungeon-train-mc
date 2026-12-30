@@ -1309,6 +1309,8 @@
   "effect.dungeontrain.gravity_well.description": "Qualcosa qui vicino ha una gravità tutta sua.",
   "effect.dungeontrain.phantom_skies": "Cielo di fantasmi",
   "effect.dungeontrain.phantom_skies.description": "Qui i fantasmi vanno a caccia, anche se hai dormito. Mettiti sotto un tetto.",
+  "effect.dungeontrain.tribute_room": "Stanza tributo",
+  "effect.dungeontrain.tribute_room.description": "Questa è la tua stanza, solo tu puoi modificarla. Gli altri possono trovarla, ma non possono prenderne nulla.",
   "effect.dungeontrain.live": "In diretta",
   "effect.dungeontrain.live.description": "Sei in diretta. Gli spettatori vedono ciò che vedi.",
   "effect.dungeontrain.live_open": "In diretta: Aperta",

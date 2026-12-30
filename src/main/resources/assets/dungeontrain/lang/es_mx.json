@@ -1309,6 +1309,8 @@
   "effect.dungeontrain.gravity_well.description": "Algo cercano tiene su propia gravedad.",
   "effect.dungeontrain.phantom_skies": "Cielo de phantoms",
   "effect.dungeontrain.phantom_skies.description": "Aquí cazan los phantoms, aunque hayas dormido. Ponte bajo techo.",
+  "effect.dungeontrain.tribute_room": "Sala de tributo",
+  "effect.dungeontrain.tribute_room.description": "Esta es tu sala, solo tú puedes cambiarla. Otros pueden encontrarla, pero no llevarse nada de ella.",
   "effect.dungeontrain.live": "En vivo",
   "effect.dungeontrain.live.description": "Estás en vivo. Los espectadores ven lo que ves.",
   "effect.dungeontrain.live_open": "En vivo: Abierto",
