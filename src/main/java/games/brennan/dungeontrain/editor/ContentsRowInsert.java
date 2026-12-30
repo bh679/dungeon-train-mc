@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.train.CarriageContents;
 import games.brennan.dungeontrain.train.CarriageContentsPlacer;
 import games.brennan.dungeontrain.train.CarriageContentsRegistry;
 import games.brennan.dungeontrain.train.CarriageDims;
+import games.brennan.dungeontrain.train.CarriageStampGuard;
 import games.brennan.dungeontrain.train.ContentsSize;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -71,17 +72,25 @@ public final class ContentsRowInsert {
     public static BlockPos run(ServerLevel level, CarriageContents.Custom target, ContentsSize size,
                                CarriageDims dims, Creator creator) throws IOException {
         List<CarriageContents> moving = rowStanding(size) ? movedBy(target.id(), size) : List.of();
-        for (CarriageContents c : moving) CarriageContentsEditor.clearPlot(level, c, dims);
+        // Every clear and stamp here is a system write: held under the stamp guard, like the
+        // delete path's restamp, so crops and paintings in a rebuilt plot survive being rewritten.
+        CarriageStampGuard.run(() -> {
+            for (CarriageContents c : moving) CarriageContentsEditor.clearPlot(level, c, dims);
+        });
         BlockPos origin;
         try {
             origin = creator.create();
         } catch (IOException | RuntimeException e) {
-            for (CarriageContents c : moving) CarriageContentsEditor.stampPlot(level, c, dims);
+            CarriageStampGuard.run(() -> {
+                for (CarriageContents c : moving) CarriageContentsEditor.stampPlot(level, c, dims);
+            });
             throw e;
         }
-        // Through the ordinary stamp, so the new plot's cage and unsaved baseline match the rest.
-        CarriageContentsEditor.stampPlot(level, target, dims);
-        for (CarriageContents c : moving) CarriageContentsEditor.stampPlot(level, c, dims);
+        CarriageStampGuard.run(() -> {
+            // Through the ordinary stamp, so the new plot's cage and unsaved baseline match the rest.
+            CarriageContentsEditor.stampPlot(level, target, dims);
+            for (CarriageContents c : moving) CarriageContentsEditor.stampPlot(level, c, dims);
+        });
         return origin;
     }
 }

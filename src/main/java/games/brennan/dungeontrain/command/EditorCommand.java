@@ -4105,7 +4105,8 @@ public final class EditorCommand {
     /**
      * A new name takes a slot mid-row and every later plot of its kind slides along, to be stamped
      * again from its saved file. True (and the author told which) when one of those holds unsaved
-     * edits, which that would lose. Same rule, same check, as Save-as.
+     * block or variant edits, which that would lose. A plot that differs only by mobs or decorations
+     * does not count (see {@code EditorSaveAsGuard#unsavedBlockKeys}): it is reloaded.
      */
     private static boolean newBlockedByUnsaved(CommandSourceStack source, ServerPlayer player,
                                                games.brennan.dungeontrain.editor.EditorSaveAsKinds.Adapter kind,
@@ -4123,7 +4124,7 @@ public final class EditorCommand {
         CarriageDims dims = DungeonTrainWorldData.get(level).dims();
         List<String> blocking = games.brennan.dungeontrain.editor.EditorSaveAsGuard.unsavedAmong(
             categoryId, movedKeys, null,
-            games.brennan.dungeontrain.editor.EditorSaveAsGuard.unsavedKeys(level, dims));
+            games.brennan.dungeontrain.editor.EditorSaveAsGuard.unsavedBlockKeys(level, dims));
         if (blocking.isEmpty()) return false;
         source.sendFailure(Component.translatable("chat.dungeontrain.editor.new_blocked_dirty",
             String.join(", ", blocking)));
@@ -4136,7 +4137,8 @@ public final class EditorCommand {
         if (!EditorStampedCategoryState.isActive(EditorCategory.CARRIAGES)) return;
         ServerLevel level = player.serverLevel().getServer().overworld();
         CarriageDims dims = DungeonTrainWorldData.get(level).dims();
-        CarriageEditor.restampRowFrom(level, target.id(), dims);
+        games.brennan.dungeontrain.train.CarriageStampGuard.run(
+            () -> CarriageEditor.restampRowFrom(level, target.id(), dims));
     }
 
     private static int runNewBlank(CommandSourceStack source, String rawName,
