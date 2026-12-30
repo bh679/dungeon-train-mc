@@ -8,6 +8,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,28 +37,41 @@ public final class DifficultyProgression {
     private DifficultyProgression() {}
 
     /**
-     * Raw highest signed {@link PlayerRunState#travelledCarriageIndex()} across all
-     * currently online players, with <strong>no</strong> difficulty offset applied.
-     * Tier math downstream uses {@code abs(...)}, so "max signed" gives the
-     * furthest-progressed leader's contribution. Returns 0 when no players are online.
-     * The {@code /dungeontrain difficulty} command re-anchors its offset against this
-     * raw value.
+     * Raw signed {@link PlayerRunState#travelledCarriageIndex()} of the deepest player
+     * {@code serverLevel}'s mobs are for, with <strong>no</strong> difficulty offset applied: the
+     * players in that level, or everyone online when the level holds none (carriages generating
+     * while the party stands in another dimension). Every player books their own carriages, so
+     * this is the deepest rider's own count. Tier math downstream uses {@code abs(...)}. Returns 0
+     * when no players are online. The {@code /dungeontrain difficulty} command re-anchors its
+     * offset against this raw value.
      */
     public static int rawMaxTravelledCarriageIndex(ServerLevel serverLevel) {
+        return deepest(travelledOf(serverLevel.players()),
+            travelledOf(serverLevel.getServer().getPlayerList().getPlayers()));
+    }
+
+    private static List<Integer> travelledOf(List<ServerPlayer> players) {
+        List<Integer> counts = new ArrayList<>(players.size());
+        for (ServerPlayer player : players) {
+            counts.add(player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).travelledCarriageIndex());
+        }
+        return counts;
+    }
+
+    /**
+     * The signed count furthest from zero among {@code inLevel}, or among {@code online} when
+     * {@code inLevel} is empty; 0 when both are. Pure.
+     */
+    static int deepest(List<Integer> inLevel, List<Integer> online) {
         int max = 0;
-        boolean any = false;
-        for (ServerPlayer player : serverLevel.getServer().getPlayerList().getPlayers()) {
-            int t = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get()).travelledCarriageIndex();
-            if (!any || Math.abs(t) > Math.abs(max)) {
-                max = t;
-                any = true;
-            }
+        for (int travelled : inLevel.isEmpty() ? online : inLevel) {
+            if (Math.abs(travelled) > Math.abs(max)) max = travelled;
         }
         return max;
     }
 
     /**
-     * Furthest-progressed leader's travelled-carriage value <strong>with the
+     * Deepest player's travelled-carriage value <strong>with the
      * {@link DungeonTrainConfig#getDifficultyTravelledOffset() difficulty offset}
      * applied</strong> ({@link #effectiveTravelled}). This is the single chokepoint
      * every live-progress difficulty consumer reads — mob-gear tier, the onboarding
