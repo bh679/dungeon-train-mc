@@ -1809,6 +1809,8 @@
   "death.attack.dungeontrain.left_the_line.player": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "e11c457240deea53"},
   "death.attack.dungeontrain.walked_away": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "efa754e46d0bd3f0"},
   "death.attack.dungeontrain.walked_away.player": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "efa754e46d0bd3f0"},
+  "death.attack.dungeontrain.killed_while_away": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "4816f7d58ff82347"},
+  "death.attack.dungeontrain.killed_while_away.player": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "4816f7d58ff82347"},
   "gui.dungeontrain.death.leave_line": {"author": "Opus 4.8 (Claude)", "reviewer": "", "source_hash": "f3a09af57daef7cf"},
   "gui.dungeontrain.death.update_button": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "45cebc44cb9c2e7f"},
   "gui.dungeontrain.death.update_sub.one": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "f2d66a6c6f300e31"},

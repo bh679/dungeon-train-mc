@@ -1763,6 +1763,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$s ออกจากเส้นทาง",
   "death.attack.dungeontrain.walked_away": "%1$s เดินจากเส้นทางไป",
   "death.attack.dungeontrain.walked_away.player": "%1$s เดินจากเส้นทางไป",
+  "death.attack.dungeontrain.killed_while_away": "%1$s ถูกฆ่าขณะไม่อยู่",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$s ถูกฆ่าขณะไม่อยู่",
   "gui.dungeontrain.death.leave_line": "ออกจากเส้นทาง",
   "gui.dungeontrain.death.update_button": "⬆ อัปเดตเป็น v%s",
   "gui.dungeontrain.death.update_sub.other": "เปิด %1$s คุณตามหลังอยู่ %2$s รุ่น",

@@ -1809,6 +1809,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$s hat die Strecke verlassen",
   "death.attack.dungeontrain.walked_away": "%1$s ist von der Strecke davongegangen",
   "death.attack.dungeontrain.walked_away.player": "%1$s ist von der Strecke davongegangen",
+  "death.attack.dungeontrain.killed_while_away": "%1$s wurde in Abwesenheit getötet",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$s wurde in Abwesenheit getötet",
   "gui.dungeontrain.death.leave_line": "Die Strecke verlassen",
   "gui.dungeontrain.death.update_button": "⬆ Update auf v%s",
   "gui.dungeontrain.death.update_sub.one": "Öffnet %1$s, du bist %2$s Veröffentlichung zurück",

@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.player.AfkLifeStats;
 import games.brennan.dungeontrain.player.PlayerBiomeProgress;
 import games.brennan.dungeontrain.player.PlayerRunState;
+import games.brennan.dungeontrain.player.leave.LastTrainSpot;
 import games.brennan.dungeontrain.worldgen.SampledCells;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
@@ -735,6 +736,22 @@ public final class ModDataAttachments {
         );
 
     private ModDataAttachments() {}
+
+    /**
+     * The carriage a player stood on when they last left this world
+     * ({@link games.brennan.dungeontrain.player.leave.LastTrainSpot}), written at logout and read at
+     * the next login so they land where they left instead of at the front of the train.
+     *
+     * <p><b>Presence is the "recorded?" flag</b> (same idiom as {@link #RUN_SPAWN_X}): test
+     * {@code hasData} first. Removed at a logout off the train. Serialized, and no
+     * {@code copyOnDeath}: a new life starts wherever respawning puts it.</p>
+     */
+    public static final Supplier<AttachmentType<LastTrainSpot>> LAST_TRAIN_SPOT =
+        TYPES.register("last_train_spot",
+            () -> AttachmentType.<LastTrainSpot>builder(() -> LastTrainSpot.NONE)
+                .serialize(LastTrainSpot.CODEC)
+                .build()
+        );
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);

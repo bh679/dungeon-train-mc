@@ -1763,6 +1763,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$sは路線を去った",
   "death.attack.dungeontrain.walked_away": "%1$sは路線から歩き去った",
   "death.attack.dungeontrain.walked_away.player": "%1$sは路線から歩き去った",
+  "death.attack.dungeontrain.killed_while_away": "%1$sは不在の間に倒された",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$sは不在の間に倒された",
   "gui.dungeontrain.death.leave_line": "路線を去る",
   "gui.dungeontrain.death.update_button": "⬆ v%s に更新",
   "gui.dungeontrain.death.update_sub.other": "%1$s を開きます。%2$s リリース遅れています",

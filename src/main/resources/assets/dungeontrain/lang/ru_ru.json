@@ -1860,6 +1860,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$s покинул линию",
   "death.attack.dungeontrain.walked_away": "%1$s ушёл от линии",
   "death.attack.dungeontrain.walked_away.player": "%1$s ушёл от линии",
+  "death.attack.dungeontrain.killed_while_away": "%1$s погиб, пока отсутствовал",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$s погиб, пока отсутствовал",
   "gui.dungeontrain.death.leave_line": "Покинуть линию",
   "gui.dungeontrain.death.update_button": "⬆ Обновить до v%s",
   "gui.dungeontrain.death.update_sub.one": "Откроется %1$s, вы отстаёте на %2$s выпуск",

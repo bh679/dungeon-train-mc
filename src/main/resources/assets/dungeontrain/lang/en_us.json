@@ -2025,6 +2025,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$s left the line",
   "death.attack.dungeontrain.walked_away": "%1$s walked away from the line",
   "death.attack.dungeontrain.walked_away.player": "%1$s walked away from the line",
+  "death.attack.dungeontrain.killed_while_away": "%1$s was killed while away",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$s was killed while away",
   "gui.dungeontrain.death.leave_line": "Leave the line",
   "gui.dungeontrain.death.update_button": "⬆ Update to v%s",
   "gui.dungeontrain.death.update_sub.one": "Opens %1$s, you're %2$s release behind",

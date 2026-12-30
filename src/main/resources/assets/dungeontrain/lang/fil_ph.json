@@ -1763,6 +1763,8 @@
   "death.attack.dungeontrain.left_the_line.player": "Iniwan ni %1$s ang linya",
   "death.attack.dungeontrain.walked_away": "Lumayo si %1$s mula sa linya",
   "death.attack.dungeontrain.walked_away.player": "Lumayo si %1$s mula sa linya",
+  "death.attack.dungeontrain.killed_while_away": "Napatay si %1$s habang wala",
+  "death.attack.dungeontrain.killed_while_away.player": "Napatay si %1$s habang wala",
   "gui.dungeontrain.death.leave_line": "Iwan ang linya",
   "gui.dungeontrain.death.update_button": "⬆ Mag-update sa v%s",
   "gui.dungeontrain.death.update_sub.other": "Bubuksan ang %1$s, nahuhuli ka ng %2$s release",
