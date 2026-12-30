@@ -91,6 +91,57 @@ final class PanelSpaceMappingTest {
             "bottom edge must clear the hotbar");
     }
 
+    /** The Z menu at ten rows: 3.2 x 3.64 units, on a 640x360 GUI. */
+    private static final PanelExtents TEN_ROWS = PanelExtents.ofPanel(3.2, 3.64);
+
+    @Test
+    @DisplayName("extents of a plain panel place it exactly as width and height do")
+    void plainExtentsMatchTheOldFit() {
+        PanelSpaceMapping byExtents = PanelSpaceMapping.fit(640, 360, 48, TEN_ROWS, 1.0 / 0.012);
+        PanelSpaceMapping bySize = PanelSpaceMapping.fit(640, 360, 48, 3.2, 3.64, 1.0 / 0.012);
+        assertEquals(bySize, byExtents);
+        assertEquals(320.0, byExtents.centreX(), EPS);
+        assertEquals(156.0, byExtents.centreY(), EPS);
+    }
+
+    @Test
+    @DisplayName("a popup above a full-height panel shrinks and lowers it until the popup fits")
+    void popupAboveIsBroughtOnScreen() {
+        // If popup: five 0.26 rows above the panel, as ConditionPopupLayout stacks them.
+        double popupTop = 1.82 + 0.04 + 5 * 0.26 + 0.02;
+        PanelExtents withPopup = TEN_ROWS.including(-1.095, 1.095, 1.84, popupTop);
+        PanelSpaceMapping plain = PanelSpaceMapping.fit(640, 360, 48, TEN_ROWS, 1.0 / 0.012);
+        PanelSpaceMapping m = PanelSpaceMapping.fit(640, 360, 48, withPopup, 1.0 / 0.012);
+        assertTrue(plain.screenY(popupTop) < 0, "without the fix the popup is above the window");
+        assertTrue(m.pxPerUnit() < plain.pxPerUnit(), "should have shrunk");
+        assertTrue(m.screenY(popupTop) >= PanelSpaceMapping.MARGIN - EPS, "popup top inside the margin");
+        assertTrue(m.screenY(-1.82) <= 360 - 48 - PanelSpaceMapping.MARGIN + EPS, "panel bottom clears the hotbar");
+        assertEquals(320.0, m.centreX(), EPS, "nothing sticks out sideways, so x stays centred");
+    }
+
+    @Test
+    @DisplayName("a popup that already fits above a short panel changes nothing")
+    void popupThatFitsLeavesThePanelAlone() {
+        PanelExtents shortPanel = PanelExtents.ofPanel(3.2, 0.94);
+        PanelExtents withPopup = shortPanel.including(-1.095, 1.095, 0.49, 0.47 + 0.04 + 5 * 0.26 + 0.02);
+        assertEquals(PanelSpaceMapping.fit(1920, 1080, 48, shortPanel, 1.0 / 0.012),
+            PanelSpaceMapping.fit(1920, 1080, 48, withPopup, 1.0 / 0.012));
+    }
+
+    @Test
+    @DisplayName("a popup beside the panel stays full size and slides the pair left only as needed")
+    void popupBesideKeepsFullSize() {
+        // Popup to the right of a three-row panel: right edge at 1.6 + 0.04 + 2.19 units.
+        PanelExtents panel = PanelExtents.ofPanel(3.2, 1.54);
+        double popupRight = 1.6 + 0.04 + 2.19;
+        PanelExtents withPopup = panel.including(1.64, popupRight, 0.77 - 1.34, 0.77);
+        PanelSpaceMapping m = PanelSpaceMapping.fit(640, 360, 48, withPopup, 1.0 / 0.012);
+        assertEquals(1.0 / 0.012, m.pxPerUnit(), EPS, "full size");
+        assertTrue(m.screenX(popupRight) <= 640 - PanelSpaceMapping.MARGIN + EPS, "popup right edge inside the margin");
+        assertTrue(m.screenX(-1.6) >= PanelSpaceMapping.MARGIN - EPS, "panel left edge inside the margin");
+        assertTrue(m.centreX() <= 320.0 + EPS, "the panel only ever moves away from the popup");
+    }
+
     @Test
     @DisplayName("a degenerate panel or window does not divide by zero")
     void survivesDegenerateInput() {

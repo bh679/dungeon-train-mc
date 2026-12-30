@@ -123,7 +123,6 @@ final class ShellPoolMove {
     }
 
     private static Path sourceDir() {
-        Path gameDir = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get();
-        return gameDir.getParent().resolve(SOURCE_REL_PATH);
+        return SourceTree.resolve(SOURCE_REL_PATH);
     }
 }

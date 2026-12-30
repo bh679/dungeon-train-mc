@@ -36,7 +36,7 @@ public final class MenuBlockIcons {
      */
     public static void drawBlockIcon(PoseStack ps, MultiBufferSource buffer,
                                      String blockId, double centerX, double rowCY, double iconSize) {
-        draw(ps, buffer, iconStackFor(blockId), centerX, rowCY, iconSize, null);
+        drawStack(ps, buffer, iconStackFor(blockId), centerX, rowCY, iconSize, null);
     }
 
     /**
@@ -47,7 +47,7 @@ public final class MenuBlockIcons {
      */
     public static void drawItemIcon(PoseStack ps, MultiBufferSource buffer,
                                     String itemId, double centerX, double rowCY, double iconSize) {
-        draw(ps, buffer, itemIconStackFor(itemId), centerX, rowCY, iconSize, null);
+        drawStack(ps, buffer, itemIconStackFor(itemId), centerX, rowCY, iconSize, null);
     }
 
     /**
@@ -58,19 +58,23 @@ public final class MenuBlockIcons {
     public static void drawItemIcon(PoseStack ps, MultiBufferSource buffer, String itemId,
                                     double centerX, double rowCY, double iconSize,
                                     @Nullable PanelIconBatch icons) {
-        draw(ps, buffer, itemIconStackFor(itemId), centerX, rowCY, iconSize, icons);
+        drawStack(ps, buffer, itemIconStackFor(itemId), centerX, rowCY, iconSize, icons);
     }
 
     /** {@link #drawItemIcon(PoseStack, MultiBufferSource, String, double, double, double, PanelIconBatch)} for a block id. */
     public static void drawBlockIcon(PoseStack ps, MultiBufferSource buffer, String blockId,
                                      double centerX, double rowCY, double iconSize,
                                      @Nullable PanelIconBatch icons) {
-        draw(ps, buffer, iconStackFor(blockId), centerX, rowCY, iconSize, icons);
+        drawStack(ps, buffer, iconStackFor(blockId), centerX, rowCY, iconSize, icons);
     }
 
-    private static void draw(PoseStack ps, MultiBufferSource buffer, ItemStack stack,
-                             double centerX, double rowCY, double iconSize,
-                             @Nullable PanelIconBatch icons) {
+    /**
+     * The one GUI-style item icon draw for world-space panels: {@code stack} centred on
+     * ({@code centerX}, {@code rowCY}), {@code iconSize} wide, queued on {@code icons} when given.
+     */
+    public static void drawStack(PoseStack ps, MultiBufferSource buffer, ItemStack stack,
+                                 double centerX, double rowCY, double iconSize,
+                                 @Nullable PanelIconBatch icons) {
         if (icons != null) {
             icons.add(ps, stack, centerX, rowCY, iconSize);
             return;

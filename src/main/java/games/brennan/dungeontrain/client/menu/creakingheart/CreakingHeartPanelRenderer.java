@@ -1,14 +1,14 @@
 package games.brennan.dungeontrain.client.menu.creakingheart;
 
+import games.brennan.dungeontrain.client.menu.WorldPanelLayer;
+import games.brennan.dungeontrain.client.menu.PanelDraw;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.menu.ClientStages;
 import games.brennan.dungeontrain.client.menu.MenuRenderStates;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
@@ -17,7 +17,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /**
@@ -55,20 +54,23 @@ public final class CreakingHeartPanelRenderer {
         Vec3 up = CreakingHeartPanel.up();
         Vec3 normal = CreakingHeartPanel.normal();
 
-        ps.pushPose();
-        ps.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
-        ps.mulPose(new Quaternionf().setFromNormalized(new Matrix3f(
-            (float) right.x, (float) right.y, (float) right.z,
-            (float) up.x, (float) up.y, (float) up.z,
-            (float) normal.x, (float) normal.y, (float) normal.z)));
-        float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
-        if (worldScale != 1.0f) ps.scale(worldScale, worldScale, worldScale);
+        // Queued, not drawn here: the layer draws every menu on top of the world, nearest last.
+        WorldPanelLayer.submit(anchor, () -> {
+            ps.pushPose();
+            ps.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
+            ps.mulPose(new Quaternionf().setFromNormalized(new Matrix3f(
+                (float) right.x, (float) right.y, (float) right.z,
+                (float) up.x, (float) up.y, (float) up.z,
+                (float) normal.x, (float) normal.y, (float) normal.z)));
+            float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
+            if (worldScale != 1.0f) ps.scale(worldScale, worldScale, worldScale);
 
-        draw(ps, buffer, font, layout(), CreakingHeartPanel.hovered());
+            draw(ps, buffer, font, layout(), CreakingHeartPanel.hovered());
 
-        ps.popPose();
-        buffer.endBatch(PANEL_QUAD);
-        buffer.endBatch();
+            ps.popPose();
+            buffer.endBatch(PANEL_QUAD);
+            buffer.endBatch();
+        });
     }
 
     private static void draw(PoseStack ps, MultiBufferSource buffer, Font font,
@@ -94,28 +96,11 @@ public final class CreakingHeartPanelRenderer {
 
     private static void drawText(PoseStack ps, MultiBufferSource buffer, Font font,
                                  String text, double x, double y, int colour, boolean centered) {
-        ps.pushPose();
-        ps.translate(x, y, 0.002f);
-        float scale = (float) CreakingHeartPanelLayout.TEXT_SCALE;
-        ps.scale(scale, -scale, scale);
-        float dx = centered ? -font.width(text) / 2f : 0f;
-        Matrix4f mat = ps.last().pose();
-        font.drawInBatch(text, dx, -font.lineHeight / 2f, colour, false, mat, buffer,
-            Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
-        ps.popPose();
+        PanelDraw.text(ps, buffer, font, text, x, y, 0.002f, CreakingHeartPanelLayout.TEXT_SCALE, colour, centered);
     }
 
     private static void drawQuad(PoseStack ps, MultiBufferSource buffer,
                                  double x1, double y1, double x2, double y2, int argb) {
-        int a = (argb >>> 24) & 0xFF;
-        int r = (argb >>> 16) & 0xFF;
-        int g = (argb >>> 8) & 0xFF;
-        int b = argb & 0xFF;
-        VertexConsumer vc = buffer.getBuffer(PANEL_QUAD);
-        Matrix4f mat = ps.last().pose();
-        vc.addVertex(mat, (float) x1, (float) y1, 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x2, (float) y1, 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x2, (float) y2, 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x1, (float) y2, 0).setColor(r, g, b, a);
+        PanelDraw.quad(ps, buffer, PANEL_QUAD, x1, y1, x2, y2, argb);
     }
 }

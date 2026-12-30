@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu.plot;
 
+import games.brennan.dungeontrain.client.menu.PanelRay;
 import games.brennan.dungeontrain.client.menu.plot.EditorTypeMenuRenderer.Hovered;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.net.EditorTypeMenusPacket;
@@ -72,31 +73,15 @@ public final class EditorTypeMenuRaycast {
             Vec3[] basis = EditorTypeMenuRenderer.basisFor(menu, anchor, rayOrigin);
             Vec3 right = basis[0], up = basis[1], normal = basis[2];
 
-            Vec3 offset = rayOrigin.subtract(anchor);
-            double oz = offset.dot(normal);
-            double dz = rayDir.dot(normal);
-            if (Math.abs(dz) < 1.0e-6) continue;
-            double t = -oz / dz;
-            if (t < 0) continue;
-            if (t >= closestT) continue;
-
-            double ox = offset.dot(right);
-            double oy = offset.dot(up);
-            double dx = rayDir.dot(right);
-            double dy = rayDir.dot(up);
-            double hitX = ox + t * dx;
-            double hitY = oy + t * dy;
-            // Convert the camera-space hit back to pre-scale panel-local
-            // coords so hitFor's rectangles still apply.
-            if (worldScale != 1.0) {
-                hitX /= worldScale;
-                hitY /= worldScale;
-            }
+            PanelRay.Hit ray = PanelRay.hit(anchor, right, up, normal, rayOrigin, rayDir, worldScale);
+            if (ray == null || ray.t() >= closestT) continue;
+            double hitX = ray.x();
+            double hitY = ray.y();
 
             Hovered hit = EditorTypeMenuRenderer.hitFor(i, menu, font, hitX, hitY);
             if (hit.cell() == EditorTypeMenuRenderer.CellKind.NONE) continue;
 
-            closestT = t;
+            closestT = ray.t();
             closest = hit;
         }
 

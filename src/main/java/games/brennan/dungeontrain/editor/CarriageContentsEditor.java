@@ -349,8 +349,9 @@ public final class CarriageContentsEditor {
         if (!erases.isEmpty()) queued.add(EditorCategory.layerSweepJob(overworld, dims, headBox));
         for (CarriageContents c : residentContents()) {
             if (target != null && c.id().equals(target.id())) continue;
-            queued.add(new EditorStampQueue.Job("stamp contents " + c.id(),
-                () -> CarriageStampGuard.run(() -> stampPlot(overworld, c, dims))));
+            queued.add(EditorStampQueue.Job.stamp("stamp contents " + c.id(),
+                () -> CarriageStampGuard.run(() -> stampPlot(overworld, c, dims)),
+                EditorCategory.plotBoxOf(overworld, new Template.Contents(c), dims)));
         }
         EditorStampQueue.start(queued, "contents " + size.key());
         LOGGER.info("[DungeonTrain] Contents editor: switched to {} contents ({} plot(s) queued)",

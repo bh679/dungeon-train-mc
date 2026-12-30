@@ -263,7 +263,7 @@ public final class CarriageVariantBlocks {
         @Override public Path userPath() { return UserContentPaths.dir(SUBDIR).resolve(fileName()); }
         @Override public String bundledResource() { return RESOURCE_PREFIX + fileName(); }
         @Override public Path sourcePath() {
-            Path projectRoot = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().getParent();
+            Path projectRoot = SourceTree.projectRootOrNull();
             if (projectRoot == null) return null;
             return projectRoot.resolve(SOURCE_REL_PATH).resolve(fileName());
         }

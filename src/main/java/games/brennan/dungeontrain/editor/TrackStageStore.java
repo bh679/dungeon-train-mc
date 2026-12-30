@@ -7,7 +7,6 @@ import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.template.StagePalette;
 import games.brennan.dungeontrain.template.TrackStage;
-import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -152,13 +151,9 @@ public final class TrackStageStore {
 
     private static void trySaveToSource(Map<TrackStage, StagePalette> palettes) {
         if (!EditorDevMode.isEnabled()) return;
-        Path gameDir = FMLPaths.GAMEDIR.get();
-        Path root = gameDir == null ? null : gameDir.getParent();
-        if (root == null) return;
-        Path resources = root.resolve("src/main/resources");
-        if (!Files.isDirectory(resources) || !Files.isWritable(resources)) return;
+        if (!SourceTree.available()) return;
         try {
-            writeJson(root.resolve(SOURCE_RELATIVE_PATH), palettes);
+            writeJson(SourceTree.resolve(SOURCE_RELATIVE_PATH), palettes);
             LOGGER.info("[DungeonTrain] Wrote bundled track stages to source tree (devmode promote).");
         } catch (IOException e) {
             LOGGER.warn("[DungeonTrain] Failed to write bundled track stages to source tree: {}", e.toString());

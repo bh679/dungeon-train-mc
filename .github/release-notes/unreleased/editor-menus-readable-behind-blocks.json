@@ -1,0 +1,18 @@
+{
+  "id": "editor-menus-readable-behind-blocks",
+  "version": "0.3002.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "editor",
+    "ui"
+  ],
+  "title": "Editor menus stay readable behind blocks",
+  "summary": "In the train editor, a menu near you now shows in full over any blocks in front of it. Menus further away stay hidden behind blocks.",
+  "highlights": [],
+  "pr": 3930,
+  "date": "2026-12-29",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

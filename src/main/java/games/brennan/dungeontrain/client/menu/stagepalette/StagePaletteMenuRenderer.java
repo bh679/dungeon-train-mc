@@ -1,10 +1,9 @@
 package games.brennan.dungeontrain.client.menu.stagepalette;
 
+import games.brennan.dungeontrain.client.menu.WorldPanelLayer;
+import games.brennan.dungeontrain.client.menu.PanelDraw;
 import games.brennan.dungeontrain.client.menu.MenuLang;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.menu.EditorPlotLabelsRenderer;
 import games.brennan.dungeontrain.client.menu.MenuBlockIcons;
@@ -18,7 +17,6 @@ import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.net.StagePaletteSyncPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -29,7 +27,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 import java.util.List;
@@ -46,21 +43,7 @@ import java.util.List;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class StagePaletteMenuRenderer {
 
-    private static final RenderType PANEL_QUAD = RenderType.create(
-        DungeonTrain.MOD_ID + ":stage_palette_quad",
-        DefaultVertexFormat.POSITION_COLOR,
-        VertexFormat.Mode.QUADS,
-        256,
-        false,
-        true,
-        RenderType.CompositeState.builder()
-            .setShaderState(MenuRenderStates.SHADER_POSITION_COLOR)
-            .setTransparencyState(MenuRenderStates.TRANSPARENCY_TRANSLUCENT)
-            .setCullState(MenuRenderStates.CULL_DISABLED)
-            .setDepthTestState(MenuRenderStates.DEPTH_LEQUAL)
-            .setWriteMaskState(MenuRenderStates.WRITE_COLOR_ONLY)
-            .createCompositeState(false)
-    );
+    private static final RenderType PANEL_QUAD = MenuRenderStates.translucentQuad(DungeonTrain.MOD_ID + ":stage_palette_quad");
 
     static final double TEXT_SCALE = 0.025;
     static final double ROW_H = 0.30;
@@ -106,22 +89,25 @@ public final class StagePaletteMenuRenderer {
         Vec3[] b = games.brennan.dungeontrain.client.menu.EditorPanelFacing.basis(pos, anchor, cam);
         Vec3 right = b[0], up = b[1], normal = b[2];
 
-        ps.pushPose();
-        ps.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
-        Matrix3f basis = new Matrix3f(
-            (float) right.x, (float) right.y, (float) right.z,
-            (float) up.x, (float) up.y, (float) up.z,
-            (float) normal.x, (float) normal.y, (float) normal.z
-        );
-        ps.mulPose(new Quaternionf().setFromNormalized(basis));
-        float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
-        if (worldScale != 1.0f) ps.scale(worldScale, worldScale, worldScale);
+        // Queued, not drawn here: the layer draws every menu on top of the world, nearest last.
+        WorldPanelLayer.submit(anchor, () -> {
+            ps.pushPose();
+            ps.translate(anchor.x - cam.x, anchor.y - cam.y, anchor.z - cam.z);
+            Matrix3f basis = new Matrix3f(
+                (float) right.x, (float) right.y, (float) right.z,
+                (float) up.x, (float) up.y, (float) up.z,
+                (float) normal.x, (float) normal.y, (float) normal.z
+            );
+            ps.mulPose(new Quaternionf().setFromNormalized(basis));
+            float worldScale = (float) ClientDisplayConfig.getWorldspaceScale();
+            if (worldScale != 1.0f) ps.scale(worldScale, worldScale, worldScale);
 
-        drawRoot(ps, buffer, font);
+            drawRoot(ps, buffer, font);
 
-        ps.popPose();
-        buffer.endBatch(PANEL_QUAD);
-        buffer.endBatch();
+            ps.popPose();
+            buffer.endBatch(PANEL_QUAD);
+            buffer.endBatch();
+        });
     }
 
     // ---------- layout ----------
@@ -287,29 +273,11 @@ public final class StagePaletteMenuRenderer {
 
     private static void drawText(PoseStack ps, MultiBufferSource buffer, Font font,
                                  String text, double worldX, double worldY, int colour, boolean centered) {
-        ps.pushPose();
-        ps.translate(worldX, worldY, 0.001f);
-        float scale = (float) TEXT_SCALE;
-        ps.scale(scale, -scale, scale);
-        float x = centered ? -font.width(text) / 2f : 0f;
-        float y = -font.lineHeight / 2f;
-        Matrix4f mat = ps.last().pose();
-        font.drawInBatch(text, x, y, colour, false, mat, buffer,
-            Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
-        ps.popPose();
+        PanelDraw.text(ps, buffer, font, text, worldX, worldY, 0.001f, TEXT_SCALE, colour, centered);
     }
 
     private static void drawQuad(PoseStack ps, MultiBufferSource buffer,
                                  double x1, double y1, double x2, double y2, int argb) {
-        int a = (argb >>> 24) & 0xFF;
-        int r = (argb >>> 16) & 0xFF;
-        int g = (argb >>> 8) & 0xFF;
-        int b = argb & 0xFF;
-        VertexConsumer vc = buffer.getBuffer(PANEL_QUAD);
-        Matrix4f mat = ps.last().pose();
-        vc.addVertex(mat, (float) x1, (float) y1, 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x2, (float) y1, 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x2, (float) y2, 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x1, (float) y2, 0).setColor(r, g, b, a);
+        PanelDraw.quad(ps, buffer, PANEL_QUAD, x1, y1, x2, y2, argb);
     }
 }
