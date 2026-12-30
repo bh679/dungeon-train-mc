@@ -9,6 +9,7 @@
   "title": "PlayerMobs know to watch a Creaking",
   "summary": "A PlayerMob scared of an awake Creaking keeps its eyes on it as it moves away or past, so the Creaking stays still. PlayerMobs also keep off ground that hurts them, like magma and campfires.",
   "highlights": [],
+  "pr": 3947,
   "date": "2026-12-30",
   "released": false,
   "released_in": null,
