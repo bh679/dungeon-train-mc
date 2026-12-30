@@ -3833,7 +3833,7 @@ public final class EditorCommand {
             try {
                 boolean deleted = TunnelTemplateStore.delete(v);
                 final TunnelVariant tv = v;
-                source.sendSuccess(() -> (deleted ? Component.translatable("chat.dungeontrain.editor.deleted_template", TUNNEL_PREFIX + tv.name().toLowerCase(Locale.ROOT)) : Component.translatable("chat.dungeontrain.editor.no_template_delete", TUNNEL_PREFIX + tv.name().toLowerCase(Locale.ROOT))), true);
+                source.sendSuccess(() -> (deleted ? Component.translatable("chat.dungeontrain.editor.deleted_template", TUNNEL_PREFIX + tv.name().toLowerCase(Locale.ROOT), Component.translatable("chat.dungeontrain.common.full_stop")) : Component.translatable("chat.dungeontrain.editor.no_template_delete", TUNNEL_PREFIX + tv.name().toLowerCase(Locale.ROOT))), true);
                 return 1;
             } catch (Throwable t) {
                 LOGGER.error("[DungeonTrain] editor reset (tunnel) failed", t);
