@@ -68,6 +68,11 @@ public final class ProtectionHolds {
         BOOK.release(player.getUUID(), reason.book);
     }
 
+    /** End every hold on {@code player}, whatever it was taken for. */
+    public static void releaseAll(ServerPlayer player) {
+        BOOK.forget(player.getUUID());
+    }
+
     public static boolean isHeld(ServerPlayer player) {
         return BOOK.isHeld(player.getUUID(), now(player.server));
     }

@@ -2,14 +2,18 @@ package games.brennan.dungeontrain.player.leave;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.effects.warlock.minion.Minions;
+import games.brennan.dungeonperks.perks.effects.warlock.ConvertMobEvents;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.ProtectionHolds;
 import games.brennan.dungeontrain.event.HostAwayPause;
 import games.brennan.dungeontrain.event.MultiplayerAfk;
 import games.brennan.dungeontrain.event.PlayerJoinEvents;
+import games.brennan.dungeontrain.mixin.ServerPlayerSpawnProtectionAccessor;
 import games.brennan.dungeontrain.player.SafeLeave;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.registry.ModMobEffects;
+import games.brennan.dungeontrain.train.ContentsDespawnController;
 import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import games.brennan.dungeontrain.train.Trains;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
@@ -26,6 +30,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -33,21 +38,23 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3d;
+import org.joml.Vector3dc;
 import org.slf4j.Logger;
 
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The life of a body left on the train ({@link SafeLeave}): made at logout, held to its carriage,
@@ -57,39 +64,38 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li><b>Logout:</b> the carriage the player stood on is remembered ({@link LastTrainSpot}), and
  *       when {@link SafeLeave#leavesBody} says so a body takes their place. Mobs that were after the
  *       player go for the body.</li>
- *   <li><b>Each tick:</b> a loaded body is moved with its carriage, and its time runs down while a
- *       player is within 128 blocks. With nobody near, unloaded, or while the world is held for an
- *       away host, the clock stands still, so leaving a server empty is no way to wait it out.</li>
- *   <li><b>Killed:</b> nothing drops. The entry turns to {@link LeftBodies.State#KILLED} and the
- *       player dies, for real and through every ordinary death rule, shortly after they next join.</li>
+ *   <li><b>Each tick:</b> a loaded body is moved with its carriage, and its time runs down while its
+ *       carriage's mobs are awake ({@link BodyClock}). With nobody near, unloaded, or while the world
+ *       is held for an away host, the clock stands still, so neither an empty server nor a friend
+ *       standing off is a way to wait it out.</li>
+ *   <li><b>Killed:</b> nothing drops. The entry turns to {@link LeftBodies.State#KILLED}, is written
+ *       to disk at once, and stays until the player has died for it: on the first tick they are next
+ *       online, through every ordinary death rule, tried again each tick while anything refuses the
+ *       damage ({@link OwedDeath}).</li>
  *   <li><b>Back in time:</b> the player takes the body's place and health and the body goes.</li>
  * </ul>
  *
- * <p>Other players cannot hurt or use a body: only mobs and the world can.</p>
+ * <p>Only a hostile mob acting for itself can hurt a body ({@link BodyHarm}): no player, nothing a
+ * player owns, and nothing in the world.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class LeftBodyEvents {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** The death of a player whose body was killed. Ordinary damage: a held totem still saves them. */
+    /**
+     * The death of a player whose body was killed. Ordinary damage: a held totem still saves them,
+     * which is why it is not tagged to get past invulnerability (that tag skips totems too).
+     */
     public static final ResourceKey<DamageType> KILLED_WHILE_AWAY = ResourceKey.create(Registries.DAMAGE_TYPE,
         ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "killed_while_away"));
 
-    /** Ticks between a returning player being placed and the death they are owed (past join protection). */
-    static final int DEATH_DELAY_TICKS = 80;
     /** How often a body draws nearby mobs and its entry is refreshed. */
     private static final int REFRESH_PERIOD_TICKS = 20;
     /** Mobs this close with nothing else to fight go for the body, as they would for the player. */
     private static final double AGGRO_RANGE = 16.0;
     /** Mobs this close that were after the player at logout go for the body. */
     private static final double HANDOVER_RANGE = 32.0;
-
-    /** A body's time only passes with a player this close: the range inside which mobs stay awake. */
-    private static final double CLOCK_RANGE = 128.0;
-
-    /** Player id to ticks until the death they are owed. Cleared when dealt and at logout. */
-    private static final Map<UUID, Integer> DEATH_DUE = new ConcurrentHashMap<>();
 
     private static volatile boolean stopping;
 
@@ -100,7 +106,7 @@ public final class LeftBodyEvents {
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         stopping = false;
-        DEATH_DUE.clear();
+        OwedDeath.clear();
         int dropped = LeftBodies.get(event.getServer()).dropStanding();
         if (dropped > 0) {
             LOGGER.info("[DungeonTrain] Left body: {} standing at the last stop count as lasted (trains were rebuilt)", dropped);
@@ -119,11 +125,20 @@ public final class LeftBodyEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         UUID uuid = player.getUUID();
-        DEATH_DUE.remove(uuid);
+        OwedDeath.forget(uuid);
         RejoinPlacement.forget(uuid);
         MinecraftServer server = player.getServer();
         if (server == null) return;
         ServerLevel level = player.serverLevel();
+        LeftBodies bodies = LeftBodies.get(server);
+        LeftBodies.Entry existing = bodies.get(uuid);
+        // Gone again before stepping back into the body they left: that body, its health and what
+        // is left of its time carry on. Leaving twice buys no fresh one.
+        if (existing != null && existing.state() == LeftBodies.State.STANDING) {
+            LOGGER.info("[DungeonTrain] Left body: {} left again before returning to theirs; it stands on",
+                player.getGameProfile().getName());
+            return;
+        }
 
         Trains.Carriage group = TrainCarriageAppender.groupAt(level, player);
         DungeonTrainWorldData data = DungeonTrainWorldData.get(server.overworld());
@@ -136,8 +151,6 @@ public final class LeftBodyEvents {
             player.setData(ModDataAttachments.LAST_TRAIN_SPOT.get(), spot);
         }
 
-        LeftBodies bodies = LeftBodies.get(server);
-        LeftBodies.Entry existing = bodies.get(uuid);
         boolean deathOwed = existing != null && existing.state() == LeftBodies.State.KILLED;
         boolean dedicated = server.isDedicatedServer();
         boolean owner = server.isSingleplayerOwner(player.getGameProfile());
@@ -153,9 +166,6 @@ public final class LeftBodyEvents {
                 runWorld, visiting, spot != null, peaceful, deathOwed);
             return;
         }
-        // A body from an earlier leave that was never settled goes before the new one stands.
-        if (existing != null) discardBody(server, existing);
-
         Vector3d local = group.ship().worldToShip(new Vector3d(player.getX(), player.getY(), player.getZ()));
         UUID bodyId = LeftBodySpawner.spawn(player, local);
         if (bodyId == null) return;
@@ -192,7 +202,10 @@ public final class LeftBodyEvents {
         ServerPlayer owner = server.getPlayerList().getPlayer(uuid);
         if (owner != null) {
             // Joining players are settled when they are placed; anyone the placement missed, here.
-            if (!PlayerJoinEvents.isPlacementPending(uuid)) settleReturn(owner);
+            // A killed body's owner is dealt with by dealOwedDeaths.
+            if (entry.state() == LeftBodies.State.STANDING && !PlayerJoinEvents.isPlacementPending(uuid)) {
+                settleReturn(owner);
+            }
             return;
         }
         if (entry.state() != LeftBodies.State.STANDING || HostAwayPause.active()) return;
@@ -207,8 +220,8 @@ public final class LeftBodyEvents {
             body.setPos(world.x, world.y, world.z);
         }
         if (refresh) drawMobs(level, living);
-        // No player near: nothing around the body is awake either, so its time does not pass.
-        if (level.getNearestPlayer(body.getX(), body.getY(), body.getZ(), CLOCK_RANGE, true) == null) {
+        // Its carriage's mobs are put away, or about to be: nothing can reach it, so its time does not pass.
+        if (!clockRuns(level, group)) {
             if (refresh) bodies.put(uuid, entry.withHealth(living.getHealth()));
             return;
         }
@@ -222,6 +235,19 @@ public final class LeftBodyEvents {
         bodies.put(uuid, entry.withTicksLeft(left).withHealth(living.getHealth()));
     }
 
+    private static boolean clockRuns(ServerLevel level, Trains.Carriage group) {
+        if (group == null) return false;
+        Vector3dc centre = group.provider().getCanonicalPos();
+        if (centre == null) return false;
+        double nearest = Double.MAX_VALUE;
+        for (ServerPlayer player : level.players()) {
+            if (!player.isAlive() || player.isSpectator()) continue;
+            nearest = Math.min(nearest, player.distanceToSqr(centre.x(), centre.y(), centre.z()));
+        }
+        return BodyClock.runs(true, group.provider().isContentsDespawned(), nearest,
+            ContentsDespawnController.DESPAWN_RADIUS_SQ);
+    }
+
     /** Idle hostile mobs near a body go for it, as they would for the player standing there. */
     private static void drawMobs(ServerLevel level, LivingEntity body) {
         AABB near = body.getBoundingBox().inflate(AGGRO_RANGE);
@@ -232,15 +258,22 @@ public final class LeftBodyEvents {
     }
 
     private static boolean wouldAttackAPlayer(Mob mob) {
-        return mob instanceof Enemy && mob.isAlive() && !mob.isNoAi()
-            && !LeftBodySpawner.isBody(mob) && !Minions.isMinion(mob);
+        return mob.isAlive() && !mob.isNoAi() && mayHarm(mob);
+    }
+
+    /** {@link BodyHarm} for a live entity: {@code null} and anything that is not a mob may not. */
+    private static boolean mayHarm(Entity attacker) {
+        if (!(attacker instanceof Mob mob)) return false;
+        boolean owned = mob instanceof OwnableEntity pet && pet.getOwnerUUID() != null;
+        return BodyHarm.allowed(mob instanceof Enemy, Minions.isMinion(mob), ConvertMobEvents.isConverted(mob),
+            owned, LeftBodySpawner.isBody(mob));
     }
 
     // ------------------------------------------------------------------ coming back
 
     /**
      * {@code player} is back in the world and placed: step into a standing body (its health, and the
-     * body goes), or line up the death a killed one owes. Safe to call when they left none.
+     * body goes). Safe to call when they left none; a killed body's death is {@link #dealOwedDeaths}'.
      */
     public static void settleReturn(ServerPlayer player) {
         MinecraftServer server = player.getServer();
@@ -249,11 +282,7 @@ public final class LeftBodyEvents {
         RejoinPlacement.forget(uuid);
         LeftBodies bodies = LeftBodies.get(server);
         LeftBodies.Entry entry = bodies.get(uuid);
-        if (entry == null) return;
-        if (entry.state() == LeftBodies.State.KILLED) {
-            DEATH_DUE.putIfAbsent(uuid, DEATH_DELAY_TICKS);
-            return;
-        }
+        if (entry == null || entry.state() == LeftBodies.State.KILLED) return;
         Entity body = findBody(server, entry);
         float health = body instanceof LivingEntity living && living.isAlive() ? living.getHealth() : entry.health();
         if (body != null) body.discard();
@@ -263,27 +292,41 @@ public final class LeftBodyEvents {
             player.getGameProfile().getName(), entry.ticksLeft() / 20 + " s");
     }
 
+    /**
+     * Every online player whose body was killed dies for it now: on their first tick back, before
+     * they are placed on the train, so there is no moment to pass their things to anyone. The entry
+     * goes only once the debt is paid ({@link OwedDeath#paid}); damage that something refuses (an
+     * away host's pause, another mod) is dealt again next tick, and a logout leaves it owed.
+     */
     private static void dealOwedDeaths(MinecraftServer server) {
-        if (DEATH_DUE.isEmpty()) return;
-        for (Map.Entry<UUID, Integer> due : Map.copyOf(DEATH_DUE).entrySet()) {
-            UUID uuid = due.getKey();
-            ServerPlayer player = server.getPlayerList().getPlayer(uuid);
-            if (player == null) {
-                DEATH_DUE.remove(uuid);
-                continue;
+        LeftBodies bodies = LeftBodies.get(server);
+        if (bodies.isEmpty()) return;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            UUID uuid = player.getUUID();
+            LeftBodies.Entry entry = bodies.get(uuid);
+            if (entry == null || entry.state() != LeftBodies.State.KILLED) continue;
+            boolean landed = false;
+            if (player.isAlive()) {
+                // Nothing DT or vanilla holds over a joining player stands in the way of this one.
+                ProtectionHolds.releaseAll(player);
+                ((ServerPlayerSpawnProtectionAccessor) player).dungeontrain$setSpawnInvulnerableTime(0);
+                OwedDeath.remember(uuid, entry.cause());
+                Holder<DamageType> type = player.serverLevel().registryAccess()
+                    .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(KILLED_WHILE_AWAY);
+                landed = player.hurt(new DamageSource(type), Float.MAX_VALUE);
             }
-            if (due.getValue() > 0) {
-                DEATH_DUE.put(uuid, due.getValue() - 1);
-                continue;
+            if (!OwedDeath.paid(landed, player.isAlive())) continue;
+            bodies.remove(uuid);
+            if (player.isAlive()) {
+                LOGGER.info("[DungeonTrain] Left body: {} was saved from the death owed for theirs",
+                    player.getGameProfile().getName());
+            } else {
+                PlayerJoinEvents.cancelPlacement(uuid);
+                RejoinPlacement.forget(uuid);
+                LOGGER.info("[DungeonTrain] Left body: {} died for the body killed while they were away ({}{})",
+                    player.getGameProfile().getName(), entry.cause().isEmpty() ? "cause unknown" : entry.cause(),
+                    entry.killer().isEmpty() ? "" : " by " + entry.killer());
             }
-            DEATH_DUE.remove(uuid);
-            LeftBodies.get(server).remove(uuid);
-            if (!player.isAlive()) continue;
-            LOGGER.info("[DungeonTrain] Left body: {} dies for the body killed while they were away",
-                player.getGameProfile().getName());
-            Holder<DamageType> type = player.serverLevel().registryAccess()
-                .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(KILLED_WHILE_AWAY);
-            player.hurt(new DamageSource(type), Float.MAX_VALUE);
         }
     }
 
@@ -293,20 +336,35 @@ public final class LeftBodyEvents {
         return level == null ? null : level.getEntity(entry.bodyId());
     }
 
-    private static void discardBody(MinecraftServer server, LeftBodies.Entry entry) {
-        Entity body = findBody(server, entry);
-        if (body != null) body.discard();
-    }
-
     // ------------------------------------------------------------------ the body itself
 
-    /** Only mobs and the world can hurt a body: never another player. */
-    @SubscribeEvent
+    /**
+     * Only a hostile mob's own hit hurts a body ({@link BodyHarm}). HIGHEST, so nothing reads the
+     * damage of a hit that will not count.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onBodyHurt(LivingIncomingDamageEvent event) {
         if (!LeftBodySpawner.isBody(event.getEntity())) return;
         DamageSource source = event.getSource();
-        if (source.getEntity() instanceof Player || source.getDirectEntity() instanceof Player) {
+        if (source.getDirectEntity() instanceof Player || !mayHarm(source.getEntity())) {
             event.setCanceled(true);
+        }
+    }
+
+    /** Nothing that could not hurt a body goes for one. */
+    @SubscribeEvent
+    public static void onBodyTargeted(LivingChangeTargetEvent event) {
+        LivingEntity target = event.getNewAboutToBeSetTarget();
+        if (target != null && LeftBodySpawner.isBody(target) && !mayHarm(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** No potion, cloud or beacon leaves its mark on a body: a returning player takes only its health. */
+    @SubscribeEvent
+    public static void onBodyEffect(MobEffectEvent.Applicable event) {
+        if (LeftBodySpawner.isBody(event.getEntity())) {
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
         }
     }
 
@@ -330,9 +388,14 @@ public final class LeftBodyEvents {
         LeftBodies bodies = LeftBodies.get(server);
         LeftBodies.Entry entry = bodies.get(owner);
         if (entry == null || entry.state() != LeftBodies.State.STANDING || !entry.bodyId().equals(body.getUUID())) return;
-        bodies.put(owner, entry.killed());
-        LOGGER.info("[DungeonTrain] Left body: {}'s was killed on carriage {} by {}",
-            owner, entry.spot().carriage(), event.getSource().getMsgId());
+        DamageSource source = event.getSource();
+        Entity killer = source.getEntity();
+        String killerName = killer == null ? "" : killer.getName().getString();
+        bodies.put(owner, entry.killed(source.getMsgId(), killerName));
+        // On disk now: a crash before the next autosave must not forgive it.
+        server.overworld().getDataStorage().save();
+        LOGGER.info("[DungeonTrain] Left body: {}'s was killed on carriage {} by {} ({})",
+            owner, entry.spot().carriage(), source.getMsgId(), killerName.isEmpty() ? "no attacker" : killerName);
     }
 
     /** The real items are in the player's save: a body drops nothing. */

@@ -111,6 +111,24 @@ Differences from the bullet above, agreed with Brennan on 2026-12-30:
 - Returning players land by the carriage they left, and new players beside the party member who has
   travelled least, instead of at the front of the train.
 
+### Closing the ways round it (2026-12-30, same day)
+
+A review of the merge found the body could still be dodged. Agreed with Brennan:
+- A killed body's death stays owed until the player has died for it. It lands on their first tick
+  back, where they logged out, and is dealt again each tick while anything refuses it. A totem in
+  hand still saves them.
+- Only a hostile mob acting for itself hurts or targets a body (`BodyHarm`): no player, minion,
+  converted mob, pet or golem, and nothing in the world. `/kill` does nothing to one.
+- The clock runs only while the body's carriage keeps its mobs (`BodyClock`, the 55 blocks of
+  `ContentsDespawnController`), not the 128 blocks above.
+- Leaving again before stepping back in keeps the old body and clock.
+- A killed body's record is written to disk at once, with what killed it, which the death report uses.
+
+Accepted, not changed:
+- A server start still counts standing bodies as lasted. Trains are rebuilt then, and a host who
+  quits already saves every guest online; counting them as killed would punish a host's crash.
+- A player who steps off the train before leaving leaves no body.
+
 ## What exists already
 
 - Mod: `nap/NapStore` (local saves, sealed per install, wake once), `backup/NapBackupUpload` (uploads a
