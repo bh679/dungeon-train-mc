@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.client.analytics.UiAnalytics;
 import games.brennan.dungeontrain.client.links.OfficialLinks;
 import games.brennan.dungeontrain.client.links.SocialLinks;
 import games.brennan.dungeontrain.client.links.SocialLinks.Social;
+import games.brennan.dungeontrain.compat.ReplayModRecordingProbe;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -52,6 +53,8 @@ public final class PauseMenuSocialsRow {
     private static final int SIZE = 18;
     /** Half the vanilla pause menu's 204-wide column, plus a little slack. */
     private static final int COLUMN_HALF = 110;
+    /** The row Replay Mod adds while recording: a 20-tall button and the 4 above it. */
+    private static final int REPLAY_ROW_HEIGHT = 24;
     /** Narrower widgets than this (icons) don't count as a menu row. */
     private static final int MIN_ROW_WIDTH = 40;
 
@@ -74,7 +77,10 @@ public final class PauseMenuSocialsRow {
         if (bottom < 0) {
             return;
         }
-        int y = bottom + TOP_GAP;
+        // Replay Mod's Pause / Stop Recording row sits under the last button and is not a vanilla
+        // widget, so menuBottom cannot see it.
+        int replayRow = ReplayModRecordingProbe.isRecordingLocally() ? REPLAY_ROW_HEIGHT : 0;
+        int y = bottom + replayRow + TOP_GAP;
         if (y + SIZE > pauseScreen.height - 2) {
             if (!loggedTooShort) {
                 loggedTooShort = true;
