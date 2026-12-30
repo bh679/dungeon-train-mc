@@ -132,6 +132,19 @@ final class LiveRoomLink {
         return started;
     }
 
+    /**
+     * Carry on an open lookup with a newer room ticket: the next look goes out with it. Nothing happens
+     * for a lookup that is not this link's, or one that is over.
+     */
+    void renew(LiveRoomLookup open, String ticket) {
+        if (open instanceof Lookup mine && mine.link() == this) mine.ticket = ticket;
+    }
+
+    /** True when {@code ended} is a lookup of this link that the relay stopped because its ticket ran out. */
+    boolean ticketRanOut(LiveRoomLookup ended) {
+        return ended instanceof Lookup mine && mine.link() == this && mine.ticketRanOut;
+    }
+
     Stats stats() {
         return new Stats(phaseName, sent, received, malformed, eventsWaiting);
     }
@@ -229,7 +242,7 @@ final class LiveRoomLink {
         ByteBuffer packet;
         try {
             packet = LiveRoomWire.look(new LiveRoomWire.Look(lookup.id, request.buildKey(), request.roomKey(),
-                request.mode(), lookup.inside, request.carriage(), request.partySize(), List.of(), request.ticket()));
+                request.mode(), lookup.inside, request.carriage(), request.partySize(), List.of(), lookup.ticket));
         } catch (IllegalArgumentException tooBig) {
             stopLooking("the room ticket is too long to send");
             return;
@@ -289,7 +302,10 @@ final class LiveRoomLink {
                 if (phase == Phase.LOOKING && waiting.lookId() == lookup.id) onWaiting(now);
             }
             case LiveRoomWire.Refused refused -> {
-                if (phase == Phase.LOOKING && refused.lookId() == lookup.id) stopLooking(refusedReason(refused.reason()));
+                if (phase == Phase.LOOKING && refused.lookId() == lookup.id) {
+                    lookup.ticketRanOut = refused.reason() == LiveRoomWire.REFUSED_EXPIRED_TICKET;
+                    stopLooking(refusedReason(refused.reason()));
+                }
             }
             case LiveRoomWire.Matched matched -> onMatched(matched, now);
             case LiveRoomWire.HelloAck ack -> {
@@ -664,6 +680,10 @@ final class LiveRoomLink {
         volatile String reason = "";
         volatile Session session;
         volatile boolean cancelled;
+        /** The ticket the next look carries: the request's, until {@link LiveRoomLink#renew} swaps in a newer one. */
+        volatile String ticket;
+        /** The relay ended this lookup because its ticket ran out. */
+        volatile boolean ticketRanOut;
         /** Worker thread only. */
         boolean toldNobodyYet;
 
@@ -671,7 +691,10 @@ final class LiveRoomLink {
             this.request = request;
             this.listener = listener;
             this.id = id;
+            this.ticket = request.ticket();
         }
+
+        LiveRoomLink link() { return LiveRoomLink.this; }
 
         @Override public void inside(boolean now) { inside = now; }
 
