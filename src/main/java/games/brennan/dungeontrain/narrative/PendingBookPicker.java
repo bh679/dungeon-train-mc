@@ -256,7 +256,9 @@ public final class PendingBookPicker {
             games.brennan.dungeontrain.trainperks.follow.FavouriteAuthorBooks.pick(player, ctx, seed);
         // Book replies: sometimes the next reply in a chain this player has been reading.
         if (chosen.isEmpty()) chosen = games.brennan.dungeontrain.narrative.reply.ReplyLoot.pick(uuid, ctx, seed);
-        if (chosen.isEmpty()) chosen = SharedBookSelector.select(pool, fallbackFamily, fallback, ctx, seed);
+        if (chosen.isEmpty()) {
+            chosen = SharedBookSelector.selectSparingRepeats(pool, fallbackFamily, fallback, ctx, run::wasServed, seed);
+        }
         // Empty here is defensive only. The selector relaxes its per-life dedup on exhaustion, so it
         // yields a book whenever the pool has one — the built-in placeholder therefore survives ONLY when
         // the relay is unreachable / has no approved books, never merely because this player has already

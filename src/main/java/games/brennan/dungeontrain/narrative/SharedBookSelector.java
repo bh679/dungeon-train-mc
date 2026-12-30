@@ -119,6 +119,12 @@ public final class SharedBookSelector {
             readingFamilies = normaliseFamilies(playerLang, readingFamilies);
         }
 
+        /** The same player with a different idea of what they were served. */
+        PlayerContext withServed(IntPredicate served) {
+            return new PlayerContext(playerLang, hasRead, served, servedAt, nowSeconds, repeatSeconds,
+                    kidMode, politicalFilter, isOwn, readingFamilies);
+        }
+
         /** Context for a player who reads only their game language. */
         public PlayerContext(String playerLang,
                              IntPredicate hasRead,
@@ -164,6 +170,19 @@ public final class SharedBookSelector {
      */
     public static Optional<PoolBook> select(List<PoolBook> pool, PlayerContext ctx, long seed) {
         return select(pool, null, List.of(), ctx, seed);
+    }
+
+    /**
+     * {@link #select(List, String, List, PlayerContext, long)} for a context that also counts books held
+     * back on shelves as served. When that leaves only a book the player already had ({@code hadThisLife}),
+     * the held-back ones are let in first: a second copy of a book on a shelf beats repeating one just taken.
+     */
+    static Optional<PoolBook> selectSparingRepeats(List<PoolBook> pool, String fallbackFamily,
+                                                   List<PoolBook> fallbackPool, PlayerContext ctx,
+                                                   IntPredicate hadThisLife, long seed) {
+        Optional<PoolBook> chosen = select(pool, fallbackFamily, fallbackPool, ctx, seed);
+        if (chosen.isEmpty() || !hadThisLife.test(chosen.get().id())) return chosen;
+        return select(pool, fallbackFamily, fallbackPool, ctx.withServed(hadThisLife), seed);
     }
 
     /**

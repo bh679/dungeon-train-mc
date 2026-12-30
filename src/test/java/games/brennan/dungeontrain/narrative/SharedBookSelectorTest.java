@@ -164,6 +164,26 @@ final class SharedBookSelectorTest {
     }
 
     @Test
+    @DisplayName("with every other book on a shelf, one of those is given before a book just picked up")
+    void shelvedBooksComeBeforeARecentPickup() {
+        // 1 was picked up a minute ago; 2 and 3 are only held back because shelves show them.
+        List<PoolBook> pool = List.of(book(1, EN, 9), book(2, EN, 5), book(3, EN, 1));
+        PlayerContext ctx = new PlayerContext(EN, id -> false, id -> true, id -> id == 1 ? 0 : 60, 60, TWENTY_MINUTES);
+        for (long seed = 0; seed < 100; seed++) {
+            assertEquals(2, SharedBookSelector.selectSparingRepeats(pool, null, List.of(), ctx, id -> id == 1, seed)
+                .orElseThrow().id());
+        }
+    }
+
+    @Test
+    @DisplayName("once every book was really picked up, one still repeats rather than none")
+    void allPickedUpStillRepeats() {
+        List<PoolBook> pool = List.of(book(1, EN, 5));
+        assertTrue(SharedBookSelector.selectSparingRepeats(pool, null, List.of(), pickedUp(Map.of(1, 0), 60),
+            id -> id == 1, 1L).isPresent());
+    }
+
+    @Test
     @DisplayName("exhaustion relaxes dedup: a served+read book repeats rather than yielding no pick")
     void exhaustionRelaxesDedup() {
         // Served AND read, so neither plain eligibility nor the timed repeat admits it. Returning
