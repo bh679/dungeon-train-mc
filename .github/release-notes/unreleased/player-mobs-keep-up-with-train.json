@@ -1,0 +1,23 @@
+{
+  "id": "player-mobs-keep-up-with-train",
+  "version": "0.3002.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "train",
+    "mobs"
+  ],
+  "title": "Player mobs keep up with the train",
+  "summary": "Player mobs are much better at staying on the train, and at getting back on when they fall off.",
+  "highlights": [
+    "Fallen mobs climb ladders and stairs, or dig and build their way back aboard",
+    "Mobs that drop through a hole in the floor climb back out",
+    "Mobs look where they are placing a block",
+    "Mobs take a moment to put on gear they pick up, quicker with a high Quickswap"
+  ],
+  "pr": 3931,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
