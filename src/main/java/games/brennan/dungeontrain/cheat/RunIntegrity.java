@@ -41,7 +41,8 @@ import java.util.List;
  *
  * <p>The first permanent taint on any player also marks the <b>world</b>
  * ({@link PlayerFreePlayIntegrity}): one player in Free Play puts everyone on the world in Free Play,
- * for good, since items move between players.</p>
+ * for good, since items move between players. The exception is a guest without cheats, whose own
+ * action costs only them ({@link #markOwnAction}, {@link ActionReach}).</p>
  *
  * <p>{@link ProfileIntegrity} is per player and comes from the disk: one of the player's own
  * cross-world progress files was changed outside the game. It holds until that file is reset.</p>
@@ -225,6 +226,20 @@ public final class RunIntegrity {
     }
 
     /**
+     * {@link #markCheated} for something the player did themselves (a command, a creative mod, a
+     * scaled body). It reaches everyone else only when the server gave this player the right to
+     * cheat, or the world is theirs ({@link ActionReach}); any other guest costs only themselves.
+     */
+    public static void markOwnAction(ServerPlayer player, Component cause) {
+        markOwnAction(player, cause, ActionReach.answersForWorld(player));
+    }
+
+    /** As above, for a caller that knows the action's own rights (a command source). */
+    public static void markOwnAction(ServerPlayer player, Component cause, boolean reachesWorld) {
+        mark(player, cause, reachesWorld);
+    }
+
+    /**
      * {@link #markCheated} for a player who merely <em>has</em> cheats. On a dedicated server that
      * costs the operator alone, so nothing spreads; everywhere else it is {@link #markCheated}.
      */
@@ -237,7 +252,10 @@ public final class RunIntegrity {
         // Idempotence keys off the permanent attachment, NOT isCheated(): during
         // a session-only config taint a tainting action must still be recorded
         // permanently, or restoring the config would forget it.
-        if (isPermanentlyCheated(player)) return;
+        if (isPermanentlyCheated(player)) {
+            if (spreads) spreadLate(player, cause);
+            return;
+        }
         // Read before anything is written: marking the world below makes the session visibly Free
         // Play, and this player still needs telling if it wasn't before.
         boolean wasVisible = isVisiblySessionFreePlay();
@@ -249,7 +267,11 @@ public final class RunIntegrity {
         // One player in Free Play puts everyone on the world in Free Play: mark the world and bring
         // everyone else online into line (badge, Ender Chest, a chat line naming who and why).
         if (!spreads) {
-            // An operator on a dedicated server: theirs alone.
+            // An operator on a dedicated server, or a guest without cheats: theirs alone. On an
+            // integrated server the world would be marked at their next login, so note that it isn't.
+            if (!SharedWorldFairPlay.isActive()) {
+                player.setData(ModDataAttachments.RUN_CHEATED_ALONE.get(), Boolean.TRUE);
+            }
         } else if (SharedWorldFairPlay.isActive()) {
             // A dedicated server: the runs alive now, not the world for good.
             SharedWorldFairPlay.onCheatCommand(player.getServer(),
@@ -273,14 +295,47 @@ public final class RunIntegrity {
         FreePlayReport.post(player, cause);
     }
 
+    /** Is this player's Free Play theirs alone, with the world left as it was? */
+    static boolean isCheatedAlone(ServerPlayer player) {
+        return Boolean.TRUE.equals(player.getData(ModDataAttachments.RUN_CHEATED_ALONE.get()));
+    }
+
+    /**
+     * Pure: does an already-stamped player's next far-reaching cheat still have a world to mark? A
+     * dedicated server's world is never marked, and any stamp but a lone guest's marked it already.
+     */
+    static boolean spreadsLate(boolean dedicated, boolean stampedAlone) {
+        return !dedicated && stampedAlone;
+    }
+
+    /**
+     * Pure: at login, does a player's stamp mark a world that isn't marked yet? A lone guest's never does.
+     */
+    static boolean marksWorldAtLogin(boolean dedicated, boolean stamped, boolean worldMarked, boolean stampedAlone) {
+        return !dedicated && stamped && !worldMarked && !stampedAlone;
+    }
+
+    /**
+     * A guest whose Free Play was theirs alone has now cheated in a way that reaches everyone (they
+     * were given cheats, or put in Creative): mark the world after all. Their own run was told long
+     * ago, so only the others hear. No-op for every other already-stamped player.
+     */
+    private static void spreadLate(ServerPlayer player, Component cause) {
+        if (!spreadsLate(SharedWorldFairPlay.isActive(), isCheatedAlone(player))) return;
+        boolean wasVisible = isVisiblySessionFreePlay();
+        player.removeData(ModDataAttachments.RUN_CHEATED_ALONE.get());
+        PlayerFreePlayIntegrity.markWorld(player, cause, wasVisible);
+        games.brennan.dungeontrain.command.PerksCommandVisibility.refreshAll(player.getServer());
+    }
+
     /**
      * A player whose own run is already permanently Free Play, on a world that doesn't know it yet
      * (their player file was copied in, or the one-time load backfill couldn't read it): mark the
      * world now, so everyone else follows. No-op otherwise. Called at login.
      */
     public static void spreadToWorld(ServerPlayer player) {
-        if (SharedWorldFairPlay.isActive()) return; // a dedicated server's world is never marked
-        if (!isPermanentlyCheated(player) || PlayerFreePlayIntegrity.isWorldFreePlay()) return;
+        if (!marksWorldAtLogin(SharedWorldFairPlay.isActive(), isPermanentlyCheated(player),
+                PlayerFreePlayIntegrity.isWorldFreePlay(), isCheatedAlone(player))) return;
         PlayerFreePlayIntegrity.markWorld(player, recordedCause(player), isVisiblySessionFreePlay());
     }
 

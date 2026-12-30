@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.event;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.ActionReach;
 import games.brennan.dungeontrain.cheat.AisDataIntegrity;
 import games.brennan.dungeontrain.cheat.CheatModIntegrity;
 import games.brennan.dungeontrain.cheat.ClientModIntegrity;
@@ -123,7 +124,7 @@ public final class CheatDetectionEvents {
             // command puts the whole world into Free Play for good. A line that doesn't parse (a
             // typo, an unknown command) runs nothing, and with no prompt to back out of it must not
             // cost the world anything.
-            if (net.minecraft.commands.Commands.getParseException(event.getParseResults()) != null) return;
+            if (!CommandAllowlist.wouldRun(event.getParseResults())) return;
             ServerCommandIntegrity.onServerSideCommand(source.getServer(),
                 event.getParseResults().getReader().getString(),
                 CommandAllowlist.label(event.getParseResults()));
@@ -131,17 +132,27 @@ public final class CheatDetectionEvents {
         }
         ServerPlayer player = source.getPlayer();
         if (player == null) return;                 // another mod's internal dispatch
+        // On a world others can be on, a command the server is about to refuse (unknown, half-typed,
+        // or not theirs to run) must neither ask nor cost anyone anything: vanilla's error answers it.
+        // Alone in your own world it still asks, as it always has.
+        if (!ActionReach.isAloneInOwnWorld(player) && !CommandAllowlist.wouldRun(event.getParseResults())) return;
         if (RunIntegrity.isPermanentlyCheated(player)) {
             // Already recorded — let it run (incl. re-dispatch). On a dedicated server the player's
             // own stamp says nothing about anyone else, and an opped admin is always stamped: each
             // cheat command they run still reaches every run alive now.
             if (SharedWorldFairPlay.isActive() && REDISPATCHING.get() == Boolean.FALSE
-                    && net.minecraft.commands.Commands.getParseException(event.getParseResults()) == null
+                    && ActionReach.answersForWorld(source)
                     && CommandAllowlist.taints(event.getParseResults())) {
                 SharedWorldFairPlay.onCheatCommand(source.getServer(),
                     Component.translatable("chat.dungeontrain.free_play.cause.player_used_run",
                         player.getGameProfile().getName(), CommandAllowlist.label(event.getParseResults())),
                     player);
+            }
+            // A guest whose Free Play was theirs alone, running a cheat with rights they have since
+            // been given, reaches the world now. No-op for everyone else.
+            if (REDISPATCHING.get() == Boolean.FALSE && CommandAllowlist.taints(event.getParseResults())) {
+                markCommand(player, CommandAllowlist.label(event.getParseResults()),
+                    ActionReach.answersForWorld(source));
             }
             return;
         }
@@ -152,9 +163,8 @@ public final class CheatDetectionEvents {
             // active) — there is nothing to confirm or back out of. Just record the permanent
             // taint (quiet — markCheated skips the notice during a session taint) and let the
             // command run.
-            RunIntegrity.markCheated(player, Component.translatable(
-                "chat.dungeontrain.free_play.cause.command",
-                CommandAllowlist.label(event.getParseResults())));
+            markCommand(player, CommandAllowlist.label(event.getParseResults()),
+                ActionReach.answersForWorld(source));
             return;
         }
 
@@ -164,6 +174,11 @@ public final class CheatDetectionEvents {
         String label = CommandAllowlist.label(event.getParseResults());
         PENDING.put(player.getUUID(), new Pending(raw, label, null, null));
         DungeonTrainNet.sendTo(player, new ShowFreePlayConfirmPacket(label));
+    }
+
+    private static void markCommand(ServerPlayer player, String label, boolean reachesWorld) {
+        RunIntegrity.markOwnAction(player,
+            Component.translatable("chat.dungeontrain.free_play.cause.command", label), reachesWorld);
     }
 
     /**
@@ -186,7 +201,7 @@ public final class CheatDetectionEvents {
         if (RunIntegrity.isPermanentlyCheated(player)) return false;
         if (RunIntegrity.isVisiblySessionFreePlay()) {
             // Already Free Play for the session — nothing to confirm or back out of.
-            RunIntegrity.markCheated(player, Component.translatable(
+            RunIntegrity.markOwnAction(player, Component.translatable(
                 "chat.dungeontrain.free_play.cause.creative_mod", label));
             return false;
         }
@@ -251,7 +266,7 @@ public final class CheatDetectionEvents {
             return;
         }
         boolean replayable = pending.rawCommand() != null;
-        RunIntegrity.markCheated(player, Component.translatable(
+        RunIntegrity.markOwnAction(player, Component.translatable(
             replayable ? "chat.dungeontrain.free_play.cause.command"
                        : "chat.dungeontrain.free_play.cause.creative_mod",
             pending.label()));
@@ -277,8 +292,11 @@ public final class CheatDetectionEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         // Gate on the PERMANENT taint: during a session-only AIS taint a
         // creative/spectator switch must still be recorded permanently.
-        if (RunIntegrity.isPermanentlyCheated(player)) return;
+        // (An already-stamped player passes through too: a guest whose Free Play was theirs alone
+        // reaches the world once in Creative. For anyone else already stamped this does nothing.)
+        boolean alreadyStamped = RunIntegrity.isPermanentlyCheated(player);
         markGameModeFreePlay(player, event.getNewGameMode());
+        if (alreadyStamped) return;
         // If that just tripped Free Play (creative/spectator), lock the Ender Chest.
         // Runs before ECP's LOW-priority game-mode swap, while the old mode is still
         // active, so the legit chest is snapshotted back to its own slot first.
@@ -482,6 +500,8 @@ public final class CheatDetectionEvents {
         }
         if (RunIntegrity.isPermanentlyCheated(player)) {
             RunIntegrity.applyFreePlayEffect(player); // re-apply across relog
+            // A guest stamped alone who comes back in Creative reaches the world; else a no-op.
+            markGameModeFreePlay(player, player.gameMode.getGameModeForPlayer());
             return;
         }
         // A world created/entered directly in creative/spectator — nothing to back
