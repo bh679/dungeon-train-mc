@@ -279,15 +279,14 @@ public final class SharedBookSelector {
         // 3b. Reading languages — with several, roll which one this pick comes from, by weight.
         pool3 = byWeightedFamily(pool3, ctx, seed);
 
-        // 4. Weight tier (hard) — keep only the top effectiveWeight group.
-        int topWeight = Integer.MIN_VALUE;
-        for (PoolBook b : pool3) topWeight = Math.max(topWeight, effectiveWeight(b, ctx));
-        final int top = topWeight;
-        List<PoolBook> weightPool = filter(pool3, b -> effectiveWeight(b, ctx) == top);
+        // 4. Weight tier (hard). With nothing fresh left, the longest-ago pickup instead: by weight, the
+        // same top book would come back on every pick.
+        List<PoolBook> finalists = pool3.stream().noneMatch(b -> isEligible(b, ctx))
+                ? servedLongestAgo(pool3, ctx) : topWeight(pool3, ctx);
 
         // 5. Seeded random tiebreak.
-        int index = (int) Long.remainderUnsigned(mix(seed), weightPool.size());
-        return Optional.of(weightPool.get(index));
+        int index = (int) Long.remainderUnsigned(mix(seed), finalists.size());
+        return Optional.of(finalists.get(index));
     }
 
     /**
@@ -503,6 +502,16 @@ public final class SharedBookSelector {
         if (!ctx.wasServed().test(b.id())) return true;
         if (ctx.hasRead().test(b.id())) return false;
         return ctx.nowSeconds() - ctx.servedAt().applyAsInt(b.id()) >= ctx.repeatSeconds();
+    }
+
+    private static List<PoolBook> topWeight(List<PoolBook> in, PlayerContext ctx) {
+        int top = in.stream().mapToInt(b -> effectiveWeight(b, ctx)).max().orElseThrow();
+        return filter(in, b -> effectiveWeight(b, ctx) == top);
+    }
+
+    private static List<PoolBook> servedLongestAgo(List<PoolBook> in, PlayerContext ctx) {
+        int oldest = in.stream().mapToInt(b -> ctx.servedAt().applyAsInt(b.id())).min().orElseThrow();
+        return filter(in, b -> ctx.servedAt().applyAsInt(b.id()) == oldest);
     }
 
     private static List<PoolBook> filter(List<PoolBook> in, Predicate<PoolBook> keep) {

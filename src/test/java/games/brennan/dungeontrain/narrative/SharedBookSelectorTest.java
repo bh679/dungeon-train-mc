@@ -183,6 +183,16 @@ final class SharedBookSelectorTest {
             0, id -> id == 1, 1L).isPresent());
     }
 
+    @Test
+    @DisplayName("when every book was picked up recently, the one from longest ago comes back, not the top-weighted")
+    void allPickedUpRepeatsTheOldest() {
+        List<PoolBook> pool = List.of(book(1, EN, 9), book(2, EN, 1), book(3, EN, 5));
+        PlayerContext ctx = pickedUp(Map.of(1, 50, 2, 10, 3, 30), 60);
+        for (long seed = 0; seed < 100; seed++) {
+            assertEquals(2, SharedBookSelector.select(pool, ctx, seed).orElseThrow().id());
+        }
+    }
+
     /** A player who has seen the names of {@code named} on a shelf, long ago, and taken none of them. */
     private static PlayerContext sawNames(Set<Integer> named) {
         return new PlayerContext(EN, id -> false, id -> false, id -> 0, TWENTY_MINUTES * 10, TWENTY_MINUTES,
