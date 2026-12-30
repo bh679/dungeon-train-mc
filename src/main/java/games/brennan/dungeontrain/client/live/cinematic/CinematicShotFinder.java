@@ -51,6 +51,9 @@ public final class CinematicShotFinder {
         static final Scan NONE = new Scan(Place.NONE, false, false);
     }
 
+    /** Somewhere on the train a shot could frame: where the player stands, or where they are heading. */
+    record Spot(ClientSubLevel carriage, Vector3d feet, Scan scan) {}
+
     private static final double[] FLATBED_DISTANCES = {18, 14, 10};
     private static final double[] ROOF_DISTANCES = {10, 7};
     private static final double[] OPEN_WALL_DISTANCES = {7, 5};
@@ -141,13 +144,19 @@ public final class CinematicShotFinder {
 
     /** Tick time: what kind of place the player is in on {@code carriage}. */
     static Scan scan(ClientSubLevel carriage, LocalPlayer player) {
+        return scan(carriage, player, feetLocal(carriage, player));
+    }
+
+    /** {@link #scan(ClientSubLevel, LocalPlayer)} as if the player stood at {@code feet}, in the carriage's frame. */
+    static Scan scan(ClientSubLevel carriage, LocalPlayer player, Vector3d feet) {
         LevelPlot plot = carriage.getPlot();
         if (plot == null) return Scan.NONE;
-        TrainExposure.Result cover = TrainExposure.classifyCover(carriage, player);
+        TrainExposure.Result cover =
+            TrainExposure.classifyCover(plot, feet, player.getBbWidth() / 2.0, player.getEyeHeight());
         if (cover == TrainExposure.Result.NOT_ON_TRAIN) return Scan.NONE;
         // Tunnels, bridges and overhangs: no room for a camera, and nothing to see.
-        if (TrainExposure.underTerrain(player)) return Scan.NONE;
-        Vector3d feet = feetLocal(carriage, player);
+        Vec3 eyes = toWorld(carriage, new Vector3d(feet.x, feet.y + player.getEyeHeight(), feet.z));
+        if (TrainExposure.underTerrain(player.level(), eyes.x, eyes.y, eyes.z)) return Scan.NONE;
         boolean left = sideOpen(plot, feet.x, feet.y, feet.z, -1);
         boolean right = sideOpen(plot, feet.x, feet.y, feet.z, 1);
         boolean covered = cover == TrainExposure.Result.UNDER_COVER;
@@ -165,9 +174,17 @@ public final class CinematicShotFinder {
     public static Plan find(ClientLevel level, LocalPlayer player, int preferSide, boolean wide) {
         ClientSubLevel carriage = carriageUnder(level, player);
         if (carriage == null) return null;
-        Scan scan = scan(carriage, player);
+        Vector3d here = feetLocal(carriage, player);
+        return find(level, player, new Spot(carriage, here, scan(carriage, player, here)), preferSide, wide);
+    }
+
+    /** Tick time: a camera spot with clear air to {@code spot}, whether or not the player is there yet; or null. */
+    @Nullable
+    static Plan find(ClientLevel level, LocalPlayer player, Spot spot, int preferSide, boolean wide) {
+        ClientSubLevel carriage = spot.carriage();
+        Scan scan = spot.scan();
         if (scan.place() == Place.NONE) return null;
-        Vector3d feet = feetLocal(carriage, player);
+        Vector3d feet = spot.feet();
         Vec3 chest = toWorld(carriage, new Vector3d(feet.x, feet.y + player.getBbHeight() * 0.6, feet.z));
 
         int first = preferSide >= 0 ? 1 : -1;
@@ -196,9 +213,9 @@ public final class CinematicShotFinder {
         return unblocked(level, player, camera, camera.add(forward(carriage).scale(CUT_AHEAD)));
     }
 
-    /** Tick time: no land between the camera and the player right now. */
-    static boolean sightClear(ClientLevel level, LocalPlayer player, ClientSubLevel carriage, Vector3d cameraLocal) {
-        Vector3d feet = feetLocal(carriage, player);
+    /** Tick time: no land between the camera and someone standing at {@code feet} right now. */
+    static boolean sightClear(ClientLevel level, LocalPlayer player, ClientSubLevel carriage, Vector3d feet,
+                              Vector3d cameraLocal) {
         Vec3 chest = toWorld(carriage, new Vector3d(feet.x, feet.y + player.getBbHeight() * 0.6, feet.z));
         return unblocked(level, player, chest, toWorld(carriage, cameraLocal));
     }
@@ -251,12 +268,12 @@ public final class CinematicShotFinder {
             new Vector3d(player.getX(), player.getY() + 0.05, player.getZ()));
     }
 
-    private static Vec3 toWorld(SubLevel carriage, Vector3d local) {
+    static Vec3 toWorld(SubLevel carriage, Vector3d local) {
         Vector3d w = carriage.logicalPose().transformPosition(new Vector3d(local));
         return new Vec3(w.x, w.y, w.z);
     }
 
-    private static Vector3d toLocal(SubLevel carriage, Vec3 world) {
+    static Vector3d toLocal(SubLevel carriage, Vec3 world) {
         return carriage.logicalPose().transformPositionInverse(new Vector3d(world.x, world.y, world.z));
     }
 
@@ -286,7 +303,7 @@ public final class CinematicShotFinder {
         return samples >= 3 && clear == samples;
     }
 
-    private static boolean deckUnder(LevelPlot plot, double x, double y, double z) {
+    static boolean deckUnder(LevelPlot plot, double x, double y, double z) {
         BlockPos column = BlockPos.containing(x, y, z);
         for (int dy = 0; dy <= 3; dy++) {
             if (solid(plot, column.below(dy))) return true;

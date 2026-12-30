@@ -486,6 +486,7 @@ neoForge {
             if (project.hasProperty('cinematicProbe')) {
                 // -PcinematicProbe=walk: only a walk along the roof during a shot, then a full-length one.
                 // -PcinematicProbe=rhythm: three minutes on Auto, logs the share of time in outside shots.
+                // -PcinematicProbe=approach: only shots that start before the player walks into view.
                 // -PcinematicProbe=variety: only wide shots, one at each of several distances.
                 systemProperty 'dungeontrain.cinematicProbe', (project.property('cinematicProbe').toString() ?: 'true')
             }

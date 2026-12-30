@@ -77,6 +77,11 @@ public final class CinematicProbe {
     /** Only Auto, standing still, for three minutes: logs the share of the time viewers saw an outside shot. */
     private static final boolean RHYTHM = "rhythm".equals(System.getProperty(PROPERTY));
     private static final int RHYTHM_TICKS = 3600;
+    /** Only shots that start early: walk out of a closed carriage, stop short, stop short again, open a menu. */
+    private static final boolean APPROACH = "approach".equals(System.getProperty(PROPERTY));
+    private static ClientSubLevel insideCarriage;
+    private static org.joml.Vector3d insideLocal;
+    private static float outYaw = 90f;
     private static final boolean VARIETY = "variety".equals(System.getProperty(PROPERTY));
     private static final double[] VARIETY_DISTANCES = {11, 22, 33, 44, 60};
     private static final boolean FIRST_BOOT_WEAK = System.getProperty("dungeontrain.cinematicPretendWeak") != null;
@@ -140,6 +145,10 @@ public final class CinematicProbe {
             }, RHYTHM_TICKS + 20));
             return s;
         }
+        if (APPROACH) {
+            addApproach(s);
+            return s;
+        }
         if (WALK_ONLY) {
             s.add(new Step("live", () -> {
                 LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
@@ -199,6 +208,66 @@ public final class CinematicProbe {
         s.add(new Step("ui-high", () -> row(CinematicShots.HIGH, false, "row-high"), () -> wantShot == null, 100));
         s.add(new Step("ui-off", () -> row(CinematicShots.OFF, false, "row-off"), () -> wantShot == null, 100));
         return s;
+    }
+
+    private static void addApproach(List<Step> s) {
+        Minecraft mc = Minecraft.getInstance();
+        s.add(new Step("live", () -> {
+            LiveFeedClientConfig.setCinematicShots(CinematicShots.OFF);
+            command("item replace entity @s armor.head with dungeontrain:live_headpiece");
+        }, LiveStreamController.get()::broadcastingLive, 2400));
+        s.add(new Step("walk-to-closed-carriage", () -> strides = 0, CinematicProbe::walk, MAX_STRIDES * 20 + 100));
+        s.add(new Step("inside", () -> {
+            insideCarriage = CinematicShotFinder.carriageUnder(mc.level, mc.player);
+            if (insideCarriage != null) insideLocal = CinematicShotFinder.feetLocal(insideCarriage, mc.player);
+            LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
+        }, () -> timer > 60, 80));
+        // The first walk also finds which end leads out.
+        s.add(new Step("early-starts-on-the-way-out", CinematicProbe::walkOut, () -> {
+            if (timer == 100) {
+                backInside();
+                outYaw = -outYaw;
+            }
+            if (timer == 140) walkOut();
+            return CinematicShotDirector.status().startsWith("early shot");
+        }, 300));
+        s.add(new Step("player-arrives-same-shot", CinematicProbe::logPlace,
+            () -> CinematicShotDirector.status().startsWith("shot:"), 150));
+        s.add(wait("followed-outside", 60));
+        s.add(new Step("back-inside", CinematicProbe::backInside, () -> timer > 200, 220));
+        s.add(new Step("early-starts-then-stop-short", CinematicProbe::walkOut,
+            () -> CinematicShotDirector.status().startsWith("early shot"), 150));
+        s.add(new Step("no-show-ends-at-7s", CinematicProbe::backInside,
+            () -> CinematicShotDirector.status().equals("waiting: after NO_SHOW"), 160));
+        // Past the ordinary gap but inside the 15 s pause: only the ordinary shot, once outside.
+        s.add(wait("ordinary-gap", 110));
+        s.add(new Step("pause-means-no-early-shot", CinematicProbe::walkOut, CinematicShotDirector::shooting, 200));
+        s.add(new Step("back-inside-again", CinematicProbe::backInside, () -> timer > 330, 350));
+        s.add(new Step("early-starts-before-menu", CinematicProbe::walkOut,
+            () -> CinematicShotDirector.status().startsWith("early shot"), 150));
+        s.add(new Step("menu-cuts-the-wait", () -> {
+            backInside();
+            mc.setScreen(new InventoryScreen(mc.player));
+        }, () -> !CinematicShotDirector.shooting(), 60));
+        s.add(new Step("done", () -> mc.setScreen(null), () -> true, 20));
+    }
+
+    private static void walkOut() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        logPlace();
+        mc.player.setYRot(outYaw);
+        mc.options.keyUp.setDown(true);
+    }
+
+    /** Stand still where the walk began: the same spot in the closed carriage, wherever the train is by now. */
+    private static void backInside() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.options.keyUp.setDown(false);
+        logPlace();
+        if (insideCarriage == null || insideLocal == null || insideCarriage.isRemoved()) return;
+        net.minecraft.world.phys.Vec3 at = CinematicShotFinder.toWorld(insideCarriage, insideLocal);
+        command("tp @s " + at.x + " " + (at.y + 0.1) + " " + at.z);
     }
 
     private static void addRoofWalk(List<Step> s) {

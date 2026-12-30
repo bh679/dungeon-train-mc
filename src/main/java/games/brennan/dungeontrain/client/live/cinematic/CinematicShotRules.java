@@ -25,6 +25,8 @@ public final class CinematicShotRules {
         LEFT_SPOT,
         /** Terrain or a carriage came between the camera and the player. */
         VIEW_BLOCKED,
+        /** An early shot ran out of patience: the player never walked into it. */
+        NO_SHOW,
         /** Frame rate or tick speed fell. */
         LOAD,
         /** The stream ended, the setting changed, or a photo needed the frames. */
@@ -59,6 +61,11 @@ public final class CinematicShotRules {
     /** After a shot the player's own moves cut short: the next one is due as soon as they can be seen again. */
     static final int MOVED_WAIT = 4 * SECOND;
 
+    /** An early shot looks at the spot ahead this long, waiting for the player to walk in. */
+    public static final int ARRIVE_WAIT = 7 * SECOND;
+    /** After a no-show, no early shot for this long, or pacing in a room would keep showing an empty doorway. */
+    public static final int NO_SHOW_PAUSE = 15 * SECOND;
+
     private CinematicShotRules() {}
 
     static Timing timing(CinematicShots mode, boolean passedCarriage, boolean smooth) {
@@ -87,7 +94,7 @@ public final class CinematicShotRules {
         return switch (cut) {
             case LOAD -> Math.max(base, loadWait(headroom.slowdowns()));
             case COMBAT -> COMBAT_WAIT;
-            case LEFT_SPOT, VIEW_BLOCKED, SCREEN -> Math.min(base, MOVED_WAIT);
+            case LEFT_SPOT, VIEW_BLOCKED, SCREEN, NO_SHOW -> Math.min(base, MOVED_WAIT);
             case TIME, STOPPED -> base;
         };
     }

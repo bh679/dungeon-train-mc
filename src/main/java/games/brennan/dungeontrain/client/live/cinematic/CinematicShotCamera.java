@@ -22,7 +22,8 @@ import java.util.List;
  * frame-interpolated pose, the one Sable draws its blocks with: a tick-time position would lag the
  * carriage it stands beside and shake. The aim follows the player with a little lag, in the
  * carriage's frame, so a jump or a step does not jerk the picture. The lens drifts slowly along
- * the train for the length of the shot.</p>
+ * the train for the length of the shot. An early shot looks at the spot the player is walking to until
+ * {@link #follow}, then turns to them with that same lag.</p>
  *
  * <p>Every few frames it checks that no carriage block stands between lens and player
  * ({@link CarriageOcclusion}); two failed checks in a row and it stops giving poses, which ends
@@ -41,14 +42,22 @@ final class CinematicShotCamera implements CinematicStreamPass.Shot {
     private final ClientSubLevel carriage;
     private final Vector3d cameraLocal;
     private final long startNanos = System.nanoTime();
+    /** The spot looked at until the player gets there; null once the camera follows the player. */
+    @Nullable private Vector3d waitLocal;
     @Nullable private Vector3d aimLocal;
     private long lastNanos = startNanos;
     private int frame;
     private int blockedStreak;
 
-    CinematicShotCamera(CinematicShotFinder.Plan plan) {
+    CinematicShotCamera(CinematicShotFinder.Plan plan, boolean waitForPlayer) {
         this.carriage = plan.carriage();
         this.cameraLocal = new Vector3d(plan.cameraLocal());
+        this.waitLocal = waitForPlayer ? new Vector3d(plan.anchorLocal()) : null;
+    }
+
+    /** The player is in view: turn to them and stay on them. */
+    void follow() {
+        waitLocal = null;
     }
 
     /** The lens in the carriage's frame right now, drift included. */
@@ -68,6 +77,10 @@ final class CinematicShotCamera implements CinematicStreamPass.Shot {
         if (pose == null) return null;
 
         Vec3 feet = player.getPosition(partialTick);
+        if (waitLocal != null) {
+            Vector3d spot = pose.transformPosition(new Vector3d(waitLocal));
+            feet = new Vec3(spot.x, spot.y, spot.z);
+        }
         Vec3 head = new Vec3(feet.x, feet.y + player.getEyeHeight() * 0.85, feet.z);
         Vector3d headLocal = pose.transformPositionInverse(new Vector3d(head.x, head.y, head.z));
         long now = System.nanoTime();

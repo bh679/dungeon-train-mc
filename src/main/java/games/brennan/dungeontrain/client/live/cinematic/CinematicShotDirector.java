@@ -40,6 +40,10 @@ import java.util.OptionalInt;
  * ({@link CarriageTrail}) get longer shots, more often, and so does a computer that stayed smooth
  * through its last shot ({@link CinematicHeadroom}).</p>
  *
+ * <p>A shot may start early: when the player is walking towards a spot that can be seen from outside
+ * ({@link CinematicApproach}), the camera looks at that spot and waits for them
+ * ({@link CinematicShotRules#ARRIVE_WAIT}). Its time starts counting when they walk in.</p>
+ *
  * <p>The drawing itself is {@link CinematicStreamPass}; this class only arms and disarms it. The
  * player's own screen is never touched.</p>
  */
@@ -72,6 +76,10 @@ public final class CinematicShotDirector {
     private static long lastVisibleTick;
     /** When no land last stood between the running shot's camera and the player. */
     private static long lastSightTick;
+    /** While the running shot waits for the player to walk in: when it gives up. 0 once they have, or never had to. */
+    private static long arriveBy;
+    /** No early shot before this. */
+    private static long nextEarlyTick;
     private static int loadOkStreak;
     /** Ticks in a row the running shot has been below its bar. */
     private static int slowTicks;
@@ -113,6 +121,7 @@ public final class CinematicShotDirector {
         tick++;
         TICK_RATE.sample(System.nanoTime(), level.getGameTime());
         trackCarriage(player);
+        CinematicApproach.track(level, player);
 
         CinematicShots mode = LiveFeedClientConfig.cinematicShots();
         if (mode == CinematicShots.OFF || !LiveStreamController.get().broadcastingLive()) {
@@ -132,7 +141,7 @@ public final class CinematicShotDirector {
         if (plan != null) {
             if (reason == null && !loadOk) reason = Cut.LOAD;
             if (reason == null) reason = shotProblem(level, player);
-            if (reason == null && tick >= shotEndTick) reason = Cut.TIME;
+            if (reason == null && arriveBy == 0 && tick >= shotEndTick) reason = Cut.TIME;
             if (reason != null) cut(reason);
             return;
         }
@@ -154,16 +163,33 @@ public final class CinematicShotDirector {
         CinematicShotFinder.Plan found = nextWide || probing
             ? CinematicShotFinder.find(level, player, preferSide, true) : null;
         if (found == null && !probing) found = CinematicShotFinder.find(level, player, preferSide, false);
-        if (found == null) {
-            status = "waiting: no visible spot";
+        if (found != null) {
+            start(mode, found, false);
             return;
         }
-        start(mode, found);
+        CinematicShotFinder.Plan ahead = probing ? null : findAhead(level, player);
+        if (ahead != null) {
+            start(mode, ahead, true);
+            return;
+        }
+        status = "waiting: no visible spot";
     }
 
-    private static void start(CinematicShots mode, CinematicShotFinder.Plan found) {
+    /** A shot of the spot the player is walking to, or null. Only while they can't be seen where they are. */
+    @Nullable
+    private static CinematicShotFinder.Plan findAhead(ClientLevel level, LocalPlayer player) {
+        if (tick < nextEarlyTick) return null;
+        CinematicShotFinder.Spot spot = CinematicApproach.spotAhead(level, player);
+        if (spot == null) return null;
+        CinematicShotFinder.Plan found = nextWide
+            ? CinematicShotFinder.find(level, player, spot, preferSide, true) : null;
+        return found != null ? found : CinematicShotFinder.find(level, player, spot, preferSide, false);
+    }
+
+    private static void start(CinematicShots mode, CinematicShotFinder.Plan found, boolean early) {
         plan = found;
-        camera = new CinematicShotCamera(found);
+        camera = new CinematicShotCamera(found, early);
+        arriveBy = early ? tick + CinematicShotRules.ARRIVE_WAIT : 0;
         shotOnPassedCarriage = onPassedCarriage();
         shotEndTick = tick + CinematicShotRules.shotTicks(mode, shotOnPassedCarriage, headroom);
         shotStartTick = tick;
@@ -175,12 +201,25 @@ public final class CinematicShotDirector {
         preferSide = -found.side();
         nextWide = !found.wide();
         CinematicStreamPass.arm(LiveStreamController.get().outsideSink(), camera);
-        status = "shot: " + found.place();
-        log("[DungeonTrain] cinematic shot: {} {} at {} blocks, side {}, {} carriage, {} computer, up to {} s",
+        status = (early ? "early shot: " : "shot: ") + found.place();
+        log("[DungeonTrain] cinematic shot: {} {} at {} blocks, side {}, {} carriage, {} computer, up to {} s{}",
             found.wide() ? "wide" : "close", found.place(),
             Math.round(found.distance()), found.side(), shotOnPassedCarriage ? "passed" : "new",
             headroom.smooth() ? "smooth" : "ordinary",
-            (shotEndTick - tick) / 20);
+            (shotEndTick - tick) / 20, early ? ", early: waiting for the player" : "");
+    }
+
+    /** The player walked into an early shot: its time starts now, and the camera follows them. */
+    private static void arrive(CinematicShotCamera cam, CinematicShotFinder.Place place) {
+        long left = arriveBy - tick;
+        arriveBy = 0;
+        shotOnPassedCarriage = onPassedCarriage();
+        shotEndTick = tick + CinematicShotRules.shotTicks(LiveFeedClientConfig.cinematicShots(), shotOnPassedCarriage, headroom);
+        lastVisibleTick = tick;
+        cam.follow();
+        status = "shot: " + place;
+        log("[DungeonTrain] cinematic shot: the player walked in after {} s, up to {} s from here",
+            Math.round((CinematicShotRules.ARRIVE_WAIT - left) / 2.0) / 10.0, (shotEndTick - tick) / 20);
     }
 
     private static void cut(Cut reason) {
@@ -189,6 +228,8 @@ public final class CinematicShotDirector {
         CinematicStreamPass.disarm();
         plan = null;
         camera = null;
+        arriveBy = 0;
+        if (reason == Cut.NO_SHOW) nextEarlyTick = tick + CinematicShotRules.NO_SHOW_PAUSE;
         CinematicShots mode = LiveFeedClientConfig.cinematicShots();
         headroom = headroom.after(reason, tick - shotStartTick, lowestFps, lowestTps);
         nextShotTick = tick + CinematicShotRules.waitTicks(mode, onPassedCarriage(), headroom, reason);
@@ -224,13 +265,23 @@ public final class CinematicShotDirector {
         // The camera rides the carriage it was framed on, even once the player is on the next one.
         ClientSubLevel carriage = p.carriage();
         if (carriage.isRemoved()) return Cut.LEFT_SPOT;
-        if (tick % FIND_EVERY == 0 && visibleFrom(p.side(), level, player)) lastVisibleTick = tick;
-        if (tick - lastVisibleTick >= HIDDEN_GRACE) return Cut.LEFT_SPOT;
+        Vector3d feet = CinematicShotFinder.feetLocal(carriage, player);
+        double fromAnchor = Math.abs(feet.x - p.anchorLocal().x);
+        if (arriveBy > 0 && tick % VIEW_CHECK_EVERY == 0 && fromAnchor <= LEASH
+                && visibleFrom(p.side(), level, player)) {
+            arrive(cam, p.place());
+        }
+        boolean waiting = arriveBy > 0;
+        if (waiting && tick >= arriveBy) return Cut.NO_SHOW;
+        if (!waiting) {
+            if (tick % FIND_EVERY == 0 && visibleFrom(p.side(), level, player)) lastVisibleTick = tick;
+            if (tick - lastVisibleTick >= HIDDEN_GRACE) return Cut.LEFT_SPOT;
+        }
         if (tick % VIEW_CHECK_EVERY != 0) return null;
-        if (Math.abs(CinematicShotFinder.feetLocal(carriage, player).x - p.anchorLocal().x) > LEASH) return Cut.LEFT_SPOT;
+        if (!waiting && fromAnchor > LEASH) return Cut.LEFT_SPOT;
         Vector3d lens = cam.cameraLocalNow();
         if (!CinematicShotFinder.cameraClear(level, player, carriage, lens)) return Cut.VIEW_BLOCKED;
-        if (CinematicShotFinder.sightClear(level, player, carriage, lens)) lastSightTick = tick;
+        if (CinematicShotFinder.sightClear(level, player, carriage, waiting ? p.anchorLocal() : feet, lens)) lastSightTick = tick;
         if (tick - lastSightTick >= SIGHT_GRACE) return Cut.VIEW_BLOCKED;
         return null;
     }
@@ -284,6 +335,8 @@ public final class CinematicShotDirector {
         TRAIL.reset();
         TICK_RATE.reset();
         nextShotTick = 0;
+        nextEarlyTick = 0;
+        CinematicApproach.reset();
         loadOkStreak = 0;
         headroom = CinematicHeadroom.UNKNOWN;
     }

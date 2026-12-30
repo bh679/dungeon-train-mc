@@ -88,6 +88,15 @@ class CinematicShotRulesTest {
     }
 
     @Test
+    @DisplayName("An early shot waits 7 s; a no-show frees ordinary shots within 4 s and early ones after 15 s")
+    void noShow() {
+        assertEquals(140, CinematicShotRules.ARRIVE_WAIT);
+        assertEquals(300, CinematicShotRules.NO_SHOW_PAUSE);
+        assertEquals(80, CinematicShotRules.waitTicks(CinematicShots.AUTO, false, UNKNOWN, Cut.NO_SHOW));
+        assertEquals(60, CinematicShotRules.waitTicks(CinematicShots.HIGH, true, SMOOTH, Cut.NO_SHOW));
+    }
+
+    @Test
     @DisplayName("Off never shows a shot")
     void offShowsNothing() {
         assertEquals(0, CinematicShotRules.shotTicks(CinematicShots.OFF, true, UNKNOWN));
