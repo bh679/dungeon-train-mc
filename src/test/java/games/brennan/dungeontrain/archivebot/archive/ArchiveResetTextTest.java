@@ -69,4 +69,30 @@ class ArchiveResetTextTest {
             }
         }
     }
+
+    @Test
+    void everyPageOfASingleReversalSaysItHappensAtDeath() throws IOException {
+        JsonObject en = read(langDir().resolve("en_us.json"));
+        String r = "gui.dungeontrain.archive.reverse.";
+        for (String key : List.of(r + "booked", r + "change", r + "confirm.body", r + "done.body")) {
+            assertTrue(en.get(key).getAsString().contains("when you die") || en.get(key).getAsString().contains("When you die"), key);
+        }
+    }
+
+    @Test
+    void everyLanguageHasTheReversalPagesWithTheirNumbers() throws IOException {
+        JsonObject en = read(langDir().resolve("en_us.json"));
+        List<String> keys = en.keySet().stream().filter(k -> k.startsWith("gui.dungeontrain.archive.reverse.")).toList();
+        assertFalse(keys.isEmpty());
+        try (Stream<Path> s = Files.list(langDir())) {
+            for (Path file : s.filter(p -> p.getFileName().toString().endsWith(".json")).toList()) {
+                JsonObject lang = read(file);
+                for (String key : keys) {
+                    assertTrue(lang.has(key), file.getFileName() + " is missing " + key);
+                    assertEquals(count(en.get(key).getAsString(), "%s"), count(lang.get(key).getAsString(), "%s"),
+                        file.getFileName() + " " + key);
+                }
+            }
+        }
+    }
 }

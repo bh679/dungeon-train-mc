@@ -140,7 +140,15 @@ public final class ArchiveStore {
             }
         }
         boolean booked = r.has("booked") && r.get("booked").isJsonPrimitive() && r.get("booked").getAsBoolean();
-        return new ArchiveResetPrice(count(r, "resets"), count(r, "apples"), slots, booked, count(r, "bookedFor"));
+        return new ArchiveResetPrice(count(r, "resets"), count(r, "apples"), slots, booked, count(r, "bookedFor"),
+            reversals(r));
+    }
+
+    private static List<String> reversals(JsonObject reset) {
+        List<String> out = new ArrayList<>();
+        if (!reset.has("reversals") || !reset.get("reversals").isJsonArray()) return out;
+        for (JsonElement e : reset.getAsJsonArray("reversals")) if (e.isJsonPrimitive()) out.add(e.getAsString());
+        return out;
     }
 
     private static JsonObject encodeReset(ArchiveResetPrice reset) {
@@ -158,6 +166,11 @@ public final class ArchiveStore {
             slots.add(s);
         }
         r.add("slots", slots);
+        if (!reset.reversals().isEmpty()) {
+            JsonArray reversals = new JsonArray();
+            reset.reversals().forEach(reversals::add);
+            r.add("reversals", reversals);
+        }
         return r;
     }
 

@@ -213,6 +213,12 @@ public final class ArchiveBotBookEvents {
         send(player, bot, "", PENDING_SORT.get(player.getUUID()));
     }
 
+    /** The player confirmed the reversal of one level of {@code perkId}. The screen is told the result either way. */
+    public static void onReverse(ServerPlayer player, ArchiveBotEntity bot, String perkId) {
+        ArchiveResetEvents.bookReversal(player, perkId);
+        send(player, bot, "", PENDING_SORT.get(player.getUUID()));
+    }
+
     /**
      * The player asked to print {@code key} from My Reads: needs a print point and a book that can be
      * built again. The printed copy goes to their inventory (dropped if full).

@@ -5,6 +5,9 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.PerkBalances;
 import games.brennan.dungeonperks.perks.PerkPoints;
 import games.brennan.dungeonperks.perks.PerkSpend;
+import games.brennan.dungeonperks.perks.PerkRegistry;
+import games.brennan.dungeonperks.perks.PerkTree;
+import games.brennan.dungeonperks.perks.PerkTreeLoader;
 import games.brennan.dungeonperks.perks.Perks;
 import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.backup.PlayerBackupEvents;
@@ -14,7 +17,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The server side of the Reset perks program: what a hand-over counts for, booking the reset, and the reset
@@ -50,7 +57,8 @@ public final class ArchiveResetEvents {
         ArchiveResetPrice price = record.reset();
         int need = ArchiveResetPrice.applesFor(used);
         return new ArchiveState.Reset(used, Math.min(price.apples(), need), need, price.booksDone(used),
-            ArchiveResetPrice.booksFor(used), price.lines(used), RunIntegrity.isOffRecord(player), price.booked());
+            ArchiveResetPrice.booksFor(used), price.lines(used), RunIntegrity.isOffRecord(player), price.booked(),
+            price.apples(), price.reversals());
     }
 
     /** The first line of the list {@code held} fits that still wants some; empty when there is none. */
@@ -196,6 +204,70 @@ public final class ArchiveResetEvents {
         PlayerBackupEvents.progressChanged(player);
         LOGGER.info("[DungeonTrain] Archive: {} died with a reset booked, {} Advancement Point(s) back",
             player.getScoreboardName(), used);
+        return true;
+    }
+
+    // ---- one level at a time ----
+
+    /**
+     * Book the reversal of one level of {@code perkId}, paid for with a Cosmic Apple already handed in. Like
+     * a whole reset it waits for the player's next death ({@link #applyReversals}).
+     *
+     * @return true when it was booked
+     */
+    static boolean bookReversal(ServerPlayer player, String perkId) {
+        if (!canBook(player.isAlive(), TributeRoomVisitSessions.isVisiting(player.getUUID()))) return false;
+        PerkRegistry.bootstrap();
+        Optional<ArchiveRecord> booked = reversalRecord(ArchiveStore.read(player.getUUID()),
+            RunIntegrity.isOffRecord(player), PerkTreeLoader.get(), Perks.state(player).unlocks(), perkId, PerkRegistry::isBuilt);
+        if (booked.isEmpty()) return false;
+        ArchiveStore.save(player.getUUID(), booked.get());
+        PlayerBackupEvents.progressChanged(player);
+        LOGGER.info("[DungeonTrain] Archive: {} booked a reversal of one level of {}", player.getScoreboardName(), perkId);
+        return true;
+    }
+
+    /**
+     * {@code record} with one level of {@code perkId} booked and its apple spent. Empty when it may not be:
+     * the program is locked, the run is off the record, no apple is handed in, a whole reset is booked, or
+     * the level can't come off once the reversals already booked have ({@link ArchiveReversals}).
+     */
+    static Optional<ArchiveRecord> reversalRecord(ArchiveRecord record, boolean offRecord, PerkTree tree,
+                                                  Map<String, Integer> unlocks, String perkId,
+                                                  java.util.function.Predicate<String> built) {
+        if (offRecord || !record.programs().contains(ArchiveProgram.RESET_PERKS)) return Optional.empty();
+        ArchiveResetPrice price = record.reset();
+        if (!price.canPayReversal()) return Optional.empty();
+        Map<String, Integer> left = ArchiveReversals.apply(tree, unlocks, price.reversals(), built).levels();
+        if (!ArchiveReversals.allowed(tree, left, perkId, built)) return Optional.empty();
+        return Optional.of(record.withResetPrice(price.withReversal(perkId)));
+    }
+
+    /**
+     * The player died: carry out their booked reversals, if they have any. Active points spent this life go
+     * back to the balance first, as for a whole reset. A reversal that can't be made any more gives its
+     * apple back.
+     *
+     * @return true when there were any
+     */
+    static boolean applyReversals(ServerPlayer player) {
+        ArchiveRecord record = ArchiveStore.read(player.getUUID());
+        List<String> booked = record.reset().reversals();
+        if (!resetsOnDeath(!booked.isEmpty(), RunIntegrity.isOffRecord(player), PerksGate.isOn())) return false;
+        Map<String, Integer> before = Perks.state(player).unlocks();
+        ArchiveReversals.Applied after = ArchiveReversals.apply(PerkTreeLoader.get(), before, booked);
+        // Settled first: whatever happens next, the same reversals are never carried out twice.
+        ArchiveStore.save(player.getUUID(), record.withResetPrice(record.reset().afterReversals(after.failed())));
+        PerkPoints.refundAll(player);
+        Set<String> touched = new HashSet<>(booked);
+        for (String id : touched) {
+            int level = after.levels().getOrDefault(id, 0);
+            if (level < before.getOrDefault(id, 0)) Perks.setUnlockLevel(player, id, level);
+        }
+        PerkBalances.sync(player);
+        PlayerBackupEvents.progressChanged(player);
+        LOGGER.info("[DungeonTrain] Archive: {} died with {} reversal(s) booked, {} could not be made",
+            player.getScoreboardName(), booked.size(), after.failed());
         return true;
     }
 }

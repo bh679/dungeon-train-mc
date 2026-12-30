@@ -40,16 +40,11 @@ final class ArchiveResetView {
     // ---- the price ------------------------------------------------------------------------------
 
     static void price(ArchiveCanvas c, int x, int y, int w, int h, ArchiveState.Reset r, int page,
-                      IntConsumer turn, Runnable reset) {
-        c.fitted(ArchiveViews.name(ArchiveProgram.RESET_PERKS), x, y + 1, 1.2f, (int) (w * 0.55f), ArchiveCanvas.AMBER);
+                      IntConsumer turn, Runnable reset, Runnable back) {
+        c.fitted(ArchiveCanvas.tr("gui.dungeontrain.archive.reverse.card_all"), x, y + 1, 1.2f, (int) (w * 0.55f), ArchiveCanvas.AMBER);
         String used = ArchiveCanvas.tr(K + "used", r.used());
         float us = c.fitScale(used, 0.7f, (int) (w * 0.42f));
         c.text(used, x + w - c.width(used, us), y + 3, us, ArchiveCanvas.MID);
-        if (r.offRecord() || r.booked() || r.used() <= 0) {
-            String why = ArchiveCanvas.tr(K + (r.offRecord() ? "free_play" : r.booked() ? "booked" : "none"));
-            c.wrapped(why, x + 4, y + h / 2 - 8, 0.85f, w - 8, 3, ArchiveCanvas.MID);
-            return;
-        }
         apples(c, x, y + 16, w, r);
         int pages = pages(r, h);
         int p = Math.floorMod(page, pages);
@@ -65,6 +60,28 @@ final class ArchiveResetView {
         }
         c.fitted(ArchiveCanvas.tr(K + (r.paid() ? "paid" : "give")), x, y + h - 21, 0.6f, w, ArchiveCanvas.MID);
         button(c, x, y + h, r.paid(), reset);
+        String no = "< " + ArchiveCanvas.tr("gui.back");
+        c.button(no, x + w - c.width(no, 0.7f) - 8, y + h - c.lineHeight(0.7f) - 4, 0.7f, back);
+    }
+
+    /** Whether there is a price to pay now. If not, {@link #closed} says why. */
+    static boolean open(ArchiveState.Reset r) {
+        return !r.offRecord() && !r.booked() && r.used() > 0;
+    }
+
+    /** The program with nothing to pay for: Free Play, a reset already booked, or no perks yet. */
+    static void closed(ArchiveCanvas c, int x, int y, int w, int h, ArchiveState.Reset r) {
+        heading(c, x, y, w, r);
+        String why = ArchiveCanvas.tr(K + (r.offRecord() ? "free_play" : r.booked() ? "booked" : "none"));
+        c.wrapped(why, x + 4, y + h / 2 - 8, 0.85f, w - 8, 3, ArchiveCanvas.MID);
+    }
+
+    /** RESET PERKS and the points used, across the top. */
+    static void heading(ArchiveCanvas c, int x, int y, int w, ArchiveState.Reset r) {
+        c.fitted(ArchiveViews.name(ArchiveProgram.RESET_PERKS), x, y + 1, 1.2f, (int) (w * 0.55f), ArchiveCanvas.AMBER);
+        String used = ArchiveCanvas.tr(K + "used", r.used());
+        float us = c.fitScale(used, 0.7f, (int) (w * 0.42f));
+        c.text(used, x + w - c.width(used, us), y + 3, us, ArchiveCanvas.MID);
     }
 
     private static void apples(ArchiveCanvas c, int x, int y, int w, ArchiveState.Reset r) {
@@ -176,20 +193,31 @@ final class ArchiveResetView {
     }
 
     static void confirm(ArchiveCanvas c, int x, int y, int w, int h, int points, Runnable back, Runnable reset) {
+        ask(c, x, y, w, h, ArchiveCanvas.tr(K + "confirm"), ArchiveCanvas.tr(K + "confirm.body", points),
+            ArchiveCanvas.tr(K + "confirm.yes"), back, reset);
+    }
+
+    /** "Are you sure?": a title, what will happen, Back and {@code yes}. */
+    static void ask(ArchiveCanvas c, int x, int y, int w, int h, String title, String body, String yes,
+                    Runnable back, Runnable run) {
         int cx = x + w / 2;
-        int by = titled(c, x, y, w, h, ArchiveCanvas.tr(K + "confirm"), ArchiveCanvas.tr(K + "confirm.body", points));
+        int by = titled(c, x, y, w, h, title, body);
         String no = "< " + ArchiveCanvas.tr("gui.back");
-        String yes = ArchiveCanvas.tr(K + "confirm.yes");
         int bx = cx - (c.width(no, BODY) + c.width(yes, BODY) + 26) / 2;
         bx += c.button(no, bx, by, BODY, back) + 10;
-        c.button(yes, bx, by, BODY, reset);
+        c.button(yes, bx, by, BODY, run);
     }
 
     // ---- done -----------------------------------------------------------------------------------
 
     static void done(ArchiveCanvas c, int x, int y, int w, int h, int points, Runnable home) {
-        int by = titled(c, x, y, w, h, ArchiveCanvas.tr(K + "done"), ArchiveCanvas.tr(K + "done.body"));
-        String back = "< " + ArchiveCanvas.tr("gui.dungeontrain.archive.home");
-        c.button(back, x + w / 2 - (c.width(back, BODY) + 8) / 2, by, BODY, home);
+        tell(c, x, y, w, h, ArchiveCanvas.tr(K + "done"), ArchiveCanvas.tr(K + "done.body"),
+            "< " + ArchiveCanvas.tr("gui.dungeontrain.archive.home"), home);
+    }
+
+    /** A result page: a title, what happened, and one button. */
+    static void tell(ArchiveCanvas c, int x, int y, int w, int h, String title, String body, String label, Runnable run) {
+        int by = titled(c, x, y, w, h, title, body);
+        c.button(label, x + w / 2 - (c.width(label, BODY) + 8) / 2, by, BODY, run);
     }
 }

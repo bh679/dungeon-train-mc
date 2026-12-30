@@ -9,6 +9,7 @@ import games.brennan.dungeontrain.net.ArchiveBoardRequestPacket;
 import games.brennan.dungeontrain.net.ArchiveClosedPacket;
 import games.brennan.dungeontrain.net.ArchivePrintPacket;
 import games.brennan.dungeontrain.net.ArchiveResetPacket;
+import games.brennan.dungeontrain.net.ArchiveReversePacket;
 import games.brennan.dungeontrain.net.ArchiveSortPacket;
 import games.brennan.dungeontrain.net.ArchiveStateRequestPacket;
 import net.minecraft.client.Minecraft;
@@ -53,6 +54,11 @@ public final class ArchiveBotScreen extends Screen {
     private final java.util.ArrayDeque<Behind> behind = new java.util.ArrayDeque<>();
     private int rowPage;
     private int readsPage;
+    /** Where the player is in the Reset perks program: its two cards, all perks, or one level at a time. */
+    private enum ResetPart { CARDS, ALL, ONE }
+
+    private ResetPart resetPart = ResetPart.CARDS;
+    private final ArchiveReversePane reverse;
     private int resetPage;
     /** The Reset perks page is asking "are you sure?". */
     private boolean confirmReset;
@@ -76,6 +82,7 @@ public final class ArchiveBotScreen extends Screen {
         this.entityId = entityId;
         this.intro = intro;
         this.gift = gift;
+        this.reverse = new ArchiveReversePane(perk -> PacketDistributor.sendToServer(new ArchiveReversePacket(entityId, perk)));
     }
 
     /** Milliseconds into the opening, starting the clock on the first call. */
@@ -101,6 +108,7 @@ public final class ArchiveBotScreen extends Screen {
             if (next.reset().booked()) resetDone = resetAsked;
             resetAsked = 0;
         }
+        reverse.accept(next.reset());
         ArchiveProgram.byId(next.justUnlocked()).ifPresent(p -> {
             celebrating = p;
             page = Page.UNLOCKED;
@@ -170,9 +178,15 @@ public final class ArchiveBotScreen extends Screen {
     }
 
     private void leaveReset() {
+        openReset(ResetPart.CARDS);
+        resetDone = 0;
+    }
+
+    private void openReset(ResetPart part) {
+        resetPart = part;
         resetPage = 0;
         confirmReset = false;
-        resetDone = 0;
+        reverse.leave();
     }
 
     private void resetPerks() {
@@ -280,14 +294,31 @@ public final class ArchiveBotScreen extends Screen {
                 else ArchiveBoardViews.list(c, x, y, w, h, openBoard, rowPage, this::turnBoards, this::leaveBoard, this::openBoard);
             }
             case MY_READS -> ArchiveViews.reads(c, x, y, w, h, state, readsPage, this::print);
-            case RESET_PERKS -> {
-                if (resetDone > 0) ArchiveResetView.done(c, x, y, w, h, resetDone, this::home);
-                else if (confirmReset && state.reset().paid()) ArchiveResetView.confirm(c, x, y, w, h, state.reset().used(),
-                    () -> confirmReset = false, this::resetPerks);
-                else ArchiveResetView.price(c, x, y, w, h, state.reset(), resetPage, this::turnReset, () -> confirmReset = true);
-            }
+            case RESET_PERKS -> resetPage(c, x, y, w, h);
             default -> ArchiveViews.comingSoon(c, x, y, w, h, program);
         }
+    }
+
+    private void resetPage(ArchiveCanvas c, int x, int y, int w, int h) {
+        ArchiveState.Reset r = state.reset();
+        if (resetDone > 0) ArchiveResetView.done(c, x, y, w, h, resetDone, this::home);
+        else if (!ArchiveResetView.open(r)) ArchiveResetView.closed(c, x, y, w, h, r);
+        else if (confirmReset && r.paid()) {
+            ArchiveResetView.confirm(c, x, y, w, h, r.used(), () -> confirmReset = false, this::resetPerks);
+        } else {
+            switch (resetPart) {
+                case CARDS -> ArchiveResetCards.paint(c, x, y, w, h, r, () -> openReset(ResetPart.ONE), () -> openReset(ResetPart.ALL));
+                case ALL -> ArchiveResetView.price(c, x, y, w, h, r, resetPage, this::turnReset, () -> confirmReset = true,
+                    () -> openReset(ResetPart.CARDS));
+                case ONE -> reverse.paint(c, x, y, w, h, r, () -> openReset(ResetPart.CARDS));
+            }
+        }
+    }
+
+    /** The Reverse One Point menu is what the player sees now. */
+    private boolean reversing() {
+        return page == Page.PROGRAM && program == ArchiveProgram.RESET_PERKS && resetPart == ResetPart.ONE
+            && state != null && resetDone <= 0 && ArchiveResetView.open(state.reset());
     }
 
     private String botName() {
@@ -370,7 +401,8 @@ public final class ArchiveBotScreen extends Screen {
             return true;
         }
         if (page == Page.PROGRAM && program == ArchiveProgram.RESET_PERKS && state != null) {
-            turnReset(scrollY < 0 ? 1 : -1);
+            if (reversing()) reverse.scroll(mouseX, mouseY, scrollY);
+            else if (resetPart == ResetPart.ALL) turnReset(scrollY < 0 ? 1 : -1);
             return true;
         }
         if (page == Page.PROGRAM && program == ArchiveProgram.MY_READS && state != null && !state.reads().isEmpty()) {
@@ -380,6 +412,12 @@ public final class ArchiveBotScreen extends Screen {
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0 && reversing() && reverse.drag(mouseX, mouseY, dragX, dragY)) return true;
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
