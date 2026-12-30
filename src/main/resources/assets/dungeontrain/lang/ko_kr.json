@@ -1767,6 +1767,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$s님이 노선을 떠났습니다",
   "death.attack.dungeontrain.walked_away": "%1$s님이 노선에서 걸어 나갔습니다",
   "death.attack.dungeontrain.walked_away.player": "%1$s님이 노선에서 걸어 나갔습니다",
+  "death.attack.dungeontrain.killed_while_away": "%1$s이(가) 자리를 비운 사이에 죽었습니다",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$s이(가) 자리를 비운 사이에 죽었습니다",
   "gui.dungeontrain.death.leave_line": "노선을 떠나기",
   "gui.dungeontrain.death.update_button": "⬆ v%s로 업데이트",
   "gui.dungeontrain.death.update_sub.other": "%1$s 열기, 릴리스 %2$s개 뒤처져 있어요",

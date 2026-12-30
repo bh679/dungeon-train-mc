@@ -1767,6 +1767,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$s meninggalkan landasan",
   "death.attack.dungeontrain.walked_away": "%1$s berlalu meninggalkan landasan",
   "death.attack.dungeontrain.walked_away.player": "%1$s berlalu meninggalkan landasan",
+  "death.attack.dungeontrain.killed_while_away": "%1$s terbunuh semasa tiada",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$s terbunuh semasa tiada",
   "gui.dungeontrain.death.leave_line": "Tinggalkan landasan",
   "gui.dungeontrain.death.update_button": "⬆ Kemas kini ke v%s",
   "gui.dungeontrain.death.update_sub.other": "Membuka %1$s, anda ketinggalan %2$s keluaran",

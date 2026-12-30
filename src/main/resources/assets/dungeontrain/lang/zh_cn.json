@@ -1767,6 +1767,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$s 离开了轨道",
   "death.attack.dungeontrain.walked_away": "%1$s 走离了铁道",
   "death.attack.dungeontrain.walked_away.player": "%1$s 走离了铁道",
+  "death.attack.dungeontrain.killed_while_away": "%1$s 在离开期间被杀死了",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$s 在离开期间被杀死了",
   "gui.dungeontrain.death.leave_line": "离开铁道",
   "gui.dungeontrain.death.update_button": "⬆ 更新到 v%s",
   "gui.dungeontrain.death.update_sub.other": "打开 %1$s，你落后了 %2$s 个版本",

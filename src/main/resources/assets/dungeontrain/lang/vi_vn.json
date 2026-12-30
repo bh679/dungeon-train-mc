@@ -1767,6 +1767,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$s đã rời tuyến đường",
   "death.attack.dungeontrain.walked_away": "%1$s đã bỏ tuyến đường mà đi",
   "death.attack.dungeontrain.walked_away.player": "%1$s đã bỏ tuyến đường mà đi",
+  "death.attack.dungeontrain.killed_while_away": "%1$s đã bị giết khi đang vắng mặt",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$s đã bị giết khi đang vắng mặt",
   "gui.dungeontrain.death.leave_line": "Rời tuyến đường",
   "gui.dungeontrain.death.update_button": "⬆ Cập nhật lên v%s",
   "gui.dungeontrain.death.update_sub.other": "Mở %1$s, bạn đang chậm %2$s bản phát hành",

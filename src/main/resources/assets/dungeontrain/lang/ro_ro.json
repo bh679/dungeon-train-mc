@@ -2081,6 +2081,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$s a părăsit linia",
   "death.attack.dungeontrain.walked_away": "%1$s a plecat de pe linie",
   "death.attack.dungeontrain.walked_away.player": "%1$s a plecat de pe linie",
+  "death.attack.dungeontrain.killed_while_away": "%1$s a fost ucis cât timp a lipsit",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$s a fost ucis cât timp a lipsit",
   "gui.dungeontrain.death.leave_line": "Părăsește linia",
   "gui.dungeontrain.death.update_button": "⬆ Actualizează la v%s",
   "gui.dungeontrain.death.update_sub.one": "Deschide %1$s, ești cu %2$s lansare în urmă",

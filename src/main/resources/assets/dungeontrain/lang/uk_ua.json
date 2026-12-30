@@ -2081,6 +2081,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$s зійшов з колії",
   "death.attack.dungeontrain.walked_away": "%1$s пішов геть від колії",
   "death.attack.dungeontrain.walked_away.player": "%1$s пішов геть від колії",
+  "death.attack.dungeontrain.killed_while_away": "%1$s загинув, поки був відсутній",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$s загинув, поки був відсутній",
   "gui.dungeontrain.death.leave_line": "Залишити лінію",
   "gui.dungeontrain.death.update_button": "⬆ Оновити до v%s",
   "gui.dungeontrain.death.update_sub.one": "Відкриває %1$s, ти відстаєш на %2$s випуск",

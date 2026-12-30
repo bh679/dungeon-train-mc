@@ -1813,6 +1813,8 @@
   "death.attack.dungeontrain.left_the_line.player": "%1$s a quitté la ligne",
   "death.attack.dungeontrain.walked_away": "%1$s s'est éloigné de la ligne",
   "death.attack.dungeontrain.walked_away.player": "%1$s s'est éloigné de la ligne",
+  "death.attack.dungeontrain.killed_while_away": "%1$s a été tué pendant son absence",
+  "death.attack.dungeontrain.killed_while_away.player": "%1$s a été tué pendant son absence",
   "gui.dungeontrain.death.leave_line": "Quitter la ligne",
   "gui.dungeontrain.death.update_button": "⬆ Passer à la v%s",
   "gui.dungeontrain.death.update_sub.one": "Ouvre %1$s, tu as %2$s version de retard",

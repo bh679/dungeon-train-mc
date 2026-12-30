@@ -1,0 +1,15 @@
+{
+  "id": "shared-world-leave-rejoin",
+  "version": "0.3039.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Multiplayer fix",
+  "summary": "Leaving and rejoining a shared world behaves better.",
+  "highlights": [],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
