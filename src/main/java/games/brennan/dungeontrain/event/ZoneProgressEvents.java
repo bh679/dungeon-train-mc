@@ -39,7 +39,8 @@ import java.util.List;
  *       whole cycle and come back to the Nether. Not the Nether pass index — Lap 2 of the first cycle
  *       has Nether bands of its own, which must not count.</li>
  *   <li>{@code reached_overworld_again} ("Re-Over-World") — on plain overworld once the player is on
- *       the second or later cycle repeat ({@link DisintegrationBand#cyclePassIndex} ≥ 1) AND outside
+ *       the second or later cycle repeat ({@link DisintegrationBand#cyclePassIndex} ≥ 1), inside an
+ *       overworld slot of the band order ({@link WorldGenCycle#isInOverworldSlot}) AND outside
  *       every band's approach-or-band window, so it lands on the overworld that follows the whole
  *       journey rather than a gap between bands.</li>
  * </ul>
@@ -92,8 +93,11 @@ public final class ZoneProgressEvents {
             // the first pass is behind the player, and outside every band's approach window: the gaps
             // between bands read as OVERWORLD to zoneAt but the world has not settled back yet (the
             // upside-down entry lead-in / exit fade, and each later band's lead gap, fade and core).
+            // The zone test only knows the End, so the column must also sit in an overworld slot of the
+            // band order: the Nether passes, the ends of an End slot and the mix zone read OVERWORLD too.
             if (DisintegrationBand.zoneAt(level, px) == Disintegration.Zone.OVERWORLD
                 && DisintegrationBand.cyclePassIndex(level, px) >= 1
+                && WorldGenCycle.fromConfig().isInOverworldSlot(px)
                 && !UpsideDownBand.isInBandEntryLeadOrExit(level, px)
                 && !ChuncksBand.isInApproachOrBand(level, px)
                 && !SpheresBand.isInApproachOrBand(level, px)
