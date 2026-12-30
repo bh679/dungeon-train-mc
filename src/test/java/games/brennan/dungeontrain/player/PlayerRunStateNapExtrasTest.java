@@ -59,7 +59,7 @@ final class PlayerRunStateNapExtrasTest {
         "deathNotesWritten", "loveNotesWritten", "photosTaken", "photosTributed", "photosPassengers",
         "photosHostile", "photosAnimals", "photoShots", "photosViewed", "tributesMade", "tributeEmeralds",
         "liveStreamSeconds", "liveWatchSeconds", "friendAppearance", "friendFeeling", "friendUuid",
-        "killedAppearance", "earnedAdvancements", "servedBookToCarriage", "tamedAnimals", "tamedCount",
+        "killedAppearance", "earnedAdvancements", "servedBookToSeconds", "tamedAnimals", "tamedCount",
         "cameraFrames", "napGateX", "napGateDir", "napSaves");
     /** A library room of the napped world, which is deleted: see {@link PlayerRunState#napExtras}. */
     private static final Set<String> SKIPPED = Set.of("lastOwnShelfPair");
