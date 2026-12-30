@@ -25,10 +25,10 @@ public final class LatePhantomRate {
     public static final int STEPS_PER_EXTRA_PHANTOM = 40;
     /** Largest group. */
     public static final int MAX_GROUP = 4;
-    /** Added per step past the vexes' own start to the share of the group that arrives as vexes. */
-    public static final double VEX_SHARE_PER_STEP = 1.0 / 600.0;
-    /** Highest vex share, reached 450 steps (90,000 blocks) past their start, so phantoms never disappear. */
+    /** Highest share of the group that arrives as vexes, so phantoms never disappear. */
     public static final double MAX_VEX_SHARE = 0.75;
+    /** Blocks past the vexes' own start over which their share climbs from 0 to {@link #MAX_VEX_SHARE}. */
+    public static final int VEX_SHARE_CLIMB_BLOCKS = 250_000;
     /**
      * End or Nether sky intensity at or above which the player counts as under that sky box. Vanilla never
      * spawns phantoms in the End or the Nether, so neither do we.
@@ -62,7 +62,8 @@ public final class LatePhantomRate {
      */
     public static double vexShare(long vexSteps) {
         if (vexSteps < 0L) return 0.0;
-        return Math.min(MAX_VEX_SHARE, VEX_SHARE_PER_STEP * vexSteps);
+        double climbed = (double) vexSteps * BLOCKS_PER_STEP / VEX_SHARE_CLIMB_BLOCKS;
+        return MAX_VEX_SHARE * Math.min(1.0, climbed);
     }
 
     /**
