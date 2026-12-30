@@ -15,5 +15,6 @@
   "date": "2026-12-30",
   "released": false,
   "released_in": null,
-  "released_at": null
+  "released_at": null,
+  "pr": 3968
 }
