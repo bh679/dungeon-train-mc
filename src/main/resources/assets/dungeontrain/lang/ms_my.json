@@ -192,6 +192,8 @@
   "chat.dungeontrain.free_play.cause.operator_self": "Anda ialah operator pelayan.",
   "chat.dungeontrain.free_play.cause.server_command_run": "Pelayan menjalankan %s semasa anda dalam larian ini.",
   "chat.dungeontrain.free_play.cause.mods_unreported": "Permainan anda tidak memberitahu pelayan mod yang ada padanya.",
+  "chat.dungeontrain.free_play.cause.mods_earlier": "Mod yang tidak dibenarkan telah dipasang lebih awal dalam larian ini, jadi larian ini kekal dalam Main Bebas.",
+  "chat.dungeontrain.free_play.guest_mods": "%s berada dalam Main Bebas kerana mod dalam permainannya. Kemajuan anda sendiri tidak terjejas.",
   "chat.dungeontrain.free_play.mods_cleared": "Mod anda teratur. Kemajuan anda dikira semula.",
   "chat.dungeontrain.free_play.cause.perk_command": "Perk dibuka dengan arahan.",
   "chat.dungeontrain.free_play.cause.cheats": "Anda telah menghidupkan tipu.",

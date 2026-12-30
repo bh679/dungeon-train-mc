@@ -215,6 +215,8 @@
   "chat.dungeontrain.free_play.cause.operator_self": "Sei un operatore del server.",
   "chat.dungeontrain.free_play.cause.server_command_run": "Il server ha eseguito %s mentre eri in questa partita.",
   "chat.dungeontrain.free_play.cause.mods_unreported": "Il tuo gioco non ha comunicato al server quali mod ha.",
+  "chat.dungeontrain.free_play.cause.mods_earlier": "In precedenza, in questa partita, era installata una mod non consentita, quindi la partita resta in Gioco Libero.",
+  "chat.dungeontrain.free_play.guest_mods": "%s è in Gioco Libero per le mod nel suo gioco. I tuoi progressi non sono interessati.",
   "chat.dungeontrain.free_play.mods_cleared": "Le tue mod sono in regola. I tuoi progressi contano di nuovo.",
   "chat.dungeontrain.free_play.cause.perk_command": "Dei vantaggi sono stati sbloccati con un comando.",
   "chat.dungeontrain.free_play.cause.cheats": "Hai attivato i trucchi.",

@@ -238,6 +238,8 @@
   "chat.dungeontrain.free_play.cause.operator_self": "Ты оператор сервера.",
   "chat.dungeontrain.free_play.cause.server_command_run": "Сервер выполнил %s, пока шёл твой забег.",
   "chat.dungeontrain.free_play.cause.mods_unreported": "Твоя игра не сообщила серверу, какие в ней моды.",
+  "chat.dungeontrain.free_play.cause.mods_earlier": "Ранее в этом забеге был установлен неразрешённый мод, поэтому забег остаётся в свободной игре.",
+  "chat.dungeontrain.free_play.guest_mods": "%s в свободной игре из-за модов в своей игре. На твой прогресс это не влияет.",
   "chat.dungeontrain.free_play.mods_cleared": "С твоими модами всё в порядке. Твой прогресс снова засчитывается.",
   "chat.dungeontrain.free_play.cause.perk_command": "Перки открыты командой.",
   "chat.dungeontrain.free_play.cause.cheats": "Вы включили читы.",

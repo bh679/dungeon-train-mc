@@ -265,6 +265,8 @@
   "chat.dungeontrain.free_play.cause.operator_self": "Ești operator al serverului.",
   "chat.dungeontrain.free_play.cause.server_command_run": "Serverul a rulat %s cât timp erai în această cursă.",
   "chat.dungeontrain.free_play.cause.mods_unreported": "Jocul tău nu i-a spus serverului ce moduri are.",
+  "chat.dungeontrain.free_play.cause.mods_earlier": "Mai devreme în această cursă a fost instalat un mod nepermis, așa că această cursă rămâne în Jocul Liber.",
+  "chat.dungeontrain.free_play.guest_mods": "%s este în Jocul Liber din cauza modurilor din jocul său. Progresul tău nu este afectat.",
   "chat.dungeontrain.free_play.mods_cleared": "Modurile tale sunt în regulă. Progresul tău contează din nou.",
   "chat.dungeontrain.free_play.cause.perk_command": "Avantajele au fost deblocate cu o comandă.",
   "chat.dungeontrain.free_play.cause.cheats": "Ai activat trișările.",

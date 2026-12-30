@@ -215,6 +215,8 @@
   "chat.dungeontrain.free_play.cause.operator_self": "És operador do servidor.",
   "chat.dungeontrain.free_play.cause.server_command_run": "O servidor executou %s enquanto estavas nesta jornada.",
   "chat.dungeontrain.free_play.cause.mods_unreported": "O teu jogo não disse ao servidor que mods tem.",
+  "chat.dungeontrain.free_play.cause.mods_earlier": "Um mod não permitido esteve instalado antes nesta jornada, por isso a jornada continua no Jogo Livre.",
+  "chat.dungeontrain.free_play.guest_mods": "%s está no Jogo Livre por causa dos mods no seu jogo. O teu próprio progresso não é afetado.",
   "chat.dungeontrain.free_play.mods_cleared": "Os teus mods estão em ordem. O teu progresso volta a contar.",
   "chat.dungeontrain.free_play.cause.perk_command": "Foram desbloqueadas vantagens com um comando.",
   "chat.dungeontrain.free_play.cause.cheats": "Ativaste as batotas.",
