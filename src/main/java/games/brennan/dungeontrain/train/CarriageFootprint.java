@@ -74,7 +74,16 @@ public final class CarriageFootprint {
      */
     static final int RUN_BREAK_MISSING_GROUPS = 2;
 
-    public static List<List<Trains.Carriage>> runs(List<Trains.Carriage> train) {
+    /**
+     * The train's groups split into the stretches that each have a leading face of their own.
+     * {@code windows} are the carriage ranges the players hold on this train this tick (empty
+     * when nobody is near). A gap in the visible groups separates two stretches only when the
+     * groups on either side of it belong to different windows: that gap is the stretch resting
+     * between two players. Any other gap (groups still surfacing at world load, a pinned stub
+     * behind a lone rider) leaves one stretch, so whatever stands in it is level with the train
+     * and is not swept as if it stood on open track.
+     */
+    public static List<List<Trains.Carriage>> runs(List<Trains.Carriage> train, List<NeedWindow> windows) {
         if (train.isEmpty()) return List.of();
         List<Trains.Carriage> sorted = new ArrayList<>(train);
         sorted.sort(Comparator.comparingInt(c -> c.provider().getPIdx()));
@@ -83,7 +92,7 @@ public final class CarriageFootprint {
         int groupSize = sorted.get(0).provider().getGroupSize();
         List<List<Trains.Carriage>> out = new ArrayList<>();
         int from = 0;
-        for (int end : runEnds(anchors, groupSize, RUN_BREAK_MISSING_GROUPS)) {
+        for (int end : windowRunEnds(anchors, groupSize, RUN_BREAK_MISSING_GROUPS, windows)) {
             out.add(List.copyOf(sorted.subList(from, end)));
             from = end;
         }
@@ -91,7 +100,47 @@ public final class CarriageFootprint {
     }
 
     /**
-     * Pure core of {@link #runs}: for anchors sorted ascending, the exclusive end index of each
+     * {@link #runEnds}, keeping only the breaks that lie between two different windows: the
+     * nearest group at or below the break that is in a window, and the nearest at or above it
+     * that is, must be in different ones. With one window or none there is one run. Pure.
+     */
+    static List<Integer> windowRunEnds(List<Integer> sortedAnchors, int groupSize, int minMissingGroups,
+                                       List<NeedWindow> windows) {
+        int n = sortedAnchors.size();
+        List<Integer> ends = new ArrayList<>();
+        if (n == 0) return ends;
+        int g = Math.max(1, groupSize);
+        int[] below = new int[n]; // window of the nearest in-window group at or below i, or -1
+        int[] above = new int[n]; // ... at or above i
+        int last = -1;
+        for (int i = 0; i < n; i++) {
+            int w = windowOf(windows, sortedAnchors.get(i), g);
+            if (w >= 0) last = w;
+            below[i] = last;
+        }
+        last = -1;
+        for (int i = n - 1; i >= 0; i--) {
+            int w = windowOf(windows, sortedAnchors.get(i), g);
+            if (w >= 0) last = w;
+            above[i] = last;
+        }
+        for (int end : runEnds(sortedAnchors, groupSize, minMissingGroups)) {
+            if (end == n) break;
+            if (below[end - 1] >= 0 && above[end] >= 0 && below[end - 1] != above[end]) ends.add(end);
+        }
+        ends.add(n);
+        return ends;
+    }
+
+    private static int windowOf(List<NeedWindow> windows, int anchor, int groupSize) {
+        for (int i = 0; i < windows.size(); i++) {
+            if (windows.get(i).overlaps(anchor, anchor + groupSize - 1)) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * Gap-only core of {@link #runs}: for anchors sorted ascending, the exclusive end index of each
      * run. A run ends where {@code minMissingGroups} or more anchors in a row are absent. Two
      * groups at one anchor (a duplicate) stay in one run.
      */

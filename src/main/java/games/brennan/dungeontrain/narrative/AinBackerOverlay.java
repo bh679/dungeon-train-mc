@@ -12,7 +12,9 @@ import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Injects the backer name pool ({@link BackerPool}) into AdventureItemNames, so a backer's name —
@@ -94,6 +96,32 @@ public final class AinBackerOverlay {
             ResourceLocation.fromNamespaceAndPath(AIN_NS, "looks_like_something"),
             ResourceLocation.fromNamespaceAndPath(AIN_NS, "do_you_know_x"));
 
+    /** DT's pool of Live Eye viewers, filled while somebody on this server streams. */
+    public static final ResourceLocation STREAM_VIEWERS_POOL =
+            ResourceLocation.fromNamespaceAndPath(DT_NS, "stream_viewers");
+
+    /**
+     * Item text that names people. The mob chains stay out: a mob is named after a viewer once a stream, by
+     * {@code event/StreamViewerNameEvents}. So does the weapon title, where the name could be all there is.
+     */
+    static final Set<ResourceLocation> VIEWER_CHAINS = Set.of(
+            ResourceLocation.fromNamespaceAndPath(AIN_NS, "forged_by"),
+            ResourceLocation.fromNamespaceAndPath(AIN_NS, "do_you_know_x"),
+            ResourceLocation.fromNamespaceAndPath(AIN_NS, "looks_like_something"),
+            ResourceLocation.fromNamespaceAndPath(AIN_NS, "title_combinations"));
+
+    /** The refs that yield a person's name, real or made up. */
+    static final Set<ResourceLocation> PERSON_REFS = Set.of(
+            ResourceLocation.fromNamespaceAndPath(AIN_NS, "names"),
+            ResourceLocation.fromNamespaceAndPath(AIN_NS, "name_plus_ending"),
+            ResourceLocation.fromNamespaceAndPath(AIN_NS, "formula_name"),
+            ResourceLocation.fromNamespaceAndPath(AIN_NS, "people"),
+            DISCORD_PEOPLE,
+            BACKERS_POOL);
+
+    private static BackerPool.Snapshot backers = BackerPool.Snapshot.EMPTY;
+    private static volatile List<String> streamViewers = List.of();
+
     /** Segment overrides currently installed, so they can be removed precisely. */
     private static final List<SegmentKey> installed = new ArrayList<>();
 
@@ -102,27 +130,55 @@ public final class AinBackerOverlay {
     private AinBackerOverlay() {}
 
     /**
-     * Push {@code snapshot} into AIN, replacing whatever was pushed before. An empty snapshot fully
-     * stands the overlay down, leaving AIN byte-identical to a build without this feature.
+     * Push {@code snapshot} into AIN, replacing whatever was pushed before. An empty snapshot with no
+     * stream viewers fully stands the overlay down, leaving AIN byte-identical to a build without it.
      */
     public static synchronized void apply(BackerPool.Snapshot snapshot) {
         try {
-            BackerPool.Snapshot snap = snapshot == null ? BackerPool.Snapshot.EMPTY : snapshot;
+            backers = snapshot == null ? BackerPool.Snapshot.EMPTY : snapshot;
             clearSegmentOverrides();
-            fillPool(BACKERS_POOL, snap.names());
-            fillPool(BACKER_PHRASES_POOL, snap.phrases());
-            // Only wire a ref once its pool actually has something to yield — see the class javadoc.
-            if (!snap.names().isEmpty()) wireRef(NAME_CHAINS, BACKERS_POOL);
-            if (!snap.phrases().isEmpty()) wireRef(PHRASE_CHAINS, BACKER_PHRASES_POOL);
-            LOGGER.debug("[DungeonTrain] backer overlay: {} names, {} phrases, {} segments wired",
-                    snap.names().size(), snap.phrases().size(), installed.size());
+            fillPool(BACKERS_POOL, backers.names());
+            fillPool(BACKER_PHRASES_POOL, backers.phrases());
+            fillPool(STREAM_VIEWERS_POOL, streamViewers);
+            wire();
+            LOGGER.debug("[DungeonTrain] backer overlay: {} names, {} phrases, {} viewers, {} segments wired",
+                    backers.names().size(), backers.phrases().size(), streamViewers.size(), installed.size());
         } catch (Throwable t) {
             // Naming is cosmetic; never let it break a world.
             LOGGER.warn("[DungeonTrain] backer overlay failed — leaving AIN naming untouched: {}", t.toString());
         }
     }
 
-    /** Stand the overlay down entirely (server shutdown, or an empty pool). */
+    /**
+     * The viewers of the Live Eye streams on this server, whose names item text may use wherever it uses a
+     * person's name; empty while nobody is live. Kept apart from the backers but wired together with them:
+     * an override replaces a segment's whole list, so two overlays on one segment would undo each other.
+     */
+    public static synchronized void setStreamViewers(List<String> names) {
+        if (streamViewers.equals(names)) return;
+        streamViewers = List.copyOf(names);
+        apply(backers);
+    }
+
+    /** Whether {@code text} has a current viewer's name in it. */
+    public static boolean namesStreamViewer(String text) {
+        return containsName(text, streamViewers);
+    }
+
+    /** Whether one of {@code names} stands in {@code text} as a word of its own. Pure; unit-tested. */
+    static boolean containsName(String text, List<String> names) {
+        for (String name : names) {
+            for (int at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+                int end = at + name.length();
+                boolean starts = at == 0 || !Character.isLetterOrDigit(text.charAt(at - 1));
+                boolean ends = end == text.length() || !Character.isLetterOrDigit(text.charAt(end));
+                if (starts && ends) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Drop the backers (server shutdown, or an empty pool). */
     public static synchronized void clear() {
         apply(BackerPool.Snapshot.EMPTY);
     }
@@ -136,25 +192,47 @@ public final class AinBackerOverlay {
     }
 
     /**
-     * Add {@code poolId} as a weighted ref on every segment of {@code chainIds} that already
-     * references AIN's community-names pool.
+     * Install one override per segment that gains a ref. A pool is only wired once it has something to
+     * yield — see the class javadoc.
      */
-    private static void wireRef(List<ResourceLocation> chainIds, ResourceLocation poolId) {
+    private static void wire() {
         float weight = backerWeight();
-        // Weight 0 is the operator switching the feature off. Skip installing the override entirely
-        // rather than adding a zero-weight ref, so AIN's segments stay untouched.
-        if (weight <= 0f) return;
+        // Weight 0 is the operator switching backers off: their refs are then not added at all.
+        boolean names = weight > 0f && !backers.names().isEmpty();
+        boolean phrases = weight > 0f && !backers.phrases().isEmpty();
+        Set<ResourceLocation> chainIds = new LinkedHashSet<>(NAME_CHAINS);
+        chainIds.addAll(PHRASE_CHAINS);
         for (ResourceLocation chainId : chainIds) {
             NameChain chain = NameRegistry.chain(chainId).orElse(null);
-            if (chain == null) continue;
+            if (chain == null || chain.segments() == null) continue;
             List<NameSegment> segments = chain.segments();
-            for (int i : targetSegments(segments)) {
-                List<NameSegment.WeightedRef> refs = withRef(segments.get(i).refs(), poolId, weight);
-                NamingConfig.overrideSegment(chainId, i,
-                        SegmentOverrides.SegmentEdit.empty().withRefs(refs));
+            List<Integer> community = targetSegments(segments);
+            for (int i = 0; i < segments.size(); i++) {
+                NameSegment segment = segments.get(i);
+                if (segment == null || segment.refs() == null) continue;
+                List<NameSegment.WeightedRef> refs = segment.refs();
+                if (names && NAME_CHAINS.contains(chainId) && community.contains(i)) refs = withRef(refs, BACKERS_POOL, weight);
+                if (phrases && PHRASE_CHAINS.contains(chainId) && community.contains(i)) refs = withRef(refs, BACKER_PHRASES_POOL, weight);
+                float viewerWeight = !streamViewers.isEmpty() && VIEWER_CHAINS.contains(chainId) ? personWeight(refs) : 0f;
+                if (viewerWeight > 0f) refs = withRef(refs, STREAM_VIEWERS_POOL, viewerWeight);
+                if (refs.equals(segment.refs())) continue;
+                NamingConfig.overrideSegment(chainId, i, SegmentOverrides.SegmentEdit.empty().withRefs(refs));
                 installed.add(new SegmentKey(chainId, i));
             }
         }
+    }
+
+    /**
+     * How much of a segment's weight goes to people's names, 0 for one that names nobody. A viewer ref of the
+     * same weight makes about half the people named viewers and leaves everything else as likely, relative to
+     * each other, as before. Pure; unit-tested.
+     */
+    static float personWeight(List<NameSegment.WeightedRef> refs) {
+        float total = 0f;
+        for (NameSegment.WeightedRef ref : refs) {
+            if (ref != null && PERSON_REFS.contains(ref.ref())) total += ref.weight();
+        }
+        return total;
     }
 
     /**
