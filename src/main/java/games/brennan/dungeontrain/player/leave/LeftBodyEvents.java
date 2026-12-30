@@ -136,11 +136,18 @@ public final class LeftBodyEvents {
         LeftBodies bodies = LeftBodies.get(server);
         LeftBodies.Entry existing = bodies.get(uuid);
         boolean deathOwed = existing != null && existing.state() == LeftBodies.State.KILLED;
-        if (!SafeLeave.leavesBody(server.isDedicatedServer(), server.isSingleplayerOwner(player.getGameProfile()),
-                stopping, player.isAlive(), player.gameMode.isSurvival(),
-                player.hasEffect(ModMobEffects.FREE_PLAY), MultiplayerAfk.isRunWorld(server),
-                TributeRoomVisitSessions.isVisiting(uuid), spot != null,
-                level.getDifficulty() == Difficulty.PEACEFUL, deathOwed)) {
+        boolean dedicated = server.isDedicatedServer();
+        boolean owner = server.isSingleplayerOwner(player.getGameProfile());
+        boolean survival = player.gameMode.isSurvival();
+        boolean freePlay = player.hasEffect(ModMobEffects.FREE_PLAY);
+        boolean runWorld = MultiplayerAfk.isRunWorld(server);
+        boolean visiting = TributeRoomVisitSessions.isVisiting(uuid);
+        boolean peaceful = level.getDifficulty() == Difficulty.PEACEFUL;
+        if (!SafeLeave.leavesBody(dedicated, owner, stopping, player.isAlive(), survival, freePlay, runWorld,
+                visiting, spot != null, peaceful, deathOwed)) {
+            LOGGER.debug("[DungeonTrain] Left body: none for {} (dedicated={} owner={} stopping={} alive={} survival={} freePlay={} runWorld={} visiting={} onTrain={} peaceful={} deathOwed={})",
+                player.getGameProfile().getName(), dedicated, owner, stopping, player.isAlive(), survival, freePlay,
+                runWorld, visiting, spot != null, peaceful, deathOwed);
             return;
         }
         // A body from an earlier leave that was never settled goes before the new one stands.

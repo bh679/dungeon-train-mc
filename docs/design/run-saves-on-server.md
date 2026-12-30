@@ -1,7 +1,8 @@
 # Run saves on the server (multiplayer saving)
 
 Design agreed with Brennan on 2026-12-26. Step 1 is built on `dev/server-saves-that-wake` (mod) and
-`dev/nap-follow` (relay); steps 2 to 4 are not started.
+`dev/nap-follow` (relay). The 4-minute body of step 3 is built (see "The body, as built" below); the
+rest of steps 2 to 4 is not started.
 
 ## Why
 
@@ -92,6 +93,23 @@ The only new text is a tooltip on the Reboard button: **"24 Dec run from another
 - Only a save with no admin warning moves. A death in any run since the save counts as a warning, so
   a player who died on another difficulty after saving keeps that save on its own computer.
 - The hover line shows only for a save that came from another computer, not for a lost file put back.
+
+## The body, as built (2026-12-30)
+
+Code: `player/SafeLeave` (who leaves one), `player/leave/` (the body, its saved record, where a
+returning player lands). Player-facing rules: `docs/guides/server.md`, "When a player leaves".
+
+Differences from the bullet above, agreed with Brennan on 2026-12-30:
+- The 4 minutes count only while the body is in the loaded world, so leaving a server empty is no
+  way to wait them out.
+- Other players cannot hurt the body.
+- A killed body drops nothing. The player dies when they next join, so every death rule runs on the
+  real player.
+- A body that lasts its time just goes: there is no multiplayer save to take yet (step 2). That is
+  where one belongs.
+- Disconnect is still on the pause menu; replacing it with Abandon is the rest of step 3.
+- Returning players land by the carriage they left, and new players beside the party member who has
+  travelled least, instead of at the front of the train.
 
 ## What exists already
 
