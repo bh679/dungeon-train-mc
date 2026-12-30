@@ -24,8 +24,8 @@ public final class CinematicLoadGate {
     static final int START_TPS = 19;
     static final int CUT_TPS = 18;
 
-    /** Ticks in a row the start test must hold before a shot begins (5 s). */
-    public static final int START_STREAK_TICKS = 100;
+    /** Ticks in a row the start test must hold before a shot begins (2 s). */
+    public static final int START_STREAK_TICKS = 40;
 
     private CinematicLoadGate() {}
 

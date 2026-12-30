@@ -19,8 +19,8 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
 public final class CombatWatch {
 
-    /** Quiet this long after the last blow either way before a shot may start (10 s). */
-    static final int QUIET_TICKS = 200;
+    /** Quiet this long after the last blow either way before a shot may start (5 s). */
+    static final int QUIET_TICKS = 100;
     static final double HOSTILE_RANGE = 16.0;
     private static final int SCAN_EVERY = 10;
 
@@ -46,7 +46,7 @@ public final class CombatWatch {
             mob -> mob instanceof Enemy && mob.isAlive()).isEmpty();
     }
 
-    /** No blow either way for ten seconds, and no hostile mob within sixteen blocks. */
+    /** No blow either way for five seconds, and no hostile mob within sixteen blocks. */
     static boolean quiet() {
         return quiet(now, lastBlow, hostileNear);
     }

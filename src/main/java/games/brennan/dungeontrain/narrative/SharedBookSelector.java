@@ -189,6 +189,19 @@ public final class SharedBookSelector {
      */
     public static Optional<PoolBook> select(List<PoolBook> pool, String fallbackFamily,
                                             List<PoolBook> fallbackPool, PlayerContext ctx, long seed) {
+        return select(pool, fallbackFamily, fallbackPool, ctx, 0, seed);
+    }
+
+    /**
+     * {@link #select(List, String, List, PlayerContext, long)} knowing how much of the player's language
+     * lies beyond {@code pool}. The pool is only the part loaded so far, so the fade runs on the larger of
+     * what it still holds and {@code languageLeft} — see {@link BookSupply#left}.
+     *
+     * @param languageLeft unread books left in the player's whole language, or 0 to judge by the pool alone
+     */
+    public static Optional<PoolBook> select(List<PoolBook> pool, String fallbackFamily,
+                                            List<PoolBook> fallbackPool, PlayerContext ctx,
+                                            int languageLeft, long seed) {
         if (pool == null || pool.isEmpty()) return Optional.empty();
 
         // 0. The two hard per-player content filters, BEFORE anything else. Applied to the input pool
@@ -207,7 +220,7 @@ public final class SharedBookSelector {
         List<PoolBook> pool3;
         List<PoolBook> fallback = servableFallback(pool, fallbackFamily, fallbackPool, ctx);
         List<PoolBook> othersUnread = othersUnread(eligible, ctx);
-        double share = fallbackShare(othersUnread.size(), fallbackFamily, ctx);
+        double share = fallbackShare(Math.max(languageLeft, othersUnread.size()), fallbackFamily, ctx);
         if (share > 0 && !fallback.isEmpty()) {
             // Fallback-language mix — see the method javadoc.
             List<PoolBook> ownUnread = filter(eligible, b -> originOf(b, ctx) != Origin.OTHER
@@ -336,11 +349,29 @@ public final class SharedBookSelector {
      */
     public static boolean needsFallbackFetch(List<PoolBook> pool, String fallbackFamily,
                                              List<PoolBook> fallbackPool, PlayerContext ctx) {
+        return needsFallbackFetch(pool, fallbackFamily, fallbackPool, ctx, 0);
+    }
+
+    /** As above, with {@code languageLeft} as in {@link #select(List, String, List, PlayerContext, int, long)}. */
+    public static boolean needsFallbackFetch(List<PoolBook> pool, String fallbackFamily,
+                                             List<PoolBook> fallbackPool, PlayerContext ctx, int languageLeft) {
         if (pool == null || pool.isEmpty()) return false;
         List<PoolBook> filtered = contentFiltered(pool, ctx);
         if (filtered.isEmpty()) return false;
-        return fallbackShare(othersUnread(eligibleOrAll(filtered, ctx), ctx).size(), fallbackFamily, ctx) > 0
+        int left = Math.max(languageLeft, othersUnread(eligibleOrAll(filtered, ctx), ctx).size());
+        return fallbackShare(left, fallbackFamily, ctx) > 0
                 && servableFallback(filtered, fallbackFamily, fallbackPool, ctx).isEmpty();
+    }
+
+    /** Books in {@code pool} this player could be given fresh: theirs to read, by others, unread, not handed out. */
+    static int usable(List<PoolBook> pool, PlayerContext ctx) {
+        return othersUnread(filter(contentFiltered(pool, ctx), b -> isEligible(b, ctx)), ctx).size();
+    }
+
+    /** Whether {@code pool} holds any book in a language this player reads. */
+    static boolean holdsReadingLanguage(List<PoolBook> pool, PlayerContext ctx) {
+        for (PoolBook b : pool) if (originOf(b, ctx) != Origin.OTHER) return true;
+        return false;
     }
 
     /**

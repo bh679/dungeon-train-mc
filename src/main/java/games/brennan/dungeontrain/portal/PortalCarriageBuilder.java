@@ -2459,7 +2459,7 @@ public final class PortalCarriageBuilder {
      * The variant index a per-copy cell rolls at: the room's index mixed with the copy's place on
      * the tiling grid.
      *
-     * <p>Deliberately the same expression {@code PortalStructure.variantIndexFor} uses for a
+     * <p>Deliberately the same mix ({@link PortalCopySeed}) {@code PortalStructure.variantIndexFor} uses for a
      * {@link PortalRoomCopies.Kind#DYNAMIC} room — a flagged cell is asking for exactly what
      * Dynamic gives every cell, so it should be given it by the same mix rather than by a second
      * one that happens to also vary. It stays a pure function of <i>where</i>: the pair's key and a
@@ -2468,7 +2468,7 @@ public final class PortalCarriageBuilder {
      * written around.</p>
      */
     private static int perCopyIndex(int variantIndex, PortalRoomTiling.Tile tile) {
-        return java.util.Objects.hash(variantIndex, tile.x(), tile.z());
+        return PortalCopySeed.indexFor(variantIndex, tile);
     }
 
     /**
