@@ -17,6 +17,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -315,6 +316,12 @@ public final class BugReportOutbox {
         }
     }
 
+    /** Reports still being written get a moment to reach the disk and this outbox before the server goes. */
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        BugReportSink.awaitArchives();
+    }
+
     /** A stopped server never runs what was handed to it: let the next world's outbox send those again. */
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
@@ -388,24 +395,33 @@ public final class BugReportOutbox {
             LOGGER.warn("[DungeonTrain] bug-report outbox: logs for {} are gone; dropping it", e.id());
             return;
         }
-        // Decided under the lock: a stopping server is no longer running (halt), or is marked stopped (also
-        // after a crash) before ServerStoppedEvent, whose handler takes the same lock. So an id handed over
-        // here is always released by that handler if the server never runs it.
-        synchronized (BugReportOutbox.class) {
-            if (!server.isRunning() || server.isStopped()) {
-                IN_FLIGHT.remove(e.id());
-                return;
-            }
-            HANDED.add(e.id());
-        }
+        if (!handOver(!server.isRunning() || server.isStopped(), e.id())) return;
         server.execute(() -> post(server, e, dir, blobs));
+    }
+
+    /**
+     * Mark {@code id} as handed to the server to post; false when the server is {@code stopping}, and then it
+     * waits here for the next one. Decided under the lock: a stopping server is no longer running (halt), or is
+     * marked stopped (also after a crash) before ServerStoppedEvent, whose handler takes the same lock. So an
+     * id handed over here is always released by that handler if the server never runs it.
+     */
+    static synchronized boolean handOver(boolean stopping, String id) {
+        if (stopping) {
+            IN_FLIGHT.remove(id);
+            return false;
+        }
+        HANDED.add(id);
+        return true;
+    }
+
+    /** The server is posting {@code id} now: from here its upload finishes or fails by itself. */
+    static synchronized void started(String id) {
+        HANDED.remove(id);
     }
 
     /** On the server thread: post it, unless its owner has left meanwhile (then it waits, no try counted). */
     private static void post(MinecraftServer server, Entry e, Path dir, List<LogBlob> blobs) {
-        synchronized (BugReportOutbox.class) {
-            HANDED.remove(e.id());
-        }
+        started(e.id());
         ServerPlayer player = server.getPlayerList().getPlayer(e.playerUuid());
         if (player == null || !games.brennan.dungeontrain.event.UploadConsent.allowed(player)) {
             synchronized (BugReportOutbox.class) {

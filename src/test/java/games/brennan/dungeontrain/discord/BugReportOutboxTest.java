@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -132,6 +133,21 @@ class BugReportOutboxTest {
             assertEquals(Set.of("a"), BugReportOutbox.inFlightForTests());
             BugReportOutbox.onServerStopped(null); // nothing handed any more: "a" stays until its upload ends
             assertEquals(Set.of("a"), BugReportOutbox.inFlightForTests());
+        } finally {
+            BugReportOutbox.setInFlightForTests(Set.of(), Set.of());
+        }
+    }
+
+    @Test
+    void aReportWrittenAsTheServerClosesWaitsForTheNextOne() {
+        try {
+            BugReportOutbox.setInFlightForTests(Set.of("a", "b"), Set.of());
+            assertFalse(BugReportOutbox.handOver(true, "a"));
+            assertEquals(Set.of("b"), BugReportOutbox.inFlightForTests()); // free to be sent again
+            assertTrue(BugReportOutbox.handOver(false, "b"));
+            BugReportOutbox.started("b");
+            BugReportOutbox.onServerStopped(null);
+            assertEquals(Set.of("b"), BugReportOutbox.inFlightForTests()); // uploading: not sent twice
         } finally {
             BugReportOutbox.setInFlightForTests(Set.of(), Set.of());
         }
