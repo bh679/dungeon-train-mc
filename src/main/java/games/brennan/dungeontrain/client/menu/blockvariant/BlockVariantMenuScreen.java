@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client.menu.blockvariant;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import games.brennan.dungeontrain.client.VariantHotkeyClient;
+import games.brennan.dungeontrain.client.menu.PanelExtents;
 import games.brennan.dungeontrain.client.menu.PanelIconBatch;
 import games.brennan.dungeontrain.client.menu.PanelScreenHost;
 import games.brennan.dungeontrain.net.BlockVariantMenuTogglePacket;
@@ -45,6 +46,14 @@ public final class BlockVariantMenuScreen extends PanelScreenHost {
     @Override
     protected double panelHeightUnits() {
         return BlockVariantMenuRenderer.panelSize().panelH();
+    }
+
+    /** The panel plus whichever option popup is open, so the popup is fitted on screen too. */
+    @Override
+    protected PanelExtents extents() {
+        PanelExtents panel = super.extents();
+        double[] popup = BlockVariantMenuRenderer.openPopupRect();
+        return popup == null ? panel : panel.including(popup[0], popup[1], popup[2], popup[3]);
     }
 
     @Override

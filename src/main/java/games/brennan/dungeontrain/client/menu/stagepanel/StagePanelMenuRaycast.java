@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.menu.stagepanel;
 
+import games.brennan.dungeontrain.client.menu.PanelRay;
 import games.brennan.dungeontrain.client.menu.EditorPlotLabelsRenderer;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import net.minecraft.client.Camera;
@@ -39,25 +40,13 @@ public final class StagePanelMenuRaycast {
         Vec3[] basis = games.brennan.dungeontrain.client.menu.EditorPanelFacing.basis(pos, anchor, rayOrigin);
         Vec3 right = basis[0], up = basis[1], normal = basis[2];
 
-        Vec3 offset = rayOrigin.subtract(anchor);
-        double oz = offset.dot(normal);
-        double dz = rayDir.dot(normal);
-        if (Math.abs(dz) < 1.0e-6) {
+        PanelRay.Hit ray = PanelRay.hit(anchor, right, up, normal, rayOrigin, rayDir, ClientDisplayConfig.getWorldspaceScale());
+        if (ray == null) {
             StagePanelMenu.setHovered(StagePanelMenu.Hit.NONE);
             return;
         }
-        double t = -oz / dz;
-        if (t < 0) {
-            StagePanelMenu.setHovered(StagePanelMenu.Hit.NONE);
-            return;
-        }
-        double hitX = offset.dot(right) + t * rayDir.dot(right);
-        double hitY = offset.dot(up) + t * rayDir.dot(up);
-        double worldScale = ClientDisplayConfig.getWorldspaceScale();
-        if (worldScale != 1.0) {
-            hitX /= worldScale;
-            hitY /= worldScale;
-        }
+        double hitX = ray.x();
+        double hitY = ray.y();
         StagePanelMenu.setHovered(StagePanelMenuRenderer.hitFor(hitX, hitY));
     }
 }

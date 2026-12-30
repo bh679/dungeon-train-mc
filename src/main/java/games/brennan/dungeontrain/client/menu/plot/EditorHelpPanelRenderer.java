@@ -1,9 +1,8 @@
 package games.brennan.dungeontrain.client.menu.plot;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import games.brennan.dungeontrain.client.menu.WorldPanelLayer;
+import games.brennan.dungeontrain.client.menu.PanelDraw;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.menu.EditorPanelFacing;
 import games.brennan.dungeontrain.client.menu.MenuRenderStates;
@@ -11,7 +10,6 @@ import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.net.EditorTypeMenusPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -22,7 +20,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /**
@@ -55,21 +52,7 @@ public final class EditorHelpPanelRenderer {
     }
 
     /** Same composite as the per-plot panel — alpha-blend, depth-test, no cull, no depth-write. */
-    private static final RenderType PANEL_QUAD = RenderType.create(
-        DungeonTrain.MOD_ID + ":editor_help_panel_quad",
-        DefaultVertexFormat.POSITION_COLOR,
-        VertexFormat.Mode.QUADS,
-        256,
-        false,
-        true,
-        RenderType.CompositeState.builder()
-            .setShaderState(MenuRenderStates.SHADER_POSITION_COLOR)
-            .setTransparencyState(MenuRenderStates.TRANSPARENCY_TRANSLUCENT)
-            .setCullState(MenuRenderStates.CULL_DISABLED)
-            .setDepthTestState(MenuRenderStates.DEPTH_LEQUAL)
-            .setWriteMaskState(MenuRenderStates.WRITE_COLOR_ONLY)
-            .createCompositeState(false)
-    );
+    private static final RenderType PANEL_QUAD = MenuRenderStates.translucentQuad(DungeonTrain.MOD_ID + ":editor_help_panel_quad");
 
     static final double TEXT_SCALE = 0.025;
     static final double ROW_H = 0.30;
@@ -213,10 +196,13 @@ public final class EditorHelpPanelRenderer {
             HOVERED = Hovered.NONE;
             return;
         }
-        drawPanel(ps, buffer, font, cam, anchor, basis(navMenu, anchor, cam), hovered());
+        // Queued, not drawn here: the layer draws every menu on top of the world, nearest last.
+        WorldPanelLayer.submit(anchor, () -> {
+            drawPanel(ps, buffer, font, cam, anchor, basis(navMenu, anchor, cam), hovered());
 
-        buffer.endBatch(PANEL_QUAD);
-        buffer.endBatch();
+            buffer.endBatch(PANEL_QUAD);
+            buffer.endBatch();
+        });
     }
 
     private static void drawPanel(
@@ -326,33 +312,14 @@ public final class EditorHelpPanelRenderer {
         PoseStack ps, MultiBufferSource buffer, Font font,
         String text, double worldX, double worldY, int colour
     ) {
-        ps.pushPose();
-        ps.translate(worldX, worldY, 0.001f);
-        float scale = (float) TEXT_SCALE;
-        ps.scale(scale, -scale, scale);
-        int textWidth = font.width(text);
-        float x = -textWidth / 2f;
-        float y = -font.lineHeight / 2f;
-        Matrix4f mat = ps.last().pose();
-        font.drawInBatch(text, x, y, colour, false, mat, buffer,
-            Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
-        ps.popPose();
+        PanelDraw.centeredText(ps, buffer, font, text, worldX, worldY, TEXT_SCALE, colour);
     }
 
     private static void drawQuad(
         PoseStack ps, MultiBufferSource buffer,
         double x1, double y1, double x2, double y2, int argb
     ) {
-        int a = (argb >>> 24) & 0xFF;
-        int r = (argb >>> 16) & 0xFF;
-        int g = (argb >>> 8) & 0xFF;
-        int b = argb & 0xFF;
-        VertexConsumer vc = buffer.getBuffer(PANEL_QUAD);
-        Matrix4f mat = ps.last().pose();
-        vc.addVertex(mat, (float) x1, (float) y1, (float) 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x2, (float) y1, (float) 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x2, (float) y2, (float) 0).setColor(r, g, b, a);
-        vc.addVertex(mat, (float) x1, (float) y2, (float) 0).setColor(r, g, b, a);
+        PanelDraw.quad(ps, buffer, PANEL_QUAD, x1, y1, x2, y2, argb);
     }
 
     /** Map a panel-local hit at {@code (hitX, hitY)} to a {@link Hovered}. */

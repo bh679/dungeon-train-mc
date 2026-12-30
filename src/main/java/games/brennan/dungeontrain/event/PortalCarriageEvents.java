@@ -1282,7 +1282,7 @@ public final class PortalCarriageEvents {
             // structure has just gone, and the tick that advances a frozen train's counter.
             PortalTrainFreeze.tick(level, players, dims, Set.of(), PortalCarriageEvents::isInRoom);
             games.brennan.dungeontrain.portal.PortalTwinChunkHold.tick(
-                level, dims, players, Map.of(), List.of(), List.of());
+                level, dims, players, withCarriageTestRadii(level, players, Map.of()), List.of(), List.of());
             return;
         }
 
@@ -1374,7 +1374,8 @@ public final class PortalCarriageEvents {
         // Players in twin space stop loading the overworld above them; the room's own chunks are held
         // instead. After the tiling, so the copies it holds are the ones now standing.
         games.brennan.dungeontrain.portal.PortalTwinChunkHold.tick(
-            level, dims, players, roomRadii, STRUCTURES.values(), occupiedStructures);
+            level, dims, players, withCarriageTestRadii(level, players, roomRadii),
+            STRUCTURES.values(), occupiedStructures);
         // Stock any library room still waiting on its author. Costs one map check on a world where
         // every library has been filled, which is every world after the first few seconds: a room
         // leaves the pending set the moment its shelves are dealt.
@@ -2021,6 +2022,28 @@ public final class PortalCarriageEvents {
      * into a doorway is already enough to open the window, and it opens centred on where they are
      * rather than on the room they have not reached yet.</p>
      */
+    /**
+     * {@code radii} plus a chunk-hold radius for everyone standing in a Test the Carriage copy. The
+     * copy is stamped in twin space with no structure behind it, so the hold saw its author in no room
+     * and gave them the floor radius, which draws a single chunk: half the copy was invisible until
+     * they walked across the chunk line. Sized to the copy's own box instead.
+     */
+    private static Map<UUID, Integer> withCarriageTestRadii(ServerLevel level, List<ServerPlayer> players,
+                                                            Map<UUID, Integer> radii) {
+        if (!games.brennan.dungeontrain.train.CarriageTestSession.anyActive()) return radii;
+        int viewDistance = level.getServer().getPlayerList().getViewDistance();
+        Map<UUID, Integer> out = new HashMap<>(radii);
+        for (ServerPlayer player : players) {
+            games.brennan.dungeontrain.train.CarriageTestSession.Session session =
+                games.brennan.dungeontrain.train.CarriageTestSession.get(player.getUUID());
+            if (session == null) continue;
+            int radius = games.brennan.dungeontrain.portal.PortalTwinChunkReach.boxRadius(
+                session.box().getXSpan(), session.box().getZSpan(), viewDistance);
+            out.merge(player.getUUID(), radius, Math::max);
+        }
+        return out;
+    }
+
     /** Each player inside {@code structure}'s box gets its chunk-hold radius, the widest if two rooms claim them. */
     private static void recordRoomRadii(ServerLevel level, CarriageDims dims, PortalStructure structure,
                                         List<ServerPlayer> players, Map<UUID, Integer> radii) {

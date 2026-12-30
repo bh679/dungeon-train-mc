@@ -34,12 +34,42 @@ public record PanelSpaceMapping(double pxPerUnit, double centreX, double centreY
     public static PanelSpaceMapping fit(int screenWidth, int screenHeight, int hotbarReserve,
                                         double widthUnits, double heightUnits,
                                         double preferredPxPerUnit) {
+        return fit(screenWidth, screenHeight, hotbarReserve,
+            PanelExtents.ofPanel(widthUnits, heightUnits), preferredPxPerUnit);
+    }
+
+    /**
+     * Fit a panel whose drawing reaches {@code extents} from its origin, which need not be the
+     * same on every side: a popup hanging off one edge counts as part of what has to fit.
+     *
+     * <p>The scale is the largest that fits the whole reach, never above the preferred one. The
+     * origin stays in the middle of the window when everything fits around it there, and
+     * otherwise moves only as far as it takes to bring the overhanging side back inside the
+     * margin. A panel with nothing outside it is therefore placed exactly as before.</p>
+     */
+    public static PanelSpaceMapping fit(int screenWidth, int screenHeight, int hotbarReserve,
+                                        PanelExtents extents, double preferredPxPerUnit) {
+        double areaH = screenHeight - hotbarReserve;
         double maxW = Math.max(1, screenWidth - 2 * MARGIN);
-        double maxH = Math.max(1, screenHeight - hotbarReserve - 2 * MARGIN);
-        double w = Math.max(0.001, widthUnits);
-        double h = Math.max(0.001, heightUnits);
+        double maxH = Math.max(1, areaH - 2 * MARGIN);
+        double w = Math.max(0.001, extents.width());
+        double h = Math.max(0.001, extents.height());
         double px = Math.min(preferredPxPerUnit, Math.min(maxW / w, maxH / h));
-        return new PanelSpaceMapping(px, screenWidth / 2.0, (screenHeight - hotbarReserve) / 2.0);
+        double centreX = clamp(screenWidth / 2.0,
+            MARGIN + extents.left() * px, screenWidth - MARGIN - extents.right() * px);
+        double centreY = clamp(areaH / 2.0,
+            MARGIN + extents.up() * px, areaH - MARGIN - extents.down() * px);
+        return new PanelSpaceMapping(px, centreX, centreY);
+    }
+
+    /**
+     * {@code value} held inside {@code [lo, hi]}. A reach that fills the window exactly leaves a
+     * range of one point, which rounding can turn inside out; its middle is the answer then, and
+     * also for a window too small to hold anything.
+     */
+    private static double clamp(double value, double lo, double hi) {
+        if (lo > hi) return (lo + hi) / 2.0;
+        return Math.max(lo, Math.min(hi, value));
     }
 
     /** Screen pixel x to panel-local x. */

@@ -49,37 +49,13 @@ public final class CommandMenuRaycast {
         Vec3 up = CommandMenuState.anchorUp();
         Vec3 normal = CommandMenuState.anchorNormal();
 
-        Vec3 offset = rayOrigin.subtract(anchor);
-        double ox = offset.dot(right);
-        double oy = offset.dot(up);
-        double oz = offset.dot(normal);
-        double dx = rayDir.dot(right);
-        double dy = rayDir.dot(up);
-        double dz = rayDir.dot(normal);
-
-        if (Math.abs(dz) < 1.0e-6) {
+        PanelRay.Hit ray = PanelRay.hit(anchor, right, up, normal, rayOrigin, rayDir, ClientDisplayConfig.getWorldspaceScale());
+        if (ray == null || ray.t() > MAX_REACH) {
             CommandMenuState.setHovered(-1, 0);
             return;
         }
-        double t = -oz / dz;
-        if (t < 0 || t > MAX_REACH) {
-            CommandMenuState.setHovered(-1, 0);
-            return;
-        }
-
-        double hitX = ox + t * dx;
-        double hitY = oy + t * dy;
-
-        // Bring the world-space hit back into the panel's logical space —
-        // the renderer applies a {@link ClientDisplayConfig#getWorldspaceScale()}
-        // uniform scale around every drawn primitive, so the visual half-width
-        // is {@code PANEL_WIDTH / 2 * scale}. Dividing here keeps the layout
-        // constants below untouched.
-        double worldScale = ClientDisplayConfig.getWorldspaceScale();
-        if (worldScale != 1.0) {
-            hitX /= worldScale;
-            hitY /= worldScale;
-        }
+        double hitX = ray.x();
+        double hitY = ray.y();
 
         List<CommandMenuEntry> entries = CommandMenuState.entries();
         double mainPanelW = CommandMenuState.mainPanelWidth();

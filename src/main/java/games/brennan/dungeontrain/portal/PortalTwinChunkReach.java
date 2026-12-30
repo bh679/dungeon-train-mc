@@ -82,6 +82,20 @@ public final class PortalTwinChunkReach {
         return Math.max(MIN_RADIUS, Math.min(cap, chunks));
     }
 
+    /**
+     * The region-ticket radius for a player standing somewhere in a stamped box that does not tile,
+     * such as a Test the Carriage copy. A ticket of radius {@code r} only reaches the client out to
+     * {@code r - 1}, and the client draws a chunk once all its neighbours have arrived, so the player
+     * sees {@code r - 2} chunks out: the box's longest side plus {@link #ENTITY_TICK_MARGIN} shows the
+     * whole box from either end of it.
+     *
+     * @param xSpan the box's size along X, in blocks
+     * @param zSpan the box's size along Z, in blocks
+     */
+    public static int boxRadius(int xSpan, int zSpan, int viewDistance) {
+        return chunkRadius(Math.max(xSpan, zSpan), viewDistance);
+    }
+
     private static int ceilDiv(int a, int b) {
         return (a + b - 1) / b;
     }

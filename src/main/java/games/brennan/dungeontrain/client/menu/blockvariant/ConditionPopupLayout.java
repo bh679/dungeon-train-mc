@@ -102,7 +102,7 @@ final class ConditionPopupLayout {
             rows.add(new GrowthPopupLayout.Row((int) s[0], (String) s[1], (String[]) s[2], (int) s[3],
                 left, left + GrowthPopupLayout.POPUP_WIDTH, bottom, bottom + GrowthPopupLayout.ROW_HEIGHT));
         }
-        return rows;
+        return PopupPlacement.place(rows, panelW, halfH);
     }
 
     /**
