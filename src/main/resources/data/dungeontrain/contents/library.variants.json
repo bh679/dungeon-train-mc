@@ -91,6 +91,7 @@
     "2,0,2": { "lockId": 2, "states": ["minecraft:white_carpet", "minecraft:lime_carpet", "minecraft:green_carpet", {"state": "dungeontrain:variant_placeholder", "rotation": {"mode": "lock", "dirs": ["north"]}}, {"state": "minecraft:cyan_carpet", "rotation": {"mode": "lock", "dirs": ["north"]}}] },
     "3,0,2": { "lockId": 2, "states": ["minecraft:white_carpet", "minecraft:lime_carpet", "minecraft:green_carpet", {"state": "dungeontrain:variant_placeholder", "rotation": {"mode": "lock", "dirs": ["north"]}}, {"state": "minecraft:cyan_carpet", "rotation": {"mode": "lock", "dirs": ["north"]}}] },
     "4,0,2": { "lockId": 2, "states": ["minecraft:white_carpet", "minecraft:lime_carpet", "minecraft:green_carpet", {"state": "dungeontrain:variant_placeholder", "rotation": {"mode": "lock", "dirs": ["north"]}}, {"state": "minecraft:cyan_carpet", "rotation": {"mode": "lock", "dirs": ["north"]}}] },
-    "5,0,2": { "lockId": 2, "states": ["minecraft:white_carpet", "minecraft:lime_carpet", "minecraft:green_carpet", {"state": "dungeontrain:variant_placeholder", "rotation": {"mode": "lock", "dirs": ["north"]}}, {"state": "minecraft:cyan_carpet", "rotation": {"mode": "lock", "dirs": ["north"]}}] }
+    "5,0,2": { "lockId": 2, "states": ["minecraft:white_carpet", "minecraft:lime_carpet", "minecraft:green_carpet", {"state": "dungeontrain:variant_placeholder", "rotation": {"mode": "lock", "dirs": ["north"]}}, {"state": "minecraft:cyan_carpet", "rotation": {"mode": "lock", "dirs": ["north"]}}] },
+    "3,0,0": [{"entity": "dungeontrain:riding_trader"}, {"entity": "minecraft:villager", "weight": 200}, {"entity": "minecraft:zombie_villager"}]
   }
 }
