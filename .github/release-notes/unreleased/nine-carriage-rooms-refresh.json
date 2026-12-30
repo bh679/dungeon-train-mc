@@ -1,0 +1,19 @@
+{
+  "id": "nine-carriage-rooms-refresh",
+  "version": "0.3010.0",
+  "type": "content",
+  "tags": [
+    "content",
+    "train"
+  ],
+  "title": "Refreshed carriage rooms",
+  "summary": "Nine carriage rooms have been given a refresh, including the libraries, the shop, the smith and the armorer.",
+  "highlights": [
+    "New details and more variety in each room",
+    "You might not always meet who you expect inside"
+  ],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
