@@ -105,6 +105,15 @@ public final class ContentsShellPicker {
         return pick(contentsId, contentsId.hashCode());
     }
 
+    /**
+     * The carriage a contents test stands in: the one drawn for it, else the carriage its plot shows
+     * when that is the contents' size. Empty when neither will do: nothing of their size exists.
+     */
+    public static <T> Optional<T> testShell(Optional<T> picked, T plotShell, boolean plotShellFits) {
+        if (picked.isPresent()) return picked;
+        return plotShellFits ? Optional.ofNullable(plotShell) : Optional.empty();
+    }
+
     /** The group chain's root: the id the carriage allow-lists name. */
     public static String topParentOf(String id) {
         String cur = id;
