@@ -4882,8 +4882,9 @@ public final class TrainCarriageAppender {
 
     /**
      * Compute the per-player target carriage count from the player's
-     * render distance. Used when the {@code numCarriages} config is set
-     * to {@code 0} (auto). Falls back to the server-wide view distance
+     * render distance, capped at the server's view distance (the player's
+     * number is whatever their client sent). Used when the
+     * {@code numCarriages} config is set to {@code 0} (auto). Falls back to the server-wide view distance
      * if the player hasn't reported their setting yet (early-join window),
      * then to a hardcoded 10-chunk floor if even that is unavailable
      * (dedicated server with no setting). Clamps to
@@ -4892,15 +4893,8 @@ public final class TrainCarriageAppender {
      * rd values still produce a sensible train length.
      */
     static int autoTargetFromRenderDistance(ServerPlayer player, int carriageLength) {
-        int rdChunks = player.requestedViewDistance();
-        if (rdChunks <= 0) {
-            rdChunks = player.serverLevel().getServer().getPlayerList().getViewDistance();
-            if (rdChunks <= 0) rdChunks = 10;
-        }
-        int rdBlocks = rdChunks * 16;
-        int target = (rdBlocks * 2) / Math.max(1, carriageLength);
-        return Math.max(DungeonTrainConfig.MIN_CARRIAGES_AUTO_FLOOR,
-                        Math.min(DungeonTrainConfig.MAX_CARRIAGES, target));
+        int serverChunks = player.serverLevel().getServer().getPlayerList().getViewDistance();
+        return CarriageWindowTarget.forPlayer(player.requestedViewDistance(), serverChunks, carriageLength);
     }
 
     /**
@@ -4922,11 +4916,8 @@ public final class TrainCarriageAppender {
      * so very-low view-distance values still produce a sensible train.</p>
      */
     private static int bootstrapTargetFromServerViewDistance(ServerLevel level, int carriageLength) {
-        int rdChunks = level.getServer().getPlayerList().getViewDistance();
-        if (rdChunks <= 0) rdChunks = 10;
-        int rdBlocks = rdChunks * 16;
-        int target = (rdBlocks * 2) / Math.max(1, carriageLength);
-        return Math.max(DungeonTrainConfig.MIN_CARRIAGES_AUTO_FLOOR, target);
+        return CarriageWindowTarget.forBootstrap(
+            level.getServer().getPlayerList().getViewDistance(), carriageLength);
     }
 
     /**
