@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.cheat;
 
 import com.mojang.brigadier.ParseResults;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 
 import java.util.Locale;
 import java.util.Set;
@@ -238,6 +239,17 @@ public final class CommandAllowlist {
             if (!want[i].equals(ARG) && !want[i].equals(rest[i])) return false;
         }
         return true;
+    }
+
+    /**
+     * Would the server actually run this? False for an unknown command, a bad or missing argument,
+     * and a command the sender has no permission for (the parser never enters a node whose
+     * {@code requires} fails, so to it that command does not exist). {@code getParseException} alone
+     * misses a half-typed command, which parses cleanly but has nothing to execute.
+     */
+    public static boolean wouldRun(ParseResults<CommandSourceStack> parse) {
+        return Commands.getParseException(parse) == null
+            && parse.getContext().getLastChild().getCommand() != null;
     }
 
     /** @return true when running this parsed command should mark the run cheated. */

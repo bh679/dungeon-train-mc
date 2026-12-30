@@ -28,10 +28,13 @@ public record CustomContentChoicePacket(CustomContentChoice choice) implements C
     public static final Type<CustomContentChoicePacket> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "custom_content_choice"));
 
+    /** Longest answer id on the wire; every real one is a short word. */
+    static final int MAX_ID_CHARS = 32;
+
     public static final StreamCodec<FriendlyByteBuf, CustomContentChoicePacket> STREAM_CODEC =
         StreamCodec.of(
-            (buf, pkt) -> buf.writeUtf(pkt.choice().nbtId()),
-            buf -> new CustomContentChoicePacket(CustomContentChoice.fromNbt(buf.readUtf())));
+            (buf, pkt) -> buf.writeUtf(pkt.choice().nbtId(), MAX_ID_CHARS),
+            buf -> new CustomContentChoicePacket(CustomContentChoice.fromNbt(buf.readUtf(MAX_ID_CHARS))));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
