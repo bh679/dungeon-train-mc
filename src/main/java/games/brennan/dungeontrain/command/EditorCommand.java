@@ -4060,9 +4060,12 @@ public final class EditorCommand {
             return 0;
         }
 
+        if (newBlockedByUnsaved(source, player, games.brennan.dungeontrain.editor.EditorSaveAsKinds.CARRIAGE, name)) return 0;
+
         try {
             CarriageVariant.Custom target = (CarriageVariant.Custom) CarriageVariant.custom(name);
             var origin = CarriageEditor.duplicate(player, sourceVariant, target);
+            restampCarriageRowFrom(player, target);
             CarriageEditor.enter(player, target);
             source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.created_from_plot", target.id(), sourceVariant.id(), origin.toShortString()), true);
             return 1;
@@ -4099,6 +4102,45 @@ public final class EditorCommand {
         return blankSize(token).map(games.brennan.dungeontrain.train.ShellPool::of);
     }
 
+    /**
+     * A new name takes a slot mid-row and every later plot of its kind slides along, to be stamped
+     * again from its saved file. True (and the author told which) when one of those holds unsaved
+     * block or variant edits, which that would lose. A plot that differs only by mobs or decorations
+     * does not count (see {@code EditorSaveAsGuard#unsavedBlockKeys}): it is reloaded.
+     */
+    private static boolean newBlockedByUnsaved(CommandSourceStack source, ServerPlayer player,
+                                               games.brennan.dungeontrain.editor.EditorSaveAsKinds.Adapter kind,
+                                               String name) {
+        if (!EditorStampedCategoryState.isActive(EditorCategory.CARRIAGES)) return false;
+        return newBlockedByUnsaved(source, player, kind.categoryId(null),
+            kind.reloaded(null, name).stream()
+                .map(games.brennan.dungeontrain.editor.EditorDirtyCheck::dirtyKeyFor).toList());
+    }
+
+    private static boolean newBlockedByUnsaved(CommandSourceStack source, ServerPlayer player,
+                                               String categoryId, List<String> movedKeys) {
+        if (movedKeys.isEmpty()) return false;
+        ServerLevel level = player.serverLevel().getServer().overworld();
+        CarriageDims dims = DungeonTrainWorldData.get(level).dims();
+        List<String> blocking = games.brennan.dungeontrain.editor.EditorSaveAsGuard.unsavedAmong(
+            categoryId, movedKeys, null,
+            games.brennan.dungeontrain.editor.EditorSaveAsGuard.unsavedBlockKeys(level, dims));
+        if (blocking.isEmpty()) return false;
+        source.sendFailure(Component.translatable("chat.dungeontrain.editor.new_blocked_dirty",
+            String.join(", ", blocking)));
+        return true;
+    }
+
+    /** Stamp the carriage row again from the new variant's slot on: everything after it moved. */
+    private static void restampCarriageRowFrom(ServerPlayer player, CarriageVariant.Custom target) {
+        // Another category's plots stand where the carriage rows would go: nothing to move there.
+        if (!EditorStampedCategoryState.isActive(EditorCategory.CARRIAGES)) return;
+        ServerLevel level = player.serverLevel().getServer().overworld();
+        CarriageDims dims = DungeonTrainWorldData.get(level).dims();
+        games.brennan.dungeontrain.train.CarriageStampGuard.run(
+            () -> CarriageEditor.restampRowFrom(level, target.id(), dims));
+    }
+
     private static int runNewBlank(CommandSourceStack source, String rawName,
                                    games.brennan.dungeontrain.train.ShellPool size) {
         ServerPlayer player = requirePlayer(source);
@@ -4118,9 +4160,12 @@ public final class EditorCommand {
             return 0;
         }
 
+        if (newBlockedByUnsaved(source, player, games.brennan.dungeontrain.editor.EditorSaveAsKinds.CARRIAGE, name)) return 0;
+
         try {
             CarriageVariant.Custom target = (CarriageVariant.Custom) CarriageVariant.custom(name);
             var origin = CarriageEditor.createBlank(player, target, size);
+            restampCarriageRowFrom(player, target);
             CarriageEditor.enter(player, target);
             source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.created_blank_plot", target.id(), origin.toShortString()), true);
             return 1;
@@ -4943,6 +4988,15 @@ public final class EditorCommand {
         return out;
     }
 
+    /** {@link #newBlockedByUnsaved} for a top-level interior of {@code size}; nothing moves in a row that is not standing. */
+    private static boolean contentsNewBlockedByUnsaved(CommandSourceStack source, ServerPlayer player, String name,
+                                                       games.brennan.dungeontrain.train.ContentsSize size) {
+        if (!games.brennan.dungeontrain.editor.ContentsRowInsert.rowStanding(size)) return false;
+        return newBlockedByUnsaved(source, player, "contents",
+            games.brennan.dungeontrain.editor.ContentsRowInsert.movedBy(name, size).stream()
+                .map(CarriageContents::id).toList());
+    }
+
     private static int runContentsNew(CommandSourceStack source, String rawName, CarriageContents sourceContents) {
         ServerPlayer player = requirePlayer(source);
         if (player == null) return 0;
@@ -4961,12 +5015,21 @@ public final class EditorCommand {
             return 0;
         }
 
+        games.brennan.dungeontrain.train.ContentsSize size =
+            games.brennan.dungeontrain.train.CarriageContentsPlacer.sizeOf(sourceContents);
+        if (contentsNewBlockedByUnsaved(source, player, name, size)) return 0;
+
         try {
             CarriageContents.Custom target = (CarriageContents.Custom) CarriageContents.custom(name);
-            var origin = CarriageContentsEditor.duplicate(player, sourceContents, target);
-            // A top-level copy is a new template: opt-in, whatever its source was. (The sub-variant
-            // path reuses duplicate() too, which is why the mark lives here and not inside it.)
-            games.brennan.dungeontrain.train.CarriageContentsWeights.markNewOptIn(target.id());
+            ServerLevel level = player.serverLevel().getServer().overworld();
+            CarriageDims dims = DungeonTrainWorldData.get(level).dims();
+            var origin = games.brennan.dungeontrain.editor.ContentsRowInsert.run(level, target, size, dims, () -> {
+                var made = CarriageContentsEditor.duplicate(player, sourceContents, target);
+                // A top-level copy is a new template: opt-in, whatever its source was. (The sub-variant
+                // path reuses duplicate() too, which is why the mark lives here and not inside it.)
+                games.brennan.dungeontrain.train.CarriageContentsWeights.markNewOptIn(target.id());
+                return made;
+            });
             CarriageContentsEditor.enter(player, target, null);
             source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.created_contents_from_plot", target.id(), sourceContents.id(), origin.toShortString()), true);
             return 1;
@@ -5001,9 +5064,14 @@ public final class EditorCommand {
             return 0;
         }
 
+        if (contentsNewBlockedByUnsaved(source, player, name, size)) return 0;
+
         try {
             CarriageContents.Custom target = (CarriageContents.Custom) CarriageContents.custom(name);
-            var origin = CarriageContentsEditor.createBlank(player, target, size);
+            ServerLevel level = player.serverLevel().getServer().overworld();
+            CarriageDims dims = DungeonTrainWorldData.get(level).dims();
+            var origin = games.brennan.dungeontrain.editor.ContentsRowInsert.run(level, target, size, dims,
+                () -> CarriageContentsEditor.createBlank(player, target, size));
             CarriageContentsEditor.enter(player, target, null);
             source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.created_blank_contents_plot", target.id(), origin.toShortString()), true);
             return 1;

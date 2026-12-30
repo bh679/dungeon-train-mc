@@ -1046,9 +1046,9 @@ public final class EditorGuiScreen extends Screen {
      *
      * <p>The switch is the same {@code /dungeontrain editor <id>} Enter issues — in this world, no
      * relaunch — and it clears and re-stamps every plot, unsaved edits included. Hence the confirm,
-     * and hence the plain one: {@code UnsavedCheckScreen}'s scan listed every plot rather than the
-     * edited ones, which is why Enter stopped using it. Yes runs the command and closes the screen;
-     * Cancel pops back to Nav with the tile still picked.</p>
+     * and only when there is something to lose: {@link EditorNavConfirm} reads the unsaved list this
+     * screen fetched when it opened, names what is on it, and lets a clean editor switch at once.
+     * Yes runs the command and closes the screen; Cancel pops back to Nav with the tile still picked.</p>
      */
     private void onNavHit(EditorNavPane.Hit hit) {
         switch (hit.kind()) {
@@ -1057,11 +1057,26 @@ public final class EditorGuiScreen extends Screen {
                 BuilderMode mode = EditorNavPane.selected(EditorRosterClient.index());
                 if (!EditorNavPane.canGo(mode, EditorRosterClient.index())) return;
                 String name = Component.translatable(mode.labelKey()).getString();
-                modal.open(new ConfirmScreen(EditorScreenLang.text(EditorScreenLang.NAV_CONFIRM, name),
-                    EditorNavPane.switchCommand(mode)));
+                String command = EditorNavPane.switchCommand(mode);
+                EditorNavConfirm.Answer answer = EditorNavConfirm.decide(EditorStatusHudOverlay.unsavedList());
+                switch (answer.kind()) {
+                    case GO -> modal.runAndClose(command);
+                    case GENERAL -> modal.open(new ConfirmScreen(
+                        EditorScreenLang.text(EditorScreenLang.NAV_CONFIRM, name), command));
+                    case NAMED -> modal.open(new ConfirmScreen(
+                        EditorScreenLang.text(EditorScreenLang.NAV_CONFIRM_UNSAVED, name, unsavedNames(answer)),
+                        command));
+                }
             }
             case NONE -> { }
         }
+    }
+
+    /** The unsaved templates a Go here confirm names: "kitchen, library", or "kitchen, library and 2 more". */
+    private static String unsavedNames(EditorNavConfirm.Answer answer) {
+        String listed = String.join(", ", answer.names());
+        return answer.more() == 0 ? listed
+            : EditorScreenLang.text(EditorScreenLang.NAV_UNSAVED_MORE, listed, answer.more());
     }
 
     private void onTab(EditorTabBar.Tab tab) {

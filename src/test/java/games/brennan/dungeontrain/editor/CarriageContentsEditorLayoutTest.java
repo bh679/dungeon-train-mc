@@ -188,4 +188,33 @@ final class CarriageContentsEditorLayoutTest {
         // Parents have different X slots.
         assertTrue(alpha.getX() != beta.getX());
     }
+
+    @Test
+    @DisplayName("A new name moves every later top-level custom and its column, and nothing before it")
+    void insert_movesLaterPlotsAndTheirColumns() {
+        registerCustom("alpha");
+        registerCustom("pantry");
+        registerCustom("pantry_small");
+        registerCustom("zulu");
+        CarriageContentsGroupStore.injectForTesting("pantry", group("pantry_small", "1"));
+
+        BlockPos zuluBefore = plot("zulu");
+        List<String> moved = ContentsRowInsert.movedBy("kitchen", ContentsSize.ROOM).stream()
+            .map(CarriageContents::id).toList();
+        assertEquals(List.of("pantry", "pantry_small", "zulu"), moved,
+            "alpha sorts before the new name and stays; the sub-variant travels with its parent");
+
+        // The reason they have to be stamped again: registering the name really does move them.
+        registerCustom("kitchen");
+        assertEquals(zuluBefore.getX() + DIMS.length() + EditorLayout.GAP, plot("zulu").getX());
+        assertEquals(moved, ContentsRowInsert.movedBy("kitchen", ContentsSize.ROOM).stream()
+            .map(CarriageContents::id).toList(), "same answer once the name is registered");
+    }
+
+    @Test
+    @DisplayName("A new name moves nothing in another size's row")
+    void insert_otherSizeRowUntouched() {
+        registerCustom("pantry");
+        assertEquals(List.of(), ContentsRowInsert.movedBy("kitchen", ContentsSize.HALF));
+    }
 }
