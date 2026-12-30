@@ -802,12 +802,18 @@ public final class TributeTvVisit {
     /**
      * The player is in the room and can see it: from here their older Ender Chest items are theirs to save or
      * lose. Not when the server moves them in, which can be after this screen gave up on the room. The server
-     * thread notes it. Only singleplayer wipes the chest, and its server is in this process, so a remote server
-     * is not told: it would have no use for it.
+     * thread notes it: in this process on our own world, told by packet on someone else's, where the next
+     * life empties the chest too ({@code player/SharedDeathToll}).
      */
     private static void noteVisited(Minecraft mc) {
+        if (mc.player == null) return;
         net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
-        if (server == null || mc.player == null) return;
+        if (server == null) {
+            if (mc.getConnection() != null) {
+                games.brennan.dungeontrain.net.DungeonTrainNet.sendToServer(new games.brennan.dungeontrain.net.TributeRoomSeenPacket());
+            }
+            return;
+        }
         games.brennan.dungeontrain.player.LoseAllOnDeath.noteVisit(server, mc.player.getUUID());
     }
 

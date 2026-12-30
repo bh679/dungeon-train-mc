@@ -3,7 +3,11 @@ package games.brennan.dungeontrain.trainperks.builder;
 import games.brennan.dungeontrain.discord.WorldInfoReporter;
 import games.brennan.dungeontrain.narrative.PluralRules;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.compat.BackpackContents;
 import games.brennan.dungeontrain.registry.ModMenuTypes;
+import games.brennan.ediblebackpacks.menu.BackpackSlotAppender;
+import games.brennan.ediblebackpacks.menu.WorkstationQuickMove;
+import games.brennan.ediblebackpacks.mixin.AbstractContainerMenuAccessor;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,7 +28,8 @@ import org.slf4j.Logger;
 /**
  * The container menu Drift Gift Repaid opens instead of the vanilla one on a drifting carriage's
  * storage: the real container in vanilla's 9-wide chest layout, the player inventory where
- * {@code ChestMenu} puts it, and one extra <b>gift slot</b> outside the window. A stack placed in the
+ * {@code ChestMenu} puts it, and one extra <b>gift slot</b> outside the window. Edible Backpacks' slots
+ * come last, as on a vanilla chest; it draws their panels on any menu that has them. A stack placed in the
  * gift slot is moved into the container (as much as fits), marked {@link DriftGiftTag paid}, and the
  * player is paid {@link DriftGiftPayout} sixteenths per item in emeralds; what does not fit stays in the
  * gift slot and is handed back when the menu closes.
@@ -48,11 +53,11 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
     public static final String KEY_CHARGED = "message.dungeontrain.drift_gift.charged";
     public static final String KEY_CANNOT_AFFORD = "message.dungeontrain.drift_gift.cannot_afford";
 
-    /** Vanilla chest window width; the gift slot sits just right of it. */
+    /** Vanilla chest window width. */
     public static final int WINDOW_WIDTH = 176;
-    public static final int GIFT_SLOT_X = WINDOW_WIDTH + 7;
-    public static final int GIFT_SLOT_Y = 18;
     public static final int MAX_ROWS = 6;
+    /** The player's 27 + 9 slots. */
+    static final int INVENTORY_SLOTS = 36;
 
     private final Container container;
     private final SimpleContainer gift = new SimpleContainer(1);
@@ -61,7 +66,7 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
     private final Player player;
     private boolean processing = false;
 
-    private DriftGiftMenu(int containerId, Inventory inventory, Container container, int rows, int rank) {
+    DriftGiftMenu(int containerId, Inventory inventory, Container container, int rows, int rank) {
         super(ModMenuTypes.DRIFT_GIFT.get(), containerId);
         checkContainerSize(container, rows * 9);
         this.container = container;
@@ -75,7 +80,7 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
                 addSlot(new ContainerSlot(container, col + row * 9, 8 + col * 18, 18 + row * 18));
             }
         }
-        addSlot(new GiftSlot(gift, 0, GIFT_SLOT_X, GIFT_SLOT_Y));
+        addSlot(new GiftSlot(gift, 0, 0, 0)); // the screen places it: placeGiftSlot
         int rowsOffset = (rows - 4) * 18;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -85,6 +90,7 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++) {
             addSlot(new Slot(inventory, col, 8 + col * 18, 161 + rowsOffset));
         }
+        BackpackSlotAppender.append((AbstractContainerMenuAccessor) (AbstractContainerMenu) this, inventory.player);
     }
 
     /** Client side: rebuilt from the open-screen data with a stand-in container. */
@@ -127,12 +133,24 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
         return rows * 9;
     }
 
+    /** Client: put the gift slot at {@code x}, {@code y} from the window's corner. A slot's place is final, so it is a new slot. */
+    public void placeGiftSlot(int x, int y) {
+        GiftSlot placed = new GiftSlot(gift, 0, x, y);
+        placed.index = giftSlotIndex();
+        slots.set(placed.index, placed);
+    }
+
     private int containerSlots() {
         return rows * 9;
     }
 
-    private int inventoryStart() {
+    int inventoryStart() {
         return containerSlots() + 1;
+    }
+
+    /** Exclusive end of the player's own slots; the backpack's start here. */
+    int inventoryEnd() {
+        return inventoryStart() + INVENTORY_SLOTS;
     }
 
     // ---------------- The gift ----------------
@@ -143,8 +161,8 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
      * the per-life cap the rest goes in unpaid too.
      */
     private void processGift() {
-        if (processing || player.level().isClientSide() || !(player instanceof ServerPlayer sp)) return;
-        if (gift.getItem(0).isEmpty()) return;
+        if (processing || gift.getItem(0).isEmpty()) return;
+        if (player.level().isClientSide() || !(player instanceof ServerPlayer sp)) return;
         processing = true;
         try {
             // At most two passes: the part the cap still pays for, then the rest unpaid.
@@ -198,11 +216,15 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
 
     // ---------------- Taking a paid gift back ----------------
 
-    /** Emeralds the player holds, for the affordability check. */
+    /**
+     * Emeralds the player holds, backpack included, for the affordability check. An emerald in the
+     * backpack that is itself a paid gift doesn't count: it is a stack still to be settled.
+     */
     static int emeraldsHeld(Player p) {
         int n = 0;
         for (ItemStack s : p.getInventory().items) if (s.is(Items.EMERALD)) n += s.getCount();
         for (ItemStack s : p.getInventory().offhand) if (s.is(Items.EMERALD)) n += s.getCount();
+        for (ItemStack s : BackpackContents.stacks(p)) if (isSpendable(s)) n += s.getCount();
         return n;
     }
 
@@ -210,16 +232,20 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
         return DriftGiftLedger.canCharge(DriftGiftLedger.balance(p.getUUID()), sixteenths, emeraldsHeld(p));
     }
 
-    /** Charge the payer {@code sixteenths}: ledger first, then emeralds. Caller checked {@link #canRepay}. */
+    /**
+     * Charge the payer {@code sixteenths}: ledger first, then emeralds, the backpack's last. Caller checked {@link #canRepay}.
+     * Server only: in singleplayer the client shares the ledger, and predicting a charge there would spend it twice.
+     */
     static void chargeBack(Player p, long sixteenths) {
-        if (sixteenths <= 0) return;
+        if (sixteenths <= 0 || !(p instanceof ServerPlayer)) return;
         DriftGiftLedger.Move m = DriftGiftLedger.charge(DriftGiftLedger.balance(p.getUUID()), sixteenths);
         DriftGiftLedger.setBalance(p.getUUID(), m.balance());
         DriftGiftHoldings.recordCharged(p, sixteenths);
         int toRemove = m.emeralds();
         if (toRemove > 0) {
             toRemove -= removeEmeralds(p.getInventory().items, toRemove);
-            if (toRemove > 0) removeEmeralds(p.getInventory().offhand, toRemove);
+            if (toRemove > 0) toRemove -= removeEmeralds(p.getInventory().offhand, toRemove);
+            if (toRemove > 0) removeBackpackEmeralds(p, toRemove);
             if (p instanceof ServerPlayer sp) {
                 sp.displayClientMessage(PluralRules.clause(WorldInfoReporter.clientLanguage(sp), KEY_CHARGED, m.emeralds()), true);
             }
@@ -235,6 +261,21 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
             removed += take;
         }
         return removed;
+    }
+
+    private static boolean isSpendable(ItemStack stack) {
+        return stack.is(Items.EMERALD) && !isMarked(stack);
+    }
+
+    private static void removeBackpackEmeralds(Player p, int count) {
+        int[] left = {count};
+        BackpackContents.edit(p, s -> {
+            if (left[0] <= 0 || !isSpendable(s)) return false;
+            int take = Math.min(left[0], s.getCount());
+            s.shrink(take);
+            left[0] -= take;
+            return true;
+        });
     }
 
     /**
@@ -287,6 +328,11 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
         return container.stillValid(p);
     }
 
+    /**
+     * As in a vanilla chest with a backpack: out of the container to the inventory, everything else into
+     * the container, and the backpack takes what is left over. Never into the gift slot: paying is the
+     * deliberate drop into that one slot.
+     */
     @Override
     public ItemStack quickMoveStack(Player p, int index) {
         Slot slot = slots.get(index);
@@ -296,16 +342,29 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
         if (index < chest) return quickMoveOutOfContainer(p, slot, moving);
         if (index == giftSlotIndex()) {
             ItemStack result = moving.copy();
-            if (!moveItemStackTo(moving, inventoryStart(), slots.size(), true)) return ItemStack.EMPTY;
+            if (!moveToPlayer(moving)) return ItemStack.EMPTY;
             slot.setChanged();
             return result;
         }
-        // From the player inventory into the container, as a vanilla chest does. Not via the gift slot:
-        // paying is the deliberate drop into that one slot.
+        if (index >= inventoryEnd()) {
+            ItemStack unpacked = WorkstationQuickMove.fromBackpack(slots, this::moveItemStackTo, index,
+                    inventoryStart(), inventoryEnd(), stack -> moveItemStackTo(stack, 0, chest, false));
+            return unpacked == null ? ItemStack.EMPTY : unpacked;
+        }
         ItemStack result = moving.copy();
-        if (!moveItemStackTo(moving, 0, chest, false)) return ItemStack.EMPTY;
+        if (!moveItemStackTo(moving, 0, chest, false)) {
+            ItemStack packed = WorkstationQuickMove.overflowIntoBackpack(slots, this::moveItemStackTo, index, -1, inventoryEnd());
+            return packed == null ? ItemStack.EMPTY : packed;
+        }
         if (moving.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
         return result;
+    }
+
+    /** Into the inventory, hotbar first as vanilla does, then the backpack; whether any moved. */
+    private boolean moveToPlayer(ItemStack stack) {
+        boolean moved = moveItemStackTo(stack, inventoryStart(), inventoryEnd(), true);
+        if (!stack.isEmpty()) moved |= moveItemStackTo(stack, inventoryEnd(), slots.size(), false);
+        return moved;
     }
 
     /**
@@ -322,7 +381,7 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
         boolean payer = tag != null && tag.paidTo(p.getUUID());
         ItemStack stripped = moving.copy();
         if (payer) DriftGiftTag.clear(stripped); // anyone else takes it with its mark on
-        if (!moveItemStackTo(stripped, inventoryStart(), slots.size(), true)) return ItemStack.EMPTY;
+        if (!moveToPlayer(stripped)) return ItemStack.EMPTY;
         int moved = before - stripped.getCount();
         if (moved <= 0) return ItemStack.EMPTY;
         if (payer) chargeBack(p, tag.chargeFor(moved));

@@ -3,21 +3,19 @@ package games.brennan.dungeontrain.event;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Pure-logic coverage for the two decisions behind "gliding past the train is not travelling on
  * it": {@link BoardingProgressEvents#insideInterior} (is this position genuinely inside a carriage,
- * one block in from every face?) and {@link BoardingProgressEvents#chooseLeader} (a glider never
- * leads while somebody standing on the train could). No Minecraft bootstrap — the carriage box and
+ * one block in from every face?) and {@link CarriageCredit} (a glider earns no
+ * carriages, in flight or on landing). No Minecraft bootstrap — the carriage box and
  * the fall-flying flag are supplied as arguments and verified in-game.
  *
  * <p>The roof cases are the point of the file. Boarding detection pads a carriage 3 blocks above
@@ -69,35 +67,25 @@ final class ElytraTrainTravelTest {
 
     private static final UUID WALKER = UUID.nameUUIDFromBytes("walker".getBytes());
     private static final UUID PILOT = UUID.nameUUIDFromBytes("pilot".getBytes());
+    private static final String LEVEL = "overworld";
 
-    /** Gliders first in iteration order, so a naive "take the first entry" would pick one. */
-    private static Map<UUID, Integer> boarded() {
-        Map<UUID, Integer> map = new LinkedHashMap<>();
-        map.put(PILOT, 7);
-        map.put(WALKER, 3);
-        return map;
+    @Test
+    @DisplayName("a glider earns nothing while the walker beside them earns their own carriages")
+    void gliderEarnsNothing() {
+        CarriageCredit credit = new CarriageCredit(6);
+        credit.scan(LEVEL, Map.of(PILOT, 7, WALKER, 3), Set.of(PILOT));
+        Map<UUID, Integer> earned = credit.scan(LEVEL, Map.of(PILOT, 12, WALKER, 4), Set.of(PILOT));
+        assertEquals(0, earned.get(PILOT));
+        assertEquals(1, earned.get(WALKER));
     }
 
     @Test
-    @DisplayName("a walking player is preferred over a glider")
-    void prefersNonGlider() {
-        Map.Entry<UUID, Integer> chosen =
-            BoardingProgressEvents.chooseLeader(boarded(), Set.of(PILOT));
-        assertEquals(WALKER, chosen.getKey());
-        assertEquals(3, chosen.getValue());
-    }
-
-    @Test
-    @DisplayName("a glider leads when every boarded player is one")
-    void fallsBackToGlider() {
-        Map.Entry<UUID, Integer> chosen =
-            BoardingProgressEvents.chooseLeader(boarded(), Set.of(PILOT, WALKER));
-        assertEquals(PILOT, chosen.getKey());
-    }
-
-    @Test
-    @DisplayName("nobody boarded means no leader")
-    void emptyMeansNoLeader() {
-        assertNull(BoardingProgressEvents.chooseLeader(Map.of(), Set.of()));
+    @DisplayName("landing does not pay out the carriages flown over")
+    void landingBooksNoLump() {
+        CarriageCredit credit = new CarriageCredit(6);
+        credit.scan(LEVEL, Map.of(PILOT, 7), Set.of());
+        credit.scan(LEVEL, Map.of(PILOT, 30), Set.of(PILOT));
+        assertEquals(0, credit.scan(LEVEL, Map.of(PILOT, 30), Set.of()).get(PILOT));
+        assertEquals(1, credit.scan(LEVEL, Map.of(PILOT, 31), Set.of()).get(PILOT));
     }
 }

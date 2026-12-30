@@ -15,9 +15,9 @@ import javax.annotation.Nullable;
  * anyone else on the world the host is one player among several: they respawn on the train as a guest
  * does, and the world stays up. A dedicated server never ends its world.</p>
  *
- * <p>What multiplayer death should become (a party wipe, revives, checkpoints, a shared tribute room,
- * regenerating the world) is deliberately undecided. Every caller that used to ask "is this my own
- * world?" before ending it asks here instead, so that decision is a change to this class alone.</p>
+ * <p>A death in a world that stays costs what a death alone does ({@link SharedDeathToll}): the drops
+ * and the Ender Chest go, only the world is kept. A party wipe, revives or checkpoints are not built.
+ * Every caller that used to ask "is this my own world?" before ending it asks here instead.</p>
  */
 public final class SharedRun {
 

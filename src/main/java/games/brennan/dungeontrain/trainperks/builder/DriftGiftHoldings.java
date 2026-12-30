@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.trainperks.builder;
 
+import games.brennan.dungeontrain.compat.BackpackContents;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
@@ -70,7 +71,7 @@ final class DriftGiftHoldings {
 
     /**
      * Settle every stack paid to {@code player} that sits in their cursor ({@code menu}'s carried
-     * stack, when given) or their inventory: charge it back and clear the mark, or, when they cannot
+     * stack, when given), their inventory or their backpack: charge it back and clear the mark, or, when they cannot
      * cover it, drop it at their feet still marked.
      */
     static void settleHeld(ServerPlayer player, @Nullable AbstractContainerMenu menu) {
@@ -84,6 +85,7 @@ final class DriftGiftHoldings {
         settleList(player, player.getInventory().items);
         settleList(player, player.getInventory().armor);
         settleList(player, player.getInventory().offhand);
+        BackpackContents.edit(player, stack -> settlePacked(player, stack));
     }
 
     private static void settleList(ServerPlayer player, List<ItemStack> stacks) {
@@ -94,6 +96,17 @@ final class DriftGiftHoldings {
                 player.drop(stack, false);
             }
         }
+    }
+
+    /** {@link #settleOne} for a backpack stack, changed in place; whether it changed. */
+    private static boolean settlePacked(ServerPlayer player, ItemStack stack) {
+        DriftGiftRules.Settle outcome = settleOne(player, stack);
+        if (outcome == DriftGiftRules.Settle.KEEP) return false;
+        if (outcome == DriftGiftRules.Settle.DROP) {
+            player.drop(stack.copy(), false);
+            stack.setCount(0);
+        }
+        return true;
     }
 
     /** Charge for {@code stack} if it is paid to {@code player}; says what was done. */
