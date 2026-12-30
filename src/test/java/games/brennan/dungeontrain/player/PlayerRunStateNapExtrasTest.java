@@ -53,13 +53,13 @@ final class PlayerRunStateNapExtrasTest {
     private static final Set<String> IN_CODEC = Set.of("uniqueChests", "cartsSinceDeath",
         "cartsBackwardSinceDeath", "travelledCarriageIndex", "mobKills", "distanceBlocks", "containersOpened",
         "booksReadCount", "weaponKills", "playerKills", "damageDealt", "damageTaken", "encounteredMobs",
-        "befriendedMobs", "trainTimeTicks", "minionKill");
+        "befriendedMobs", "trainTimeTicks", "minionKill", "books");
     private static final Set<String> IN_NAP_EXTRAS = Set.of("echoesKilled", "echoesMet", "carriagesSinceChest",
         "maxCarriagesNoChest", "killedMobs", "narrativeLetters", "booksWrittenCount", "ownShelfBoostPending",
         "deathNotesWritten", "loveNotesWritten", "photosTaken", "photosTributed", "photosPassengers",
         "photosHostile", "photosAnimals", "photoShots", "photosViewed", "tributesMade", "tributeEmeralds",
         "liveStreamSeconds", "liveWatchSeconds", "friendAppearance", "friendFeeling", "friendUuid",
-        "killedAppearance", "earnedAdvancements", "servedBookToCarriage", "tamedAnimals", "tamedCount",
+        "killedAppearance", "earnedAdvancements", "tamedAnimals", "tamedCount",
         "cameraFrames", "napGateX", "napGateDir", "napSaves");
     /** A library room of the napped world, which is deleted: see {@link PlayerRunState#napExtras}. */
     private static final Set<String> SKIPPED = Set.of("lastOwnShelfPair");
@@ -119,7 +119,9 @@ final class PlayerRunStateNapExtrasTest {
         s.addLiveWatchSeconds(45);
         s.recordEarnedAdvancement(ResourceLocation.parse("dungeontrain:first_carriage"));
         s.recordEarnedAdvancement(ResourceLocation.parse("dungeontrain:echo_killer"));
-        s.markServed(42, -17);
+        s.markServed(42, 1_798_000_000);
+        s.books().markNamed(43);
+        s.books().markNamed("a_book", 2);
         s.recordTame(ResourceLocation.parse("minecraft:wolf"));
         s.recordTame(ResourceLocation.parse("minecraft:cat"));
         s.recordCameraFrame(frame("dt_photo_1"));
@@ -191,7 +193,10 @@ final class PlayerRunStateNapExtrasTest {
         assertEquals(List.of(ResourceLocation.parse("dungeontrain:first_carriage"),
             ResourceLocation.parse("dungeontrain:echo_killer")), woken.earnedAdvancements());
         assertTrue(woken.wasServed(42));
-        assertEquals(-17, woken.servedCarriage(42));
+        assertEquals(1_798_000_000, woken.servedAtSeconds(42));
+        assertTrue(woken.books().isNamed(43));
+        assertTrue(woken.books().isNamed("a_book", 2));
+        assertFalse(woken.books().isNamed(42));
         assertEquals(2, woken.tamedCount());
         assertEquals(List.of(ResourceLocation.parse("minecraft:wolf"), ResourceLocation.parse("minecraft:cat")),
             woken.tamedAnimals());

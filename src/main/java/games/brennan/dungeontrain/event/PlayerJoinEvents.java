@@ -12,6 +12,8 @@ import games.brennan.dungeontrain.nap.NapWake;
 import games.brennan.dungeontrain.narrative.BookUploadSuspensions;
 import games.brennan.dungeontrain.net.BookSuspensionSyncPacket;
 import games.brennan.dungeontrain.net.BuilderBoundsPacket;
+import games.brennan.dungeontrain.player.leave.LeftBodyEvents;
+import games.brennan.dungeontrain.player.leave.RejoinPlacement;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.VoidBandSyncPacket;
 import games.brennan.dungeontrain.net.PrefabRegistrySyncPacket;
@@ -494,13 +496,28 @@ public final class PlayerJoinEvents {
             new BlockPos(Mth.floor(target.px), target.py, Mth.floor(target.pz)));
         // A player woken from a nap lands on the pad nearest where they napped (the seed train was
         // spawned there, NapWake), not on the train's front.
+        // A player who left this world from a carriage goes back to it (or into the body they left
+        // there), which may mean waiting for that carriage to come back from storage. Asked before
+        // the nap spot is taken, since taking it is one-shot.
+        RejoinPlacement.Result rejoin = RejoinPlacement.resolve(player, data, ticksWaited, FORWARD_YAW);
+        if (rejoin.kind() == RejoinPlacement.Kind.WAIT) return false;
         Double napX = NapWake.takePlacementX(player.getUUID());
         FlatbedTarget flat = napX == null ? null : findNearestFlatbedTarget(trainLevel, data, napX);
+        ServerLevel landLevel = trainLevel;
+        float landYaw = FORWARD_YAW;
+        if (flat == null && rejoin.kind() == RejoinPlacement.Kind.TARGET) {
+            flat = rejoin.target();
+            landLevel = rejoin.level();
+            landYaw = rejoin.yaw();
+        }
+        // Anyone else joining a train others are riding lands beside the one who has travelled least.
+        if (flat == null) flat = RejoinPlacement.besideParty(player, trainLevel, data);
         if (flat == null) flat = computeFlatbedTarget(provider, data, trainCenter);
 
         // Face along travel (+X) — this is the view restored when the cinematic
         // releases control.
-        player.teleportTo(trainLevel, flat.x(), flat.y(), flat.z(), FORWARD_YAW, 0.0f);
+        player.teleportTo(landLevel, flat.x(), flat.y(), flat.z(), landYaw, 0.0f);
+        LeftBodyEvents.settleReturn(player);
 
         // Tell the client to hold the player on the deck for a window. The
         // server can stall for seconds at spawn (eager-fill appender) while the

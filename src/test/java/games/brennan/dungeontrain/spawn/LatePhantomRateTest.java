@@ -61,6 +61,25 @@ final class LatePhantomRateTest {
         assertEquals(0.90, LatePhantomRate.chance(LatePhantomRate.STEPS_TO_MAX, true), EPS);
     }
 
+    @Test
+    @DisplayName("vexes take a growing share of the group from their own start and never all of it")
+    void vexShare() {
+        assertEquals(0.0, LatePhantomRate.vexShare(-1L), EPS);
+        assertEquals(0.0, LatePhantomRate.vexShare(0L), EPS);
+        assertEquals(0.15, LatePhantomRate.vexShare(LatePhantomRate.steps(275_000, 225_000L)), EPS);
+        assertEquals(0.375, LatePhantomRate.vexShare(LatePhantomRate.steps(350_000, 225_000L)), EPS);
+        assertEquals(0.75, LatePhantomRate.vexShare(LatePhantomRate.steps(475_000, 225_000L)), EPS);
+        assertEquals(LatePhantomRate.MAX_VEX_SHARE, LatePhantomRate.vexShare(100_000L), EPS);
+    }
+
+    @Test
+    @DisplayName("vexes start with no effects and gain a level per step")
+    void vexEffectLevel() {
+        assertEquals(0, LatePhantomRate.vexEffectLevel(-1L));
+        assertEquals(0, LatePhantomRate.vexEffectLevel(0L));
+        assertEquals(15, LatePhantomRate.vexEffectLevel(LatePhantomRate.steps(228_000, 225_000L)));
+    }
+
     private static void assertRow(int blocksPast, double nightChance, int group) {
         long steps = LatePhantomRate.steps(EXIT + blocksPast, EXIT);
         assertEquals(nightChance, LatePhantomRate.chance(steps, true), EPS, "chance at " + blocksPast);

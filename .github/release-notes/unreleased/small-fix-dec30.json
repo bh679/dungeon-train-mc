@@ -1,0 +1,15 @@
+{
+  "id": "small-fix-dec30",
+  "version": "0.3044.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Small fix",
+  "summary": "A small fix.",
+  "highlights": [],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

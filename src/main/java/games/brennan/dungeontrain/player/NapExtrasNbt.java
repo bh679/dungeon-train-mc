@@ -18,9 +18,7 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -73,26 +71,6 @@ final class NapExtrasNbt {
         List<UUID> out = new ArrayList<>();
         for (Tag t : tag.getList(key, Tag.TAG_INT_ARRAY)) {
             if (t instanceof IntArrayTag a && a.size() == 4) out.add(NbtUtils.loadUUID(a));
-        }
-        return out;
-    }
-
-    /** {@code int → int} as a compound keyed by the decimal key. */
-    static CompoundTag intMap(Map<Integer, Integer> map) {
-        CompoundTag out = new CompoundTag();
-        map.forEach((k, v) -> out.putInt(Integer.toString(k), v));
-        return out;
-    }
-
-    static Map<Integer, Integer> intMap(CompoundTag tag, String key) {
-        CompoundTag in = tag.getCompound(key);
-        Map<Integer, Integer> out = new HashMap<>();
-        for (String k : in.getAllKeys()) {
-            try {
-                out.put(Integer.parseInt(k), in.getInt(k));
-            } catch (NumberFormatException e) {
-                LOGGER.debug("[DungeonTrain] Nap extras: skipped served-book key {}", k);
-            }
         }
         return out;
     }

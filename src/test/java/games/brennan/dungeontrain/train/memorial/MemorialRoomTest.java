@@ -93,8 +93,9 @@ final class MemorialRoomTest {
     }
 
     @Test
-    void saplingsAndWitherRosesStandInPots() {
+    void saplingsMushroomsAndWitherRosesStandInPots() {
         assertEquals(Blocks.POTTED_OAK_SAPLING, MemorialFlowers.standing(Blocks.OAK_SAPLING).getBlock());
+        assertEquals(Blocks.POTTED_RED_MUSHROOM, MemorialFlowers.standing(Blocks.RED_MUSHROOM).getBlock());
         assertEquals(Blocks.POTTED_WITHER_ROSE, MemorialFlowers.standing(Blocks.WITHER_ROSE).getBlock());
         assertEquals(Blocks.SUNFLOWER, MemorialFlowers.standing(Blocks.SUNFLOWER).getBlock());
     }

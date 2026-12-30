@@ -13,15 +13,16 @@ import java.util.Optional;
  * listing is public — until then there is nothing to read a latest version from.
  *
  * <p>Latest versions are read from Modrinth only: the siblings publish to both platforms from one
- * workflow with no review queue, so one listing is the truth and it keeps the page to five
- * requests rather than ten.</p>
+ * workflow with no review queue, so one listing is the truth and it keeps the page to six
+ * requests rather than twelve.</p>
  */
 public enum SiblingMod {
     ADVENTURE_ITEM_NAMES("adventureitemnames", "Adventure Item Names", "adventureitemnames"),
     ADVENTURE_ITEM_STATS("adventureitemstats", "Adventure Item Stats", "adventure-items-stats"),
     INTERACTIVE_PLAYER_MOBS("playermob", "Interactive Player Mobs", "interactive-player-mobs"),
     ENDER_CHEST_PERSISTENCE("enderchestpersistence", "Ender Chest Persistence", "ender-chest-persistence"),
-    TRADE_EVERYTHING("tradeeverything", "Trade Everything", "trade-everything");
+    TRADE_EVERYTHING("tradeeverything", "Trade Everything", "trade-everything"),
+    DUNGEON_PERKS("dungeonperks", "Dungeon Perks", "dungeon-perks");
 
     private final String modId;
     private final String displayName;

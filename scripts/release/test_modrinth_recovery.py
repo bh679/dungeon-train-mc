@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Unit tests for modrinth-recovery.py and the workflow that uses it. No network.
+"""Unit tests for modrinth-recovery.py and the two re-upload workflows that use it. No network.
 
 Runnable directly or by pytest; build.yml runs it.
 """
 import importlib.util
 import io
 import json
+import re
 import urllib.error
 from pathlib import Path
 
@@ -16,6 +17,10 @@ mr = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mr)
 
 LISTED = [{"version_number": "v0.2419.0", "id": "aaa"}, {"version_number": "v0.999.0", "id": "bbb"}]
+
+
+def workflow(name):
+    return (WORKFLOWS / name).read_text(encoding="utf-8")
 
 
 def refused(fn, *args):
@@ -81,7 +86,7 @@ def test_fetch_4xx_is_not_retried():
 
 
 def test_dependencies_match_release_yml():
-    deps = mr.modrinth_dependencies((WORKFLOWS / "release.yml").read_text(encoding="utf-8"))
+    deps = mr.dependencies(workflow("release.yml"), "modrinth")
     assert "sable(required)" in deps
     assert "moonlight(required)" in deps and "selene(required)" not in deps  # Modrinth's list, not CurseForge's
     assert "sableragdoll-patch(optional)" in deps
@@ -89,28 +94,54 @@ def test_dependencies_match_release_yml():
 
 
 def test_dependencies_missing_block_is_refused():
-    assert "dependencies" in refused(mr.modrinth_dependencies, "jobs:\n  x: 1\n")
+    assert "'dependencies: |' not found" in refused(mr.dependencies, "jobs:\n  x: 1\n", "modrinth")
+    # A Modrinth list alone must not stand in for the CurseForge one.
+    modrinth_only = "with:\n  dependencies: |\n    sable(required)\n"
+    assert "curseforge-dependencies" in refused(mr.dependencies, modrinth_only, "curseforge")
+
+
+def test_curseforge_dependencies_match_release_yml():
+    deps = mr.dependencies(workflow("release.yml"), "curseforge")
+    block = workflow("release.yml").split("curseforge-dependencies: |\n", 1)[1]
+    raw = []
+    for line in block.splitlines():
+        if line.strip() and not line.startswith(" " * 12):
+            break
+        if line.strip() and not line.strip().startswith("#"):
+            raw.append(line.strip())
+    assert deps == raw
+    assert "selene(required)" in deps and "keep-trim(required)" in deps
+    assert "moonlight(required)" not in deps  # Modrinth's slug for the same mod
+
+
+def test_reuploads_have_no_dependency_list_of_their_own():
+    for name, key in (("reupload-modrinth.yml", "dependencies"),
+                      ("reupload-curseforge.yml", "curseforge-dependencies")):
+        copied = re.findall(r"^\s*[a-z0-9][a-z0-9_-]*\([a-z-]+\)\s*$", workflow(name), re.M)
+        assert not copied, f"{name} hard-codes dependencies; read them from the tag's release.yml: {copied}"
+        assert re.search(rf"^\s*{key}: \$\{{\{{ steps\.tagged\.outputs\.dependencies \}}\}}$", workflow(name), re.M), name
+    assert "deps --platform curseforge --release-yml tagged/release.yml" in workflow("reupload-curseforge.yml")
 
 
 def _upload_settings(name):
-    """The mc-publish inputs both workflows must agree on."""
-    keys = ("uses: Kir-Antipov/mc-publish", "loaders:", "game-versions:", "java:", "modrinth-id:")
-    lines = [line.strip() for line in (WORKFLOWS / name).read_text(encoding="utf-8").splitlines()]
-    found = {k: next((line for line in lines if line.startswith(k)), None) for k in keys}
-    return {k: v for k, v in found.items() if k != "modrinth-id:"}, found["modrinth-id:"]
+    """The mc-publish inputs all three workflows must agree on."""
+    keys = ("uses: Kir-Antipov/mc-publish", "loaders:", "game-versions:", "java:")
+    lines = [line.strip() for line in workflow(name).splitlines()]
+    return {k: next((line for line in lines if line.startswith(k)), None) for k in keys}
 
 
-def test_reupload_matches_release_and_is_modrinth_only():
-    release, _ = _upload_settings("release.yml")
-    reupload, modrinth_id = _upload_settings("reupload-modrinth.yml")
-    assert reupload == release and None not in release.values()
-    assert modrinth_id
-    text = (WORKFLOWS / "reupload-modrinth.yml").read_text(encoding="utf-8")
-    assert "curseforge-id" not in text and "curseforge-token" not in text
+def test_reuploads_match_release_and_each_has_one_platform():
+    release = _upload_settings("release.yml")
+    assert None not in release.values()
+    for name, mine, other in (("reupload-modrinth.yml", "modrinth", "curseforge"),
+                              ("reupload-curseforge.yml", "curseforge", "modrinth")):
+        assert _upload_settings(name) == release, name
+        assert f"{mine}-id: " in workflow(name), name
+        assert f"{other}-id: " not in workflow(name) and f"{other}-token: " not in workflow(name), name
 
 
 def test_release_yml_points_at_the_recovery_workflow():
-    assert "gh workflow run reupload-modrinth.yml" in (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+    assert "gh workflow run reupload-modrinth.yml" in workflow("release.yml")
 
 
 if __name__ == "__main__":

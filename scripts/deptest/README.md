@@ -15,8 +15,8 @@ This harness installs a real NeoForge server and feeds it real jars in `mods/`. 
 production mod-loading path: the same FML `ModSorter` a player's client runs, with no dev
 classpath. No Minecraft account and no GUI are needed, so it runs unattended.
 
-This matters because the five sibling mods (AIN, AIS, PlayerMob, EnderChestPersistence,
-TradeEverything) are
+This matters because the six sibling mods (AIN, AIS, PlayerMob, EnderChestPersistence,
+TradeEverything, Dungeon Perks) are
 **not bundled** — they are required external downloads. Every existing player hits the
 missing-dependency path exactly once, on the update that un-bundled them.
 
@@ -74,13 +74,13 @@ unset NEO_VERSION
 
 | Case | `mods/` contents | Expected |
 |---|---|---|
-| **A** | DT + Sable + all five siblings + Fast Paintings + Moonlight + BetterNether + BetterEnd and their three shared libraries + WWOO/BoP and their libraries + VanillaBackport + Platform + Deeper Darker + Exposure + Exposure: Polaroid + top-level KeepTrim/DungeonBackup/SableFenceTrapdoorFix/Dungeon Totems (CurseForge-app layout) | Server starts cleanly; prints `JarJar: nested copy skipped, mods/ copy wins` for all three hybrid ids, and for `dungeontotems` (jarJar'd, not yet listed: every other case runs its nested copy) |
+| **A** | DT + Sable + all six siblings + Fast Paintings + Moonlight + BetterNether + BetterEnd and their three shared libraries + WWOO/BoP and their libraries + VanillaBackport + Platform + Deeper Darker + Exposure + Exposure: Polaroid + top-level KeepTrim/DungeonBackup/SableFenceTrapdoorFix/Dungeon Totems (CurseForge-app layout) | Server starts cleanly; prints `JarJar: nested copy skipped, mods/ copy wins` for all three hybrid ids, and for `dungeontotems` (jarJar'd, not yet listed: every other case runs its nested copy) |
 | **B** | minus AIN | Fails — `adventureitemnames … Actual version: '[MISSING]'` |
-| **C** | DT + Sable only | Fails — names **all five**, with each declared range (the hybrid trio is nested, so never missing) |
+| **C** | DT + Sable only | Fails — names **all six**, with each declared range (the hybrid trio is nested, so never missing) |
 | **D** | PlayerMob **above** the floor | Server starts cleanly. Skipped while `playermob_version` and `playermob_min_version` are the same: there is no newer build to try |
 | **E** | PlayerMob **below** the floor | Fails — `Expected range: '[<floor>,)', Actual version: '0.50.0'` |
 | **F** | minus Sable | Fails — `Expected range: '[x,x]'` (exact pin, not a minimum); the fence fix's own `[2.0.5,)` Sable floor also fires |
-| **G** | DT + Sable + five siblings, no top-level hybrid jars (Modrinth / manual layout) | Server starts cleanly on the nested copies. A and G also log `[SableMountFix] active`: it is nested only, and must load harmlessly on one |
+| **G** | DT + Sable + six siblings, no top-level hybrid jars (Modrinth / manual layout) | Server starts cleanly on the nested copies. A and G also log `[SableMountFix] active`: it is nested only, and must load harmlessly on one |
 | **H** | minus Fast Paintings + Moonlight | Fails — names `fastpaintings` and `moonlight` with their `[x,)` floors |
 | **I** | minus BetterNether (its libraries present) | Fails — names `betternether` with its `[x,)` floor |
 | **J** | minus BetterEnd (libraries present) | Fails — names `betterend` with its `[x,)` floor |
@@ -102,6 +102,7 @@ unset NEO_VERSION
 | **X** | minus Sable: Ragdolls and its Patch (the only case without them) | Fails — names `sable_player_ragdoll` with its `[x,)` floor |
 | **Y** | minus Async Locator Refined (the only case without it) | Fails — names `asynclocator` with its `[x,)` floor |
 | **Z** | Case A with Trade Everything **below** the floor | Fails — `Expected range: '[<floor>,)', Actual version: '0.18.0'` |
+| **AA** | Case A minus Dungeon Perks (the only case without it, besides C) | Fails — names `dungeonperks` with its `[x,)` floor |
 
 **A is the positive control.** If it fails, every other "failed" result is meaningless — fix A
 before reading anything else.
@@ -167,7 +168,7 @@ be checked afterwards.
 
 Run through this after the first release that un-bundles a mod:
 
-1. **Modrinth app** — fresh profile, install Dungeon Train from the platform. All five siblings
+1. **Modrinth app** — fresh profile, install Dungeon Train from the platform. All six siblings
    should arrive without being asked for; DT should reach the main menu.
 2. **CurseForge app** — same, from a new instance.
 3. **Both modpacks** — install each and confirm the expected mods are present *and all siblings are

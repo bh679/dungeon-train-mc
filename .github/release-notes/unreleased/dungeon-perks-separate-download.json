@@ -1,0 +1,20 @@
+{
+  "id": "dungeon-perks-separate-download",
+  "version": "0.3043.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "compatibility"
+  ],
+  "title": "Dungeon Perks is now its own download",
+  "summary": "Dungeon Perks, the mod behind your perks, used to be packed inside Dungeon Train. It now installs next to it as its own mod, so its page gets the credit. The CurseForge and Modrinth apps and both modpacks fetch it for you. If you install by hand, add Dungeon Perks 0.40.0 or newer.",
+  "highlights": [
+    "Your perks and progress stay the same",
+    "Installing by hand? Download Dungeon Perks too, or the game asks for it at launch"
+  ],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "pr": 3968
+}
