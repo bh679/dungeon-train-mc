@@ -7071,6 +7071,7 @@
   "chat.dungeontrain.custom_content.now_disabled": "%s hat eigene Zuginhalte für diese Welt abgeschaltet. Neue Waggons verwenden die eingebauten Entwürfe.",
   "chat.dungeontrain.custom_content.already_kept": "Eigene Zuginhalte sind für diese Welt bereits eingeschaltet.",
   "chat.dungeontrain.custom_content.already_disabled": "Eigene Zuginhalte sind für diese Welt bereits abgeschaltet.",
+  "chat.dungeontrain.host_or_op_only": "Das können hier nur der Host oder ein Operator tun.",
   "chat.dungeontrain.custom_content.dev_ignored": "Eigene Zuginhalte bleiben eingeschaltet und diese Partie wird trotzdem gewertet (Dev-Build).",
   "chat.dungeontrain.lucky_loot.bonus": "Glück gehabt! %s Gegenstand/Gegenstände extra in dieser Truhe.",
   "chat.dungeontrain.lucky_loot.vase_bonus": "Glück gehabt! Aus dieser Vase ist ein zusätzlicher Gegenstand gefallen.",

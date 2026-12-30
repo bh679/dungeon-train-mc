@@ -7000,6 +7000,7 @@
   "chat.dungeontrain.custom_content.now_disabled": "%s がこのワールドのカスタム列車コンテンツを無効にしました。新しい車両には内蔵の設計が使われます。",
   "chat.dungeontrain.custom_content.already_kept": "このワールドではカスタムの列車コンテンツはすでに有効です。",
   "chat.dungeontrain.custom_content.already_disabled": "このワールドではカスタムの列車コンテンツはすでに無効です。",
+  "chat.dungeontrain.host_or_op_only": "ここでは、ホストかオペレーターだけがその操作を行えます。",
   "chat.dungeontrain.custom_content.dev_ignored": "カスタムの列車コンテンツは有効のままで、このプレイは記録対象のままです（開発ビルド）。",
   "chat.dungeontrain.lucky_loot.bonus": "ラッキー！このチェストに追加のアイテムが%s個現れた。",
   "chat.dungeontrain.lucky_loot.vase_bonus": "ラッキー！この壺から追加のアイテムが1個出てきた。",

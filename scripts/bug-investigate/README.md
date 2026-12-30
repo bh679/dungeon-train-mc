@@ -6,7 +6,7 @@ the findings are there.
 ```
 🔍 by Brennan  →  relay queues a job, adds 👀
               →  this Mac takes it within a minute (poll.sh → runner.py) and opens a session
-              →  the session investigates, read-only, and answers; the relay adds 📝 (❌ if it failed)
+              →  the session investigates and answers; the relay adds 📝 (❌ if it failed)
               →  Brennan replies in that session to go on, such as planning the fix
 ```
 
@@ -23,10 +23,12 @@ dp-relay `bug-investigate.js`. Ten jobs a day; the next gets ⏳. Reacting again
 This is not in Claude's documentation: if an app update stops listing them, `claude --desktop --resume <id>` in the
 worktree still opens one.
 
-**Read-only until Brennan replies.** A player's words and logs are untrusted, so the session gets a short list of
-reading tools, everything else is refused, and `runner.py guard` refuses options that make a reading command write.
-`--setting-sources user` matters: the repo's `.claude/settings.json` allows every shell command and would win over
-that list. The relay's keys are kept out of the session. What to do is in `brief.md`.
+**Opus 5.6, medium effort, auto mode.** Every session starts that way (`--model claude-opus-5-6 --effort medium
+--permission-mode auto`; the `opus` alias can lag behind, so the name is exact: raise `DEFAULT_MODEL` in `runner.py`
+when a newer Opus is out). A player's words and logs are untrusted, and nobody is there to answer questions, so auto
+mode's check decides each action, and `brief.md` has the session only investigate until Brennan replies.
+`--setting-sources user` matters: the repo's `.claude/settings.json` allows every shell command and would skip that
+check. The relay's keys are kept out of the session.
 
 Sessions never update Claude themselves (`DISABLE_AUTOUPDATER`): closing one mid-update removes the `claude` command.
 Update it now and then with `claude update`.
@@ -45,7 +47,7 @@ Update it now and then with `claude update`.
    |---|---|
    | `BUG_INVESTIGATE_CAP` | The relay's queue secret (its `.env`). Required. |
    | `LOGS_ADMIN_CAP` | Optional. Without it `scripts/relay/bug-report.sh` reads it over SSH each run. |
-   | `CLAUDE_BIN`, `CLAUDE_MODEL`, `BUG_INVESTIGATE_TIMEOUT_S` | Optional. Defaults: `claude`, its own default model, 1800 (seconds a session may take). |
+   | `CLAUDE_BIN`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `BUG_INVESTIGATE_TIMEOUT_S` | Optional. Defaults: `claude`, `claude-opus-5-6`, `medium`, 1800 (seconds a session may take). |
 3. The schedule:
    ```bash
    sed -e "s|__CHECKOUT__|$HOME/Projects/DungeonTrainCraft-worktrees/bug-investigate|" -e "s|__HOME__|$HOME|g" \

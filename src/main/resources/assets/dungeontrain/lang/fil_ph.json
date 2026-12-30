@@ -7000,6 +7000,7 @@
   "chat.dungeontrain.custom_content.now_disabled": "In-off ni %s ang sariling nilalaman ng tren para sa mundong ito. Gagamit ng orihinal na disenyo ang mga bagong bagon.",
   "chat.dungeontrain.custom_content.already_kept": "Naka-on na ang sariling nilalaman ng tren para sa mundong ito.",
   "chat.dungeontrain.custom_content.already_disabled": "Naka-off na ang sariling nilalaman ng tren para sa mundong ito.",
+  "chat.dungeontrain.host_or_op_only": "Ang host o isang operator lang ang puwedeng gumawa niyan dito.",
   "chat.dungeontrain.custom_content.dev_ignored": "Nananatiling naka-on ang sariling nilalaman ng tren at binibilang pa rin ang larong ito (dev build).",
   "chat.dungeontrain.lucky_loot.bonus": "Suwerte! May %s dagdag na item na lumitaw sa kabang ito.",
   "chat.dungeontrain.lucky_loot.vase_bonus": "Suwerte! May dagdag na item na nahulog mula sa plorera na ito.",

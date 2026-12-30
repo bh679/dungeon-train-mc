@@ -7071,6 +7071,7 @@
   "chat.dungeontrain.custom_content.now_disabled": "%s desligou o conteúdo de comboio personalizado neste mundo. As carruagens novas vão usar os modelos originais.",
   "chat.dungeontrain.custom_content.already_kept": "O conteúdo de comboio personalizado já está ligado neste mundo.",
   "chat.dungeontrain.custom_content.already_disabled": "O conteúdo de comboio personalizado já está desligado neste mundo.",
+  "chat.dungeontrain.host_or_op_only": "Aqui, só o anfitrião ou um operador pode fazer isso.",
   "chat.dungeontrain.custom_content.dev_ignored": "O conteúdo de comboio personalizado continua ligado e esta partida continua a contar (build de desenvolvimento).",
   "chat.dungeontrain.lucky_loot.bonus": "Que sorte! Apareceram %s item(ns) extra neste baú.",
   "chat.dungeontrain.lucky_loot.vase_bonus": "Que sorte! Caiu um item extra deste vaso.",

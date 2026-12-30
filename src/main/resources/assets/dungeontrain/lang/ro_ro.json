@@ -5551,6 +5551,7 @@
   "chat.dungeontrain.custom_content.now_disabled": "%s a oprit conținutul personalizat pentru tren în această lume. Vagoanele noi vor folosi designurile încorporate.",
   "chat.dungeontrain.custom_content.already_kept": "Conținutul personalizat pentru tren este deja pornit în această lume.",
   "chat.dungeontrain.custom_content.already_disabled": "Conținutul personalizat pentru tren este deja oprit în această lume.",
+  "chat.dungeontrain.host_or_op_only": "Aici, doar gazda sau un operator poate face asta.",
   "chat.dungeontrain.custom_content.dev_ignored": "Conținutul personalizat pentru tren rămâne pornit, iar această cursă contează în continuare (build de dezvoltare).",
   "chat.dungeontrain.lucky_loot.bonus": "Noroc! %s obiect(e) în plus au apărut în acest cufăr.",
   "chat.dungeontrain.lucky_loot.vase_bonus": "Noroc! Un obiect în plus a căzut din această vază.",

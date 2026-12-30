@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.editor.EditorAuthority;
 import games.brennan.dungeontrain.editor.EditorDirtyScanQueue;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -38,6 +39,7 @@ public record EditorUnsavedRequestPacket() implements CustomPacketPayload {
     public static void handle(EditorUnsavedRequestPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
+            if (!EditorAuthority.canManage(player)) return;
             // Answered at once when every plot's chunks are loaded, a few ticks later when not.
             EditorDirtyScanQueue.request(player);
         });

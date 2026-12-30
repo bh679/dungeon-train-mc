@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.builder.relay;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.editor.EditorAuthority;
 import games.brennan.dungeontrain.net.relay.RelayTarget;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient;
 import net.minecraft.ChatFormatting;
@@ -39,10 +40,18 @@ public final class BuilderNoteEdits {
         return DungeonTrain.isDevBuild() && !RelayTarget.adminSearchBase().isEmpty();
     }
 
+    /**
+     * Whether {@code player} may use this install's admin cap: it belongs to whoever runs the install,
+     * so a guest on it is not the developer.
+     */
+    public static boolean isDeveloper(ServerPlayer player) {
+        return isDeveloper() && EditorAuthority.canManage(player);
+    }
+
     /** Whether {@code player} may edit the answers of a build owned by {@code ownerUuid}. */
     public static boolean canEdit(ServerPlayer player, String ownerUuid) {
         if (player == null) return false;
-        return sameOwner(player.getUUID().toString(), ownerUuid) || isDeveloper();
+        return sameOwner(player.getUUID().toString(), ownerUuid) || isDeveloper(player);
     }
 
     /**
@@ -64,7 +73,7 @@ public final class BuilderNoteEdits {
                 return SharedCarriageClient.setNote(relayId, lookup.secret(), cleaned).thenApply(BuilderNoteEdits::said);
             });
         }
-        if (isDeveloper()) {
+        if (isDeveloper(player)) {
             return SharedCarriageClient.adminSetNote(relayId, live, cleaned).thenApply(BuilderNoteEdits::said);
         }
         return done("gui.dungeontrain.builder.profile.not_yours", ChatFormatting.YELLOW);

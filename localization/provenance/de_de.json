@@ -7071,6 +7071,7 @@
   "chat.dungeontrain.custom_content.now_disabled": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "0a58ed82d4043725"},
   "chat.dungeontrain.custom_content.already_kept": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "b264f1d6396acd94"},
   "chat.dungeontrain.custom_content.already_disabled": {"author": "Opus 5 (Claude)", "reviewer": "", "source_hash": "3ff1e8055e4da444"},
+  "chat.dungeontrain.host_or_op_only": {"author": "Opus 5.6 (Claude)", "reviewer": "", "source_hash": "217f78c02d686c02"},
   "chat.dungeontrain.custom_content.dev_ignored": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "f0af926b7e17fbcd"},
   "chat.dungeontrain.lucky_loot.bonus": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "8bdfeb97168e7902"},
   "chat.dungeontrain.lucky_loot.vase_bonus": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "4454725759754254"},

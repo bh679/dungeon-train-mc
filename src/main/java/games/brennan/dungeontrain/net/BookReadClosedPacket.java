@@ -46,6 +46,9 @@ public record BookReadClosedPacket(
 
     /** Defensive cap on the per-page dwell array decoded off the wire (vanilla books max ~100 pages). */
     private static final int MAX_PAGES = 256;
+    /** Longest book type, and longest id, title, author or story name; the sender trims to them. */
+    static final int MAX_TYPE_CHARS = 32;
+    static final int MAX_TEXT_CHARS = 256;
 
     public static final Type<BookReadClosedPacket> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "book_read_closed"));
@@ -54,10 +57,10 @@ public record BookReadClosedPacket(
         StreamCodec.of(BookReadClosedPacket::encode, BookReadClosedPacket::decode);
 
     private static void encode(FriendlyByteBuf buf, BookReadClosedPacket p) {
-        buf.writeUtf(p.bookType);
-        buf.writeUtf(p.bookId);
-        buf.writeUtf(p.title == null ? "" : p.title);
-        buf.writeUtf(p.author == null ? "" : p.author);
+        buf.writeUtf(PacketText.clip(p.bookType, MAX_TYPE_CHARS), MAX_TYPE_CHARS);
+        buf.writeUtf(PacketText.clip(p.bookId, MAX_TEXT_CHARS), MAX_TEXT_CHARS);
+        buf.writeUtf(PacketText.clip(p.title, MAX_TEXT_CHARS), MAX_TEXT_CHARS);
+        buf.writeUtf(PacketText.clip(p.author, MAX_TEXT_CHARS), MAX_TEXT_CHARS);
         buf.writeVarInt(p.pageCount);
         buf.writeVarInt(p.pagesViewed);
         buf.writeVarInt(p.maxPage);
@@ -67,16 +70,16 @@ public record BookReadClosedPacket(
         int n = Math.min(dwell.size(), MAX_PAGES);
         buf.writeVarInt(n);
         for (int i = 0; i < n; i++) buf.writeVarInt(Math.max(0, dwell.get(i)));
-        buf.writeUtf(p.story == null ? "" : p.story);
+        buf.writeUtf(PacketText.clip(p.story, MAX_TEXT_CHARS), MAX_TEXT_CHARS);
         buf.writeVarInt(p.letter);
         buf.writeVarInt(p.variantIndex);
     }
 
     private static BookReadClosedPacket decode(FriendlyByteBuf buf) {
-        String bookType = buf.readUtf();
-        String bookId = buf.readUtf();
-        String title = buf.readUtf();
-        String author = buf.readUtf();
+        String bookType = buf.readUtf(MAX_TYPE_CHARS);
+        String bookId = buf.readUtf(MAX_TEXT_CHARS);
+        String title = buf.readUtf(MAX_TEXT_CHARS);
+        String author = buf.readUtf(MAX_TEXT_CHARS);
         int pageCount = buf.readVarInt();
         int pagesViewed = buf.readVarInt();
         int maxPage = buf.readVarInt();
@@ -85,7 +88,7 @@ public record BookReadClosedPacket(
         int n = Math.min(buf.readVarInt(), MAX_PAGES);
         List<Integer> dwell = new ArrayList<>(Math.max(0, n));
         for (int i = 0; i < n; i++) dwell.add(buf.readVarInt());
-        String story = buf.readUtf();
+        String story = buf.readUtf(MAX_TEXT_CHARS);
         int letter = buf.readVarInt();
         int variantIndex = buf.readVarInt();
         return new BookReadClosedPacket(bookType, bookId, title, author, pageCount, pagesViewed,
