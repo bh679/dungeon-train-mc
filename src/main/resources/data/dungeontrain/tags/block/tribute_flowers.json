@@ -4,6 +4,10 @@
     "#minecraft:small_flowers",
     "#minecraft:tall_flowers",
     "#minecraft:saplings",
+    "minecraft:red_mushroom",
+    "minecraft:brown_mushroom",
+    "minecraft:crimson_fungus",
+    "minecraft:warped_fungus",
     { "id": "betterend:aeridium", "required": false },
     { "id": "betterend:blooming_cooksonia", "required": false },
     { "id": "betterend:flamaea", "required": false },
@@ -17,6 +21,21 @@
     { "id": "betterend:end_lily_seed", "required": false },
     { "id": "betterend:end_lotus_seed", "required": false },
     { "id": "betterend:glowing_pillar_seed", "required": false },
-    { "id": "betterend:lumecorn_seed", "required": false }
+    { "id": "betterend:lumecorn_seed", "required": false },
+    { "id": "minecraft:shelf_mushroom", "required": false },
+    { "id": "biomesoplenty:toadstool", "required": false },
+    { "id": "biomesoplenty:glowshroom", "required": false },
+    { "id": "betternether:orange_mushroom", "required": false },
+    { "id": "betternether:bone_mushroom", "required": false },
+    { "id": "betternether:hook_mushroom", "required": false },
+    { "id": "betternether:ceiling_mushrooms", "required": false },
+    { "id": "betternether:wall_mushroom_red", "required": false },
+    { "id": "betternether:wall_mushroom_brown", "required": false },
+    { "id": "betternether:lucis_spore", "required": false },
+    { "id": "betterend:bolux_mushroom", "required": false },
+    { "id": "betterend:chorus_mushroom_seed", "required": false },
+    { "id": "betterend:small_amaranita_mushroom", "required": false },
+    { "id": "betterend:large_amaranita_mushroom", "required": false },
+    { "id": "betterend:small_jellyshroom", "required": false }
   ]
 }

@@ -25,8 +25,8 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Tells a player's client that they planted a flower or a tree's sapling, in the ground or in a pot, while wearing a TV or Live Eye:
- * the client may then ask who in the Live chat it is for ({@link FlowerPlantedPacket}). Watches only; a placement
+ * Tells a player's client that they planted a flower, a mushroom or a tree's sapling, in the ground or in a pot, while
+ * wearing a TV or Live Eye: the client may then ask who in the Live chat it is for ({@link FlowerPlantedPacket}). Watches only; a placement
  * is never changed.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -35,7 +35,8 @@ public final class FlowerTributeEvents {
     /**
      * Small and tall flowers and saplings, modded ones with them; not the leaves vanilla's {@code flowers} holds.
      * BetterEnd tags only its saplings, so its flowers are named one by one, with the seeds of those that have no item
-     * once grown.
+     * once grown. No tag holds the small mushrooms, so they are named too; giant ones, molds
+     * and mushroom grass do not count.
      */
     public static final TagKey<Block> TRIBUTE_FLOWERS =
         TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(DungeonTrain.MOD_ID, "tribute_flowers"));
@@ -75,7 +76,7 @@ public final class FlowerTributeEvents {
         planted(planter, plant.defaultBlockState());
     }
 
-    /** Whether {@code state} is a flower or sapling; its planter is told when they are dressed for the Live chat. */
+    /** Whether {@code state} is a flower, mushroom or sapling; its planter is told when they are dressed for the Live chat. */
     private static boolean planted(ServerPlayer player, BlockState state) {
         if (!state.is(TRIBUTE_FLOWERS)) return false;
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
