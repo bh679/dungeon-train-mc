@@ -471,13 +471,27 @@ public final class EditorDirtyCheck {
                     BlockState exp = snapshot.get(local);
                     if (exp == null) {
                         if (!live.isAir()) return false;
-                    } else if (!exp.equals(live)) {
+                    } else if (!sameForAuthor(exp, live)) {
                         return false;
                     }
                 }
             }
         }
         return true;
+    }
+
+    /**
+     * Whether {@code live} is what the stamp left, as far as an author is concerned. Leaves work out
+     * their own distance to a log a few ticks after they are placed, so a stamped tree read as
+     * edited without anyone touching it (and its interior refused every New before it): that one
+     * property is not compared.
+     */
+    static boolean sameForAuthor(BlockState expected, BlockState live) {
+        if (expected.equals(live)) return true;
+        if (expected.getBlock() != live.getBlock()) return false;
+        var distance = net.minecraft.world.level.block.state.properties.BlockStateProperties.DISTANCE;
+        return expected.hasProperty(distance)
+            && expected.setValue(distance, live.getValue(distance)).equals(live);
     }
 
     /**
@@ -636,7 +650,7 @@ public final class EditorDirtyCheck {
                         if (!live.isAir()) {
                             out.add(new DiffEntry(local, "air", describe(live)));
                         }
-                    } else if (!exp.equals(live)) {
+                    } else if (!sameForAuthor(exp, live)) {
                         out.add(new DiffEntry(local, describe(exp), describe(live)));
                     }
                 }
