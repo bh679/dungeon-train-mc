@@ -21,6 +21,6 @@ public abstract class NameComposerMobNameMixin {
         boolean unnamed = mob.getCustomName() == null;
         original.call(mob, rng);
         Component name = mob.getCustomName();
-        if (unnamed && name != null) GeneratedMobNames.remember(mob, name);
+        if (unnamed && name != null) GeneratedMobNames.accept(mob, name, rng);
     }
 }

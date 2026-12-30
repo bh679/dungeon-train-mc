@@ -134,4 +134,13 @@ class AinBackerOverlayTest {
             assertTrue(!AinBackerOverlay.VIEWER_CHAINS.contains(ResourceLocation.fromNamespaceAndPath("adventureitemnames", mobs)));
         }
     }
+
+    @Test
+    @DisplayName("a viewer is found in a made-up name only as a whole word")
+    void findsAViewerInAName() {
+        assertTrue(AinBackerOverlay.containsName("Mechanist of Alice", List.of("Bob", "Alice")));
+        assertTrue(AinBackerOverlay.containsName("Alicea, Alice!", List.of("Alice")));
+        assertTrue(!AinBackerOverlay.containsName("Malice", List.of("Alice")));
+        assertTrue(!AinBackerOverlay.containsName("Alice", List.of()));
+    }
 }

@@ -120,7 +120,7 @@ public final class AinBackerOverlay {
             BACKERS_POOL);
 
     private static BackerPool.Snapshot backers = BackerPool.Snapshot.EMPTY;
-    private static List<String> streamViewers = List.of();
+    private static volatile List<String> streamViewers = List.of();
 
     /** Segment overrides currently installed, so they can be removed precisely. */
     private static final List<SegmentKey> installed = new ArrayList<>();
@@ -158,6 +158,24 @@ public final class AinBackerOverlay {
         if (streamViewers.equals(names)) return;
         streamViewers = List.copyOf(names);
         apply(backers);
+    }
+
+    /** Whether {@code text} has a current viewer's name in it. */
+    public static boolean namesStreamViewer(String text) {
+        return containsName(text, streamViewers);
+    }
+
+    /** Whether one of {@code names} stands in {@code text} as a word of its own. Pure; unit-tested. */
+    static boolean containsName(String text, List<String> names) {
+        for (String name : names) {
+            for (int at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+                int end = at + name.length();
+                boolean starts = at == 0 || !Character.isLetterOrDigit(text.charAt(at - 1));
+                boolean ends = end == text.length() || !Character.isLetterOrDigit(text.charAt(end));
+                if (starts && ends) return true;
+            }
+        }
+        return false;
     }
 
     /** Drop the backers (server shutdown, or an empty pool). */
