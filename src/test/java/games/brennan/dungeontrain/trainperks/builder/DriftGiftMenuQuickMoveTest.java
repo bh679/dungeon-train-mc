@@ -4,6 +4,7 @@ import games.brennan.ediblebackpacks.menu.BackpackLayout;
 import games.brennan.ediblebackpacks.registry.ModAttachments;
 import games.brennan.ediblebackpacks.storage.BackpackData;
 import com.mojang.authlib.GameProfile;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -130,6 +132,17 @@ class DriftGiftMenuQuickMoveTest {
     }
 
     // ---------------- Paid gifts ----------------
+
+    /** Singleplayer: the game window predicts each click and shares the server's ledger, so it must not spend it. */
+    @Test
+    void theClientsPredictionSpendsNothing() throws Exception {
+        ClientSidePlayer predicted = (ClientSidePlayer) Unsafes.UNSAFE.allocateInstance(ClientSidePlayer.class);
+        DriftGiftLedger.setBalance(PAYER, 8);
+        DriftGiftMenu.chargeBack(predicted, 8);
+        assertEquals(8, DriftGiftLedger.balance(PAYER));
+        DriftGiftMenu.chargeBack(player, 8);
+        assertEquals(0, DriftGiftLedger.balance(PAYER));
+    }
 
     @Test
     void aGiftTakenIntoTheBackpackIsChargedOnce() {
@@ -262,6 +275,28 @@ class DriftGiftMenuQuickMoveTest {
     }
 
     /** A server player with no world or connection: messages go nowhere and drops are kept in a list. */
+    private static final class ClientSidePlayer extends Player {
+
+        private ClientSidePlayer(Level level, GameProfile profile) {
+            super(level, BlockPos.ZERO, 0, profile);
+        }
+
+        @Override
+        public UUID getUUID() {
+            return PAYER;
+        }
+
+        @Override
+        public boolean isSpectator() {
+            return false;
+        }
+
+        @Override
+        public boolean isCreative() {
+            return false;
+        }
+    }
+
     private static final class FakePlayer extends ServerPlayer {
 
         private List<ItemStack> dropped;

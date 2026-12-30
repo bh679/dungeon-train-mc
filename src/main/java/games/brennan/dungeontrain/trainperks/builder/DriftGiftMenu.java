@@ -228,9 +228,12 @@ public final class DriftGiftMenu extends AbstractContainerMenu {
         return DriftGiftLedger.canCharge(DriftGiftLedger.balance(p.getUUID()), sixteenths, emeraldsHeld(p));
     }
 
-    /** Charge the payer {@code sixteenths}: ledger first, then emeralds, the backpack's last. Caller checked {@link #canRepay}. */
+    /**
+     * Charge the payer {@code sixteenths}: ledger first, then emeralds, the backpack's last. Caller checked {@link #canRepay}.
+     * Server only: in singleplayer the client shares the ledger, and predicting a charge there would spend it twice.
+     */
     static void chargeBack(Player p, long sixteenths) {
-        if (sixteenths <= 0) return;
+        if (sixteenths <= 0 || !(p instanceof ServerPlayer)) return;
         DriftGiftLedger.Move m = DriftGiftLedger.charge(DriftGiftLedger.balance(p.getUUID()), sixteenths);
         DriftGiftLedger.setBalance(p.getUUID(), m.balance());
         DriftGiftHoldings.recordCharged(p, sixteenths);

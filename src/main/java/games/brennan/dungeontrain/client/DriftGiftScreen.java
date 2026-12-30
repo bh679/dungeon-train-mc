@@ -46,6 +46,13 @@ public final class DriftGiftScreen extends AbstractContainerScreen<DriftGiftMenu
         this.inventoryLabelY = this.imageHeight - 94;
     }
 
+    /** Centre the chest alone, as a vanilla one: centring the gift slot too would push a full left panel off small windows. */
+    @Override
+    protected void init() {
+        super.init();
+        leftPos = (width - DriftGiftMenu.WINDOW_WIDTH) / 2;
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
