@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.MushroomBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -37,10 +38,10 @@ final class MemorialFlowers {
         return flowers.stream().map(h -> byName.getOrDefault(h.flowerKey() == null ? "" : h.flowerKey(), UNKNOWN)).toList();
     }
 
-    /** Saplings would grow through the roof and a wither rose hurts, so those stand in a pot. */
+    /** Saplings would grow through the roof, mushrooms would spread and a wither rose hurts, so those stand in a pot. */
     static BlockState standing(Block flower) {
-        if (!(flower instanceof SaplingBlock) && flower != Blocks.WITHER_ROSE) return flower.defaultBlockState();
-        return potted(flower);
+        boolean needsPot = flower instanceof SaplingBlock || flower instanceof MushroomBlock || flower == Blocks.WITHER_ROSE;
+        return needsPot ? potted(flower) : flower.defaultBlockState();
     }
 
     /** {@code flower} in a pot; a potted poppy when it has none. */

@@ -10,6 +10,7 @@ import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import games.brennan.dungeontrain.ship.sable.SableManagedShip;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -233,9 +234,19 @@ public final class RagdollBridge {
             if (container == null) return Set.of();
             Set<UUID> ids = new HashSet<>();
             for (SubLevel sub : container.getAllSubLevels()) {
-                if (!sub.isRemoved() && RagdollAPI.isRagdollSubLevel(sub)) ids.add(sub.getUniqueId());
+                if (sub.isRemoved() || isCarriage(sub)) continue;
+                if (RagdollAPI.isRagdollSubLevel(sub)) ids.add(sub.getUniqueId());
             }
             return ids;
+        }
+
+        /**
+         * A train carriage is never a body, and the map lookup saves asking the mod: for anything that
+         * is not a ragdoll it walks every ragdoll block loaded in the level, and the substep tuner asks
+         * every tick, so a long train paid for that once per carriage group.
+         */
+        private static boolean isCarriage(SubLevel sub) {
+            return sub instanceof ServerSubLevel server && SableManagedShip.isDungeonTrainManaged(server);
         }
 
         static int throwBody(ServerLevel level, UUID bodyId, Set<UUID> before, Vec3 v) {

@@ -432,6 +432,15 @@
       ]
     }
   },
+  "chat.dungeontrain.free_play.guest_mods": {
+    "1": {
+      "label": "the name of the guest whose mods put them into Free Play",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.free_play.cause.player": {
     "1": {
       "label": "the name of the player who went into Free Play",

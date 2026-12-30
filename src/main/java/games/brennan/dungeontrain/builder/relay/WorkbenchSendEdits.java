@@ -82,7 +82,7 @@ public final class WorkbenchSendEdits {
             return done(Component.translatable("chat.dungeontrain.workbench.unknown", stagedId));
         }
         WorkbenchStagedBuild staged = found.get();
-        Refusal why = refusal(BuilderNoteEdits.isDeveloper(), player.getUUID().toString(), staged, comment);
+        Refusal why = refusal(BuilderNoteEdits.isDeveloper(player), player.getUUID().toString(), staged, comment);
         if (why != Refusal.NONE) {
             return done(Component.translatable(refusalKey(why)).withStyle(ChatFormatting.YELLOW));
         }

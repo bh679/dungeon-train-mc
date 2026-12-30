@@ -286,6 +286,36 @@ public final class ModDataAttachments {
         );
 
     /**
+     * What a guest's game was caught with on this run (a cheat mod, an unapproved one), kept so
+     * that leaving and rejoining without it does not make the same run count again. Written and
+     * read by {@link games.brennan.dungeontrain.cheat.ClientModIntegrity} alone. {@code copyOnDeath}
+     * like {@link #RUN_CHEATED}; on a dedicated server, where a death starts a new run, that class
+     * removes it on the respawn clone. <b>Presence matters</b>: test {@code hasData} first.
+     */
+    public static final Supplier<AttachmentType<games.brennan.dungeontrain.cheat.ModCheckLatch>> MOD_CHECK_LATCH =
+        TYPES.register("mod_check_latch",
+            () -> AttachmentType.builder(() -> games.brennan.dungeontrain.cheat.ModCheckLatch.EMPTY)
+                .serialize(games.brennan.dungeontrain.cheat.ModCheckLatch.CODEC)
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
+     * Set next to {@link #RUN_CHEATED} when a guest without cheats went Free Play on somebody else's
+     * world (LAN or a hosted world): the stamp is theirs alone and the world was not marked. Without
+     * it their next login would read as "a Free Play player on a world that doesn't know it yet" and
+     * mark everyone ({@code RunIntegrity#spreadToWorld}). Removed once a cheat of theirs does reach
+     * the world. Absent on older saves, which reads as false. Kept across death with the stamp.
+     */
+    public static final Supplier<AttachmentType<Boolean>> RUN_CHEATED_ALONE =
+        TYPES.register("run_cheated_alone",
+            () -> AttachmentType.<Boolean>builder(() -> Boolean.FALSE)
+                .serialize(Codec.BOOL)
+                .copyOnDeath()
+                .build()
+        );
+
+    /**
      * Dedicated servers only: the world's fair-play event count
      * ({@code DungeonTrainWorldData#fairPlayEvents}) as of the start of this player's current run,
      * or the last time they were brought up to date. Lower than the world's means a cheat command

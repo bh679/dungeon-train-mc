@@ -821,6 +821,16 @@ public record WorldGenCycle(long startX, int owGap,
     }
 
     /**
+     * True if {@code worldX} lies in an overworld slot of the band order. The End-only zone test reads the
+     * Nether passes, both ends of an End slot and the mix zone as overworld too; "Re-Over-World"
+     * ({@code ZoneProgressEvents}) asks here so it is granted on overworld alone. Always true on the classic
+     * order, which has no slots: its gate is the approach-or-band windows, unchanged.
+     */
+    public boolean isInOverworldSlot(int worldX) {
+        return layout == null || overworldStyleAt(worldX) != null;
+    }
+
+    /**
      * The look of the stretch at {@code worldX}: an overworld gap's, or a legacy run's
      * ({@code legacy:wwoo:lost_city=…} — the Lost City wears WWOO decoration over its vanilla terrain).
      * {@code null} anywhere else. Drives the WWOO / BoP confinement ({@link SecondLapOverworld#at});

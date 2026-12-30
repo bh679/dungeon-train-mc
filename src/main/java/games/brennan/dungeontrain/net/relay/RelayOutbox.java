@@ -158,7 +158,7 @@ public final class RelayOutbox {
     }
 
     private final LinkedHashMap<String, Item> pending = new LinkedHashMap<>(); // key -> item (oldest first)
-    private final Set<String> inFlight = ConcurrentHashMap.newKeySet();        // keys with a send in progress
+    private final Set<String> inFlight = ConcurrentHashMap.newKeySet();        // keys with a send in progress; changed only under the lock
     private final Supplier<Path> fileSupplier;
     private final Sender sender;
     private final BatchSender batchSender;
@@ -299,7 +299,8 @@ public final class RelayOutbox {
     /**
      * Attempt to deliver every queued record, removing each only after the relay confirms a 2xx.
      * Unreachable relay / network failure → items stay queued. Safe to call repeatedly (on submit, on
-     * the periodic tick, on server start): an in-flight key is never dispatched twice.
+     * the periodic tick, on server start) and from any thread: a key is sent only while it is queued and no
+     * other flush holds it ({@link #reserve}).
      */
     public void flush() {
         List<Item> snapshot;
@@ -334,8 +335,8 @@ public final class RelayOutbox {
 
     /** Deliver one item on the single transport (moderated/stateful paths, and the batch fallback). */
     private void sendOne(String base, Item it) {
-        if (!inFlight.add(it.key())) {
-            return; // a prior flush is still delivering this one
+        if (!reserve(it)) {
+            return; // another flush is delivering this one, or already has
         }
         if (!PROOF_PATHS.contains(it.path())) {
             dispatch(base, it, it.body(), status -> { });
@@ -363,9 +364,9 @@ public final class RelayOutbox {
         try {
             if (handler != null) {
                 bodySender.send(url, body).whenComplete((resp, t) -> {
-                    inFlight.remove(it.key());
                     if (t != null || resp == null) {
-                        return; // transport failed unexpectedly → keep for the next flush
+                        release(it); // transport failed unexpectedly → keep for the next flush
+                        return;
                     }
                     // The handler runs BEFORE the queue verdict so the game reacts even to a 4xx the
                     // queue is about to drop — that rejection is the whole point of watching the path.
@@ -375,22 +376,54 @@ public final class RelayOutbox {
                         LOGGER.debug("[DungeonTrain] relay outbox response handler for {} threw: {}",
                                 it.path(), ht.toString());
                     }
-                    onStatus.accept(resp.status());
-                    onResult(it, resp.status());
+                    finish(it, resp.status(), onStatus);
                 });
                 return;
             }
             sender.send(url, body).whenComplete((status, t) -> {
-                inFlight.remove(it.key());
                 if (t == null && status != null) {
-                    onStatus.accept(status);
-                    onResult(it, status);
+                    finish(it, status, onStatus);
+                } else {
+                    release(it); // send future failed unexpectedly → keep for the next flush
                 }
-                // else: send future failed unexpectedly → keep for the next flush
             });
         } catch (Throwable t) {
-            inFlight.remove(it.key());
+            release(it);
             LOGGER.debug("[DungeonTrain] relay outbox send threw for {}: {}", it.path(), t.toString());
+        }
+    }
+
+    /** Tell {@code onStatus} the relay's answer, then settle the item whatever that does. */
+    private void finish(Item it, int status, IntConsumer onStatus) {
+        try {
+            onStatus.accept(status);
+        } finally {
+            settle(it, status);
+        }
+    }
+
+    /**
+     * Claim {@code it} for sending; false when another flush holds it or has already delivered it. A
+     * flush sends from a copy of the queue, so the item may have left {@link #pending} since the copy.
+     */
+    private synchronized boolean reserve(Item it) {
+        return pending.containsKey(it.key()) && inFlight.add(it.key());
+    }
+
+    /** Give up the claim on {@code it} without an answer: still queued, so the next flush sends it again. */
+    private synchronized void release(Item it) {
+        inFlight.remove(it.key());
+    }
+
+    /**
+     * Apply the relay's answer and give up the claim in one step under the lock, so no flush can find the
+     * item still queued but unclaimed after it was delivered.
+     */
+    private synchronized void settle(Item it, int status) {
+        try {
+            onResult(it, status);
+        } finally {
+            inFlight.remove(it.key());
         }
     }
 
@@ -404,7 +437,7 @@ public final class RelayOutbox {
     private void sendBatch(String base, List<Item> batch) {
         List<Item> toSend = new ArrayList<>();
         for (Item it : batch) {
-            if (inFlight.add(it.key())) {
+            if (reserve(it)) {
                 toSend.add(it);
             }
         }
@@ -429,26 +462,25 @@ public final class RelayOutbox {
     /** POST the reserved {@code toSend} as one batch; {@code proven} holds the bodies that carry a proof, by key. */
     private void postBatch(String base, List<Item> toSend, Map<String, String> proven) {
         String url = base + BATCH_PATH;
-        String ndjson = buildNdjson(toSend, proven);
         try {
+            String ndjson = buildNdjson(toSend, proven);
             batchSender.send(url, ndjson).whenComplete((res, t) -> {
-                for (Item it : toSend) {
-                    inFlight.remove(it.key());
-                }
                 if (t != null || res == null) {
-                    return; // transport failed unexpectedly → keep all for the next flush
+                    toSend.forEach(this::release); // transport failed unexpectedly → keep all for the next flush
+                    return;
                 }
                 handleRelayResponse(base, toSend, res);
             });
         } catch (Throwable t) {
-            for (Item it : toSend) {
-                inFlight.remove(it.key());
-            }
+            toSend.forEach(this::release);
             LOGGER.debug("[DungeonTrain] relay outbox batch send threw: {}", t.toString());
         }
     }
 
-    /** Apply a completed batch POST: per-item verdicts on 2xx, individual fallback on 404/405/413/501, else hold. */
+    /**
+     * Apply a completed batch POST: per-item verdicts on 2xx, individual fallback on 404/405/413/501, else
+     * hold. The items arrive still claimed; every branch ends each claim.
+     */
     private void handleRelayResponse(String base, List<Item> sent, RelayResponse res) {
         int status = res.status();
         if (status >= 200 && status < 300 && res.body() != null) {
@@ -456,9 +488,10 @@ public final class RelayOutbox {
             for (Item it : sent) {
                 Integer st = byKey.get(it.key());
                 if (st != null) {
-                    onResult(it, st); // reported → remove on 2xx, drop on poison, keep on transient
+                    settle(it, st); // reported → remove on 2xx, drop on poison, keep on transient
+                } else {
+                    release(it); // an unreported key stays queued (defensive) and retries on the next flush
                 }
-                // an unreported key stays queued (defensive) and retries on the next flush
             }
             return;
         }
@@ -466,11 +499,13 @@ public final class RelayOutbox {
             LOGGER.debug("[DungeonTrain] relay outbox: /telemetry/batch -> HTTP {}; delivering {} item(s) individually.",
                     status, sent.size());
             for (Item it : sent) {
+                release(it); // sendOne claims it again
                 sendOne(base, it);
             }
             return;
         }
-        // network failure / 5xx / 429 / other → keep everything for the next flush (in-flight already cleared)
+        // network failure / 5xx / 429 / other → keep everything for the next flush
+        sent.forEach(this::release);
         LOGGER.debug("[DungeonTrain] relay outbox: /telemetry/batch held {} item(s) -> HTTP {} (will retry).",
                 sent.size(), status);
     }

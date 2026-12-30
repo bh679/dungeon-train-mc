@@ -56089,6 +56089,527 @@
       "released": true,
       "released_in": "v0.3005.0",
       "released_at": "2026-12-30T05:24:00Z"
+    },
+    {
+      "id": "archive-own-books-always-count",
+      "version": "0.3011.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "books"
+      ],
+      "title": "Archive Bot fix",
+      "summary": "Hand an Archive Bot a shared book you wrote and My books unlocks, every time.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3014.0",
+      "released_at": "2026-12-30T08:49:47Z"
+    },
+    {
+      "id": "creaking-freezes-for-playermobs",
+      "version": "0.3009.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Creakings freeze for PlayerMobs too",
+      "summary": "A Creaking now stops moving while a PlayerMob is looking at it, just like it does for you.",
+      "highlights": [],
+      "pr": 3937,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3014.0",
+      "released_at": "2026-12-30T08:49:47Z"
+    },
+    {
+      "id": "creakings-hunt-playermobs",
+      "version": "0.3013.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Creakings go after PlayerMobs too",
+      "summary": "A Creaking now wakes for a PlayerMob that looks at it and hunts it, just like it hunts you.",
+      "highlights": [],
+      "pr": 3941,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3014.0",
+      "released_at": "2026-12-30T08:49:47Z"
+    },
+    {
+      "id": "nine-carriage-rooms-refresh",
+      "version": "0.3010.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train"
+      ],
+      "title": "Refreshed carriage rooms",
+      "summary": "Nine carriage rooms have been given a refresh, including the libraries, the shop, the smith and the armorer.",
+      "highlights": [
+        "New details and more variety in each room",
+        "You might not always meet who you expect inside"
+      ],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3014.0",
+      "released_at": "2026-12-30T08:49:47Z"
+    },
+    {
+      "id": "settings-link-opens-row-tab",
+      "version": "0.3007.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "Chat links to a setting open the right tab",
+      "summary": "Clicking a chat link to a setting, such as Turn off Train Crawl, opens Dungeon Train settings on that setting's tab with it highlighted.",
+      "highlights": [],
+      "pr": 3935,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3014.0",
+      "released_at": "2026-12-30T08:49:47Z"
+    },
+    {
+      "id": "small-server-fix-3009",
+      "version": "0.3012.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Server fix",
+      "summary": "A small server improvement.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3014.0",
+      "released_at": "2026-12-30T08:49:47Z"
+    },
+    {
+      "id": "test-carriage-default-shell",
+      "version": "0.3008.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor"
+      ],
+      "title": "Test the Carriage works on a brand new room",
+      "summary": "In the Train Editor, you can now test a new room straight away, before switching it on in any carriage's Contents list. It is shown in the standard carriage.",
+      "highlights": [],
+      "pr": 3936,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3014.0",
+      "released_at": "2026-12-30T08:49:47Z"
+    },
+    {
+      "id": "tv-stack-shift-click",
+      "version": "0.3014.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "ui"
+      ],
+      "title": "TV stack fix",
+      "summary": "Shift-clicking a stack of TVs puts one on your head and leaves the rest where they are.",
+      "highlights": [],
+      "pr": 3942,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3014.0",
+      "released_at": "2026-12-30T08:49:47Z"
+    },
+    {
+      "id": "fair-play-update-3008",
+      "version": "0.3017.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3019.0",
+      "released_at": "2026-12-30T09:48:53Z"
+    },
+    {
+      "id": "lectern-fix",
+      "version": "0.3018.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Lectern fix",
+      "summary": "A small lectern fix.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3019.0",
+      "released_at": "2026-12-30T09:48:53Z"
+    },
+    {
+      "id": "playermobs-watch-creakings",
+      "version": "0.3019.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "PlayerMobs know to watch a Creaking",
+      "summary": "A PlayerMob scared of an awake Creaking keeps its eyes on it as it moves away or past, so the Creaking stays still. PlayerMobs also keep off ground that hurts them, like magma and campfires.",
+      "highlights": [],
+      "pr": 3947,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3019.0",
+      "released_at": "2026-12-30T09:48:53Z"
+    },
+    {
+      "id": "shared-world-tidy-up",
+      "version": "0.3015.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Shared world fix",
+      "summary": "A small improvement to worlds you share with other players.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3019.0",
+      "released_at": "2026-12-30T09:48:53Z"
+    },
+    {
+      "id": "smoother-spread-out-train",
+      "version": "0.3016.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother long trains",
+      "summary": "The game runs a little smoother when players are far apart on the train.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3019.0",
+      "released_at": "2026-12-30T09:48:53Z"
+    },
+    {
+      "id": "armour-stand-gear-scales",
+      "version": "0.3028.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "loot",
+        "balance"
+      ],
+      "title": "Armour stand gear grows with the run",
+      "summary": "Gear found on armour stands and in item frames can be stronger the deeper into the run you find it. The best pieces match the carriage they are in, and most fall short of that.",
+      "highlights": [],
+      "pr": 3957,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "bug-report-session-settings",
+      "version": "0.3020.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Bug report tweak",
+      "summary": "A small change to how bug reports are looked into.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "builtin-reset-keeps-settings",
+      "version": "0.3026.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor"
+      ],
+      "title": "Template reset fix",
+      "summary": "Resetting a built-in whole room, half or group in the train editor now keeps its weight, stage, name and builder credit.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "first-villager-smoother",
+      "version": "0.3023.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother first villager",
+      "summary": "The game no longer hitches as much when the first villager of a session appears.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3952,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "hidden-advancement-fix-3955",
+      "version": "0.3025.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements"
+      ],
+      "title": "Hidden advancement fix",
+      "summary": "A hidden advancement now counts in more places.",
+      "highlights": [],
+      "pr": 3955,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "per-player-train-windows",
+      "version": "0.3022.0",
+      "type": "perf",
+      "tags": [
+        "performance",
+        "multiplayer",
+        "train"
+      ],
+      "title": "Smoother servers when players spread out along the train",
+      "summary": "A server no longer keeps every carriage between two far-apart players running. Each player keeps the carriages around them, and the stretch in between rests until someone walks into it.",
+      "highlights": [
+        "Two players 3,000 blocks apart: a third of the carriages running, and under half the server work per tick"
+      ],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 3950,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "small-behind-the-scenes-tweak-3020",
+      "version": "0.3024.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Behind-the-scenes tweak",
+      "summary": "A small behind-the-scenes improvement.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "smoother-autosaves-slow-drives-4",
+      "version": "0.3027.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Smoother autosaves",
+      "summary": "The game pauses less when it autosaves, most of all on slower drives or after finding many photos.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "submit-review-answers-kept",
+      "version": "0.3021.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Submit for Review fix",
+      "summary": "Your answers are kept if a submit does not go through.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "tribute-room-effect",
+      "version": "0.3029.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Tribute Room effect",
+      "summary": "While you are in your own Tribute Room, a Tribute Room effect now shows beside your other effects. Hover it to read the room's rule: only you can edit or loot it.",
+      "highlights": [],
+      "pr": 3954,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3029.0",
+      "released_at": "2026-12-30T11:11:20Z"
+    },
+    {
+      "id": "advancement-place-fix",
+      "version": "0.3033.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "advancements"
+      ],
+      "title": "Advancement fix",
+      "summary": "A hidden advancement is now earned in the right place.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3037.0",
+      "released_at": "2026-12-30T12:22:24Z"
+    },
+    {
+      "id": "books-in-your-own-language",
+      "version": "0.3036.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "books"
+      ],
+      "title": "Books in your own language",
+      "summary": "Playerbooks now stay in the languages you read for as long as there are books left for you to find, even when you loot a lot of them quickly.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3037.0",
+      "released_at": "2026-12-30T12:22:24Z"
+    },
+    {
+      "id": "debuff-aura-mining-fatigue",
+      "version": "0.3035.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Debuff Aura can slow digging",
+      "summary": "Debuff Aura can now give Mining Fatigue, so mobs dig slower. It is the sixth debuff, so its range and levels grow differently from rank 21.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3037.0",
+      "released_at": "2026-12-30T12:22:24Z"
+    },
+    {
+      "id": "dimensional-carriage-variety",
+      "version": "0.3031.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "train"
+      ],
+      "title": "More variety in dimensional carriages",
+      "summary": "Exploring further into dimensional carriages now brings more variety.",
+      "highlights": [],
+      "pr": 3962,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3037.0",
+      "released_at": "2026-12-30T12:22:24Z"
+    },
+    {
+      "id": "fair-play-update-dec30b",
+      "version": "0.3030.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3037.0",
+      "released_at": "2026-12-30T12:22:24Z"
+    },
+    {
+      "id": "mushrooms-say-it-too",
+      "version": "0.3037.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Mushrooms say it too",
+      "summary": "Planting a mushroom can now say what a flower does.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3037.0",
+      "released_at": "2026-12-30T12:22:24Z"
+    },
+    {
+      "id": "train-carriage-balance",
+      "version": "0.3032.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "train",
+        "loot",
+        "balance"
+      ],
+      "title": "Carriage balance",
+      "summary": "Some of the train's rarer carriages turn up at different rates, and one of them has new loot to find.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3037.0",
+      "released_at": "2026-12-30T12:22:24Z"
+    },
+    {
+      "id": "train-length-follows-server-view",
+      "version": "0.3034.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "performance",
+        "multiplayer",
+        "train"
+      ],
+      "title": "Train length follows the server's view distance",
+      "summary": "A server now keeps only as much train around you as its own view distance covers, so it has fewer carriages to run. If your render distance is set higher than the server's, the train may look shorter than before. Single player is unchanged.",
+      "highlights": [],
+      "pr": 3953,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3037.0",
+      "released_at": "2026-12-30T12:22:24Z"
     }
   ]
 }

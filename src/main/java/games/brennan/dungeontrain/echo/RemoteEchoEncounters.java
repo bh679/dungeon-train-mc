@@ -237,21 +237,28 @@ public final class RemoteEchoEncounters {
     /**
      * Stage C: the client delivered a screenshot of the echo. Buffer it on the open journal, or — when
      * the encounter has already ended and its post is being held for exactly this — attach it and post
-     * now (so a late photo still rides its story instead of being dropped).
+     * now (so a late photo still rides its story instead of being dropped). Only a photo the server asked
+     * {@code sender} for is taken ({@link #takesPhoto}).
      */
     public static void onPhoto(ServerPlayer sender, UUID echoId, byte[] png) {
         if (png == null || png.length == 0) return;
         EchoEncounter enc = ACTIVE.get(echoId);
         if (enc != null) {
-            enc.photo = png;
+            if (takesPhoto(enc, sender.getUUID())) enc.photo = png;
             return;
         }
-        PendingPost pp = PENDING_POST.remove(echoId);
-        if (pp != null) {
+        PendingPost pp = PENDING_POST.get(echoId);
+        if (pp != null && takesPhoto(pp.encounter(), sender.getUUID())) {
+            PENDING_POST.remove(echoId);
             pp.encounter().photo = png;
             ServerLevel level = sender.getServer().getLevel(pp.dimension());
             if (level != null) postSafely(level, pp.encounter(), pp.reason());
         }
+    }
+
+    /** Whether {@code sender} may give {@code enc} its photo: their own echo, a photo asked for, none there yet. */
+    static boolean takesPhoto(EchoEncounter enc, UUID sender) {
+        return enc.primaryPlayerId.equals(sender) && enc.lastPhotoRequestTick != Long.MIN_VALUE && enc.photo == null;
     }
 
     // ---------------- periodic scan (meeting / LOS / crouch / on-off train / left-behind) ----------------

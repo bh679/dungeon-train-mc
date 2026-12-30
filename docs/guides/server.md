@@ -159,8 +159,9 @@ until that player dies and starts a new life, and it does not spread to the rest
   who are offline mid-run. That is the same whether an operator, the console, RCON or a command
   block ran it. Lives that start afterwards are Ranked.
 - **A player's own mods count for that player only.** Each client reports its mods when it joins. A
-  cheat mod, an unapproved mod, or no report at all (after a 30 second wait) makes that one player
-  Free Play for as long as they are connected with those mods.
+  cheat mod or an unapproved mod makes that one player Free Play for the rest of that life, even
+  if they come back without it. No report at all (after a 30 second wait) costs only until one
+  arrives.
 - **Things that hold for the whole server** cover everyone while they hold: an unapproved mod on
   the server, a changed balance setting.
 - **An easier gamerule or server setting marks the world for good** (below). Only a new world is
