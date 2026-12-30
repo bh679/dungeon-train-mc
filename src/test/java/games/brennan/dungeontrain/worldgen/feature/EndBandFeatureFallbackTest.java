@@ -38,6 +38,19 @@ final class EndBandFeatureFallbackTest {
     }
 
     @Test
+    @DisplayName("a flat world is owed its track everywhere, and islands only where the End band is")
+    void flatWorldGetsTrack() {
+        assertTrue(EndBandFeatureFallback.wantsTrack(false, false, true), "flat world, ordinary chunk");
+        assertFalse(EndBandFeatureFallback.wantsTrack(true, false, true), "flat world whose loop already laid it");
+        assertFalse(EndBandFeatureFallback.wantsTrack(false, false, false), "normal world, ordinary chunk");
+        assertTrue(EndBandFeatureFallback.wantsTrack(false, true, false), "normal world, End void");
+        assertFalse(EndBandFeatureFallback.wantsTrack(true, true, false), "End void, already laid");
+        assertFalse(EndBandFeatureFallback.wantsIslands(false, false), "no islands outside the End void");
+        assertTrue(EndBandFeatureFallback.wantsIslands(false, true), "islands in the End void");
+        assertFalse(EndBandFeatureFallback.wantsIslands(true, true), "islands already stamped");
+    }
+
+    @Test
     @DisplayName("the island core and the void holds either side of it are covered; the overworld and Nether are not")
     void coversCoreAndVoidHolds() {
         int core = -1;

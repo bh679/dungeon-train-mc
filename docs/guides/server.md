@@ -125,6 +125,27 @@ When testing is done, a release will end it. Worlds created on servers from that
 ordinary worlds, and the Ranked rules below apply to them. Worlds made during testing stay Server
 Test, so plan to start a new world then.
 
+## When a player leaves
+
+Leaving is not a way out of a fight. A player who goes offline for any reason (Disconnect, a crash, a
+lost connection, or being removed after 5 minutes away) leaves their body standing on the train.
+
+- The body stands for 4 minutes. Mobs and the world can kill it; other players cannot hurt it.
+- Back within the 4 minutes, the player carries on in the body, with the health it has left.
+- If the body is killed, nothing drops there. The player dies a few seconds after they next join,
+  and the usual death rules run then.
+- The 4 minutes only count while another player is within 128 blocks of the body. On an empty
+  server, or when the party has moved on, the clock waits and the body is still there later.
+- After the 4 minutes the body goes and the player is safe. When they return they land beside the
+  carriage they left, not at the front of the train.
+- A player joining for the first time lands beside the party member who has travelled least.
+- A server restart rebuilds the train: bodies still standing count as safe, and returning players
+  land at the front.
+
+No body is left in Free Play, on Peaceful, by a dead or spectating player, or by someone off the
+train (in a tribute room, for example). The same rules apply to guests on a world opened to LAN;
+the host leaving closes that world, so the host leaves no body.
+
 ## Operators and Ranked play
 
 *These rules apply to server worlds once Server Test has ended. Free Play works the same way today.*

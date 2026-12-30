@@ -59,9 +59,6 @@ public record TrackGeometry(int bedY, int railY, int trackZMin, int trackZMax) {
      * The corridor's geometry for {@code level}, from the saved world settings: the track's Y and Z
      * never change along the line, so it is known with no carriage loaded. Null before the overworld
      * exists.
-     *
-     * <p>Use this rather than {@link games.brennan.dungeontrain.train.TrainTransformProvider#getTrackGeometry()},
-     * which is only set on a train's first carriage group and is gone once that group unloads.</p>
      */
     @Nullable
     public static TrackGeometry forLevel(ServerLevel level) {

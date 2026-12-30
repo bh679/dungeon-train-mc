@@ -4298,6 +4298,24 @@
       ]
     }
   },
+  "death.attack.dungeontrain.killed_while_away": {
+    "1": {
+      "label": "the player who died",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "death.attack.dungeontrain.killed_while_away.player": {
+    "1": {
+      "label": "the player who died",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "death.attack.dungeontrain.left_the_line": {
     "1": {
       "label": "the player who died",
@@ -14094,15 +14112,6 @@
       "examples": [
         "",
         " Entered 'maze'."
-      ]
-    }
-  },
-  "chat.dungeontrain.train.track_generation_now_existing": {
-    "1": {
-      "label": "ON or OFF, already translated",
-      "examples": [
-        "ON",
-        "OFF"
       ]
     }
   },

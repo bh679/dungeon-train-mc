@@ -226,7 +226,7 @@ public final class MultiplayerAfk {
     }
 
     /** A world with a train that is neither the editor nor the Train Builder. */
-    private static boolean isRunWorld(MinecraftServer server) {
+    public static boolean isRunWorld(MinecraftServer server) {
         ServerLevel overworld = server.overworld();
         if (EditorWorldLayout.isEditorWorld(overworld) || isBuilderWorld(overworld)) return false;
         return DungeonTrainWorldData.get(overworld).startsWithTrain();

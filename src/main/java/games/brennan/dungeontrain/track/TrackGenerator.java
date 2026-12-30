@@ -9,12 +9,10 @@ import games.brennan.dungeontrain.template.GateContext;
 import games.brennan.dungeontrain.track.variant.TrackKind;
 import games.brennan.dungeontrain.track.variant.TrackVariantBlocks;
 import games.brennan.dungeontrain.track.variant.TrackVariantRegistry;
-import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.ShipFilterProcessor;
 import games.brennan.dungeontrain.ship.Shipyard;
 import games.brennan.dungeontrain.ship.Shipyards;
 import games.brennan.dungeontrain.train.CarriageDims;
-import games.brennan.dungeontrain.train.TrainTransformProvider;
 import games.brennan.dungeontrain.tunnel.TunnelGenerator;
 import games.brennan.dungeontrain.tunnel.TunnelGeometry;
 import games.brennan.dungeontrain.tunnel.TunnelPlacer;
@@ -49,12 +47,10 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import org.joml.Vector3dc;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,15 +60,9 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Stateless helpers that fill a chunk — or a batch of chunks in the render
- * corridor — with a 5-wide stone-brick track bed, rails, and height-scaled
- * pillars under a running Dungeon Train.
- *
- * <p>All methods run on the server thread. A per-train
- * {@code Set<Long>} (chunk-pos longs) cache lives on
- * {@link TrainTransformProvider#getFilledChunks()} — once a chunk has been
- * processed, it's never iterated again, so periodic scans cost only the set
- * lookups.</p>
+ * Stateless helpers that lay the train corridor into a chunk: a 5-wide stone-brick track bed, rails and
+ * height-scaled pillars. All of it is laid as the chunk generates ({@code TrackBedFeature}); nothing
+ * repaints track at runtime, so what a player does to it stays.
  *
  * <p>Pillar layout adapts to terrain depth:</p>
  * <ul>
@@ -89,12 +79,6 @@ import java.util.TreeMap;
  * two pillars reads as a suggested archway rather than two bare posts. The
  * per-column step profile comes from {@link #archProfile(int)}; placement is
  * {@link #placeArchTaperWorldgen}.</p>
- *
- * <p>To keep any single tick from blowing the server tick budget on a
- * large spawn (e.g. 20 carriages × 21 chunks of render distance × ~80
- * columns = 30k+ {@code setBlock} calls), fills are batched — at most
- * {@link #CHUNKS_PER_SCAN_BUDGET} previously-unprocessed chunks per
- * periodic call.</p>
  */
 public final class TrackGenerator {
 
@@ -138,19 +122,6 @@ public final class TrackGenerator {
     static final int SABLE_LOG_PLOT_SIZE = 7;
     static final int SABLE_LOG_SIDE_LENGTH = 7;
     static final int SABLE_ORIGIN = 10_000;
-
-    /**
-     * Fixed-size Z margin for the view-distance sweep. Needs to cover both the
-     * 5-wide track corridor and the 13-wide tunnel wall span. ±2 is enough for
-     * any train whose corridor straddles one chunk boundary.
-     */
-    private static final int Z_CHUNK_MARGIN = 2;
-
-    /**
-     * Max new (unprocessed) chunks to fill per periodic scan. Caps the
-     * per-tick server-thread cost. See class-level javadoc for budget reasoning.
-     */
-    private static final int CHUNKS_PER_SCAN_BUDGET = 4;
 
     /** Stairs adjunct footprint: 3 along X (track direction) × 8 tall × 3 outward. */
     static final int STAIRS_X = 3;
@@ -561,7 +532,7 @@ public final class TrackGenerator {
      * Build the per-tile paint for track tile {@code idx}. Outside the Nether crossfade this is the
      * classic single registry-weighted variant (hard {@link TrainPhase} pick). Inside the crossfade it
      * also resolves the Nether variant ({@code nethertracks}) so {@link TilePaint#resolveComposite}
-     * can dither the two per block. Shared by the runtime ({@code ensureTracksForChunk}) and worldgen
+     * can dither the two per block. Shared by the re-stamp ({@code restampTrackColumns}) and worldgen
      * painters so both blend identically.
      */
     private static TilePaint buildTilePaint(ServerLevel level, CarriageDims dims, long worldSeed,
@@ -610,11 +581,9 @@ public final class TrackGenerator {
      * @param chunk when non-null, bed/rail writes go <b>section-local with no per-block relight</b>
      *              into this already-loaded chunk — the corridor-cleanup re-stamp path, which must be
      *              cheap ({@code level.setBlock}'s lighting measured ~84 ms/column on freshly-generating
-     *              Nether-band chunks). {@code null} keeps the worldgen / fill-render-distance behaviour
+     *              Nether-band chunks). {@code null} keeps the test-scene behaviour
      *              ({@link SilentBlockOps#setBlockSilent}, which relights). The caller guarantees every
      *              written position lies inside {@code chunk}.
-     * @param tally optional diagnostic counters — every branch below that declines to write a cell
-     *              is otherwise invisible. See {@link PaintTally}.
      */
     static boolean placeTrackColumn(
         ServerLevel level,
@@ -622,18 +591,14 @@ public final class TrackGenerator {
         int worldX,
         int worldZ,
         TrackGeometry g,
-        TilePaint paint,
-        @Nullable PaintTally tally
+        TilePaint paint
     ) {
         Shipyard shipyard = Shipyards.of(level);
         BlockPos bedPos = new BlockPos(worldX, g.bedY(), worldZ);
 
         // Skip ship-owned positions — never mutate voxels that belong to our
         // train or any other ship sharing this dimension.
-        if (shipyard.isInShip(bedPos)) {
-            if (tally != null) tally.bedShipSkip++;
-            return false;
-        }
+        if (shipyard.isInShip(bedPos)) return false;
 
         int zOff = worldZ - g.trackZMin();
         int xMod = Math.floorMod(worldX, TrackPlacer.TILE_LENGTH);
@@ -642,16 +607,8 @@ public final class TrackGenerator {
             ? paint.cells().get()[xMod][0][zOff]
             : TrackPalette.BED;
         bedState = paint.resolveComposite(bedState, xMod, 0, zOff, worldX, g.bedY(), worldZ);
-        if (bedState == null) {
-            if (tally != null) tally.bedNull++;
-        } else {
-            BlockState existingBed = level.getBlockState(bedPos);
-            if (!existingBed.is(bedState.getBlock())) {
-                writeTrackCell(level, chunk, bedPos, bedState);
-                if (tally != null) tally.bedWrites++;
-            } else if (tally != null) {
-                tally.bedAlready++;
-            }
+        if (bedState != null && !level.getBlockState(bedPos).is(bedState.getBlock())) {
+            writeTrackCell(level, chunk, bedPos, bedState);
         }
 
         BlockState railState;
@@ -663,20 +620,10 @@ public final class TrackGenerator {
             railState = null;
         }
         railState = paint.resolveComposite(railState, xMod, 1, zOff, worldX, g.railY(), worldZ);
-        if (railState == null) {
-            if (tally != null) tally.railNull++;
-        } else {
+        if (railState != null) {
             BlockPos railPos = new BlockPos(worldX, g.railY(), worldZ);
-            if (shipyard.isInShip(railPos)) {
-                if (tally != null) tally.railShipSkip++;
-            } else {
-                BlockState existingRail = level.getBlockState(railPos);
-                if (!existingRail.is(railState.getBlock())) {
-                    writeTrackCell(level, chunk, railPos, railState);
-                    if (tally != null) tally.railWrites++;
-                } else if (tally != null) {
-                    tally.railAlready++;
-                }
+            if (!shipyard.isInShip(railPos) && !level.getBlockState(railPos).is(railState.getBlock())) {
+                writeTrackCell(level, chunk, railPos, railState);
             }
         }
         noteTileColumn(chunk != null
@@ -2512,155 +2459,11 @@ public final class TrackGenerator {
     }
 
     /**
-     * Mutable tally of what a run of {@link #ensureTracksForChunk} calls actually did — every way
-     * the painter can decline to write a cell, counted separately.
-     *
-     * <p>Diagnostic only, and the reason it exists: the painter is silent about all of them. A
-     * corridor that comes out completely empty looks exactly like one that was already correct,
-     * which is how the builder's mode switch could restore the platform and quietly leave the
-     * track unlaid.</p>
-     */
-    public static final class PaintTally {
-        public int chunks;
-        public int notInCorridor;
-        public int notResident;
-        public int columns;
-        public int tilesWithCells;
-        public int tilesFallback;
-        public int bedShipSkip;
-        public int railShipSkip;
-        public int bedNull;
-        public int railNull;
-        public int bedAlready;
-        public int railAlready;
-        public int bedWrites;
-        public int railWrites;
-
-        @Override
-        public String toString() {
-            return "chunks=" + chunks + " notInCorridor=" + notInCorridor
-                + " notResident=" + notResident + " columns=" + columns
-                + " tiles(cells/fallback)=" + tilesWithCells + "/" + tilesFallback
-                + " shipSkip(bed/rail)=" + bedShipSkip + "/" + railShipSkip
-                + " null(bed/rail)=" + bedNull + "/" + railNull
-                + " already(bed/rail)=" + bedAlready + "/" + railAlready
-                + " wrote(bed/rail)=" + bedWrites + "/" + railWrites;
-        }
-    }
-
-    /**
-     * Ensure tracks exist in the given chunk for {@code g}. Hit the provider's
-     * cache first — chunks already processed exit in O(1). On miss, precompute
-     * pillar positions in the chunk ± {@link #PILLAR_SCAN_MARGIN} and walk
-     * the chunk's columns, placing bed/rail/pillar blocks as appropriate.
-     */
-    public static void ensureTracksForChunk(
-        ServerLevel level,
-        int chunkX,
-        int chunkZ,
-        TrackGeometry g,
-        Set<Long> filledChunks
-    ) {
-        ensureTracksForChunk(level, chunkX, chunkZ, g, filledChunks, null);
-    }
-
-    /**
-     * As above, reporting into {@code tally} what the sweep did and every cell it declined to
-     * write. Callers that stamp a corridor they expect to see (the Train Builder) pass one so an
-     * empty result is visible; the runtime sweep passes {@code null} and behaves exactly as before.
-     */
-    public static void ensureTracksForChunk(
-        ServerLevel level,
-        int chunkX,
-        int chunkZ,
-        TrackGeometry g,
-        Set<Long> filledChunks,
-        @Nullable PaintTally tally
-    ) {
-        long chunkKey = ChunkPos.asLong(chunkX, chunkZ);
-        if (filledChunks.contains(chunkKey)) return;
-        if (tally != null) tally.chunks++;
-
-        int chunkMinX = chunkX << 4;
-        int chunkMaxX = chunkMinX + 15;
-        int chunkMinZ = chunkZ << 4;
-        int chunkMaxZ = chunkMinZ + 15;
-
-        // Z-corridor intersection test — mark out-of-corridor chunks as
-        // processed too so we never look at them again.
-        if (chunkMaxZ < g.trackZMin() || chunkMinZ > g.trackZMax()) {
-            if (tally != null) tally.notInCorridor++;
-            filledChunks.add(chunkKey);
-            return;
-        }
-
-        // Bail if the chunk isn't yet at FULL ChunkStatus — same root
-        // cause as the tunnel probe fix (commit 9b39b52). hasChunk in
-        // fillRenderDistance returns true for chunks at any holder
-        // level, but level.getBlockState inside placeTrackColumn would
-        // sync-load a not-yet-FULL chunk. Observed: 500ms tracks=
-        // spikes when flying over freshly-streaming chunks. Returning
-        // here keeps the chunk in pending; the next 10-tick sweep
-        // retries once it's FULL.
-        //
-        // Expected and frequent on the runtime sweep, which is why it is silent — but a caller
-        // that forced the chunk itself and still lands here has a real problem, so it goes in the
-        // tally for that caller to report.
-        if (level.getChunkSource().getChunkNow(chunkX, chunkZ) == null) {
-            if (tally != null) tally.notResident++;
-            return;
-        }
-
-        int zLo = Math.max(g.trackZMin(), chunkMinZ);
-        int zHi = Math.min(g.trackZMax(), chunkMaxZ);
-
-        // Fetch per-world dims once; the track-template store validates
-        // against this, and the call is cheap (SavedData lookup).
-        CarriageDims dims = DungeonTrainWorldData.get(level).dims();
-
-        // Per-tile paint cache (≤ 5 tiles touch any single 16-wide chunk so
-        // this map stays tiny). Key = tileIndex (X / TILE_LENGTH); value =
-        // the registry-picked name's cells + per-block sidecar bundle.
-        long worldSeed = level.getSeed();
-        Vec3i tileFootprint = TrackKind.TILE.dims(dims);
-        Map<Long, TilePaint> tilePaints = new HashMap<>();
-
-        // Pillar placement is worldgen-only now (see TrackBedFeature →
-        // placePillarsAtWorldgen). Runtime ensureTracksForChunk runs only
-        // for chunks that loaded without TrackBedFeature having fired
-        // (legacy worlds, or chunks generated before our biome modifier
-        // was attached). Those chunks get tracks but no pillars — visual
-        // regression accepted in exchange for eliminating the fluid-update
-        // cascade that fired when runtime pillar slices replaced water
-        // blocks under the corridor. Side stairs go away with the pillars
-        // for the same reason; reintroduce both at worldgen time if needed.
-        for (int localX = 0; localX < 16; localX++) {
-            int worldX = chunkMinX + localX;
-            long tileIndex = Math.floorDiv((long) worldX, (long) TrackPlacer.TILE_LENGTH);
-            int knownTiles = tilePaints.size();
-            TilePaint paint = tilePaints.computeIfAbsent(
-                tileIndex,
-                idx -> buildTilePaint(level, dims, worldSeed, idx, tileFootprint)
-            );
-            if (tally != null && tilePaints.size() != knownTiles) {
-                if (paint.cells().isPresent()) tally.tilesWithCells++; else tally.tilesFallback++;
-            }
-
-            for (int worldZ = zLo; worldZ <= zHi; worldZ++) {
-                if (tally != null) tally.columns++;
-                placeTrackColumn(level, null, worldX, worldZ, g, paint, tally);
-            }
-        }
-
-        filledChunks.add(chunkKey);
-    }
-
-    /**
      * Re-stamp the AUTHORED track template (bed + rails + per-block variant sidecar — never the
      * {@link TrackPalette} fallback) for ONLY the given track cells, each a packed
      * {@code (worldX << 32) | (worldZ & 0xFFFFFFFF)} long. The corridor cleanup uses this to repair
      * just the handful of bed/rail cells a cross-chunk Nether-decoration column buried, instead of
-     * re-laying the whole 16-wide chunk via {@link #ensureTracksForChunk} (measured at 0.5–1.4 s when
+     * re-laying the whole 16-wide chunk (measured at 0.5–1.4 s when
      * the per-column {@code Shipyards}/{@code getBlockState}/template work ran for all ~80 columns).
      * Each touched tile's paint is resolved once (cached {@link TrackTemplateStore} lookups). Caller
      * is responsible for only passing cells it actually cleared to air on the track row.
@@ -2687,7 +2490,7 @@ public final class TrackGenerator {
                     return new TilePaint(cells, sidecar, worldSeed, idx, TrackStageResolution.stageAt(ctx));
                 }
             );
-            placeTrackColumn(level, chunk, worldX, worldZ, g, paint, null);
+            placeTrackColumn(level, chunk, worldX, worldZ, g, paint);
         }
     }
 
@@ -2730,12 +2533,8 @@ public final class TrackGenerator {
      * train's dimension) and clamps to the level's build height — features
      * placed outside the build range are silently skipped.</p>
      *
-     * <p>Pillars are deliberately NOT placed here; they read terrain
-     * heightmap from up to ±{@link #PILLAR_SCAN_MARGIN} blocks on X, which
-     * is unreliable during chunk gen because neighbour chunks may not have
-     * generated yet. The legacy post-load drain
-     * ({@link #ensureTracksForChunk}) handles them once a train ship is
-     * loaded.</p>
+     * <p>Pillars are deliberately NOT placed here; {@link #placePillarsAtWorldgen} lays them first, while
+     * the ground under the bed can still be probed.</p>
      *
      * @param serverLevel the underlying {@code ServerLevel} for the
      *     dimension being generated (from {@link WorldGenLevel#getLevel}).
@@ -2860,7 +2659,7 @@ public final class TrackGenerator {
      * lay there, not a re-stamp.
      *
      * <p>Two effects per corridor column {@code [trackZMin..trackZMax]}: (1) stamp the authored bed + rails
-     * (same {@link #buildTilePaint} template resolution {@link #ensureTracksForChunk} uses), and (2) carve
+     * (same {@link #buildTilePaint} template resolution {@link #placeTracksForChunk} uses), and (2) carve
      * the carriage envelope {@code trainY..trainY+height} to air so the mirrored ceiling terrain never wedges
      * the train — the same bounds {@link #placeTracksForChunk} clears. No pillars / tunnel shell / stairs: the
      * mirrored terrain itself encloses the tube (walls in Z beyond the corridor, hang terrain below the bed,
@@ -2955,165 +2754,6 @@ public final class TrackGenerator {
                     SilentBlockOps.setBlockSectionLocal(level, chunk, pos, air);
                 }
             }
-        }
-    }
-
-    /**
-     * One-time bootstrap called from {@code TrainAssembler.spawnTrain} after
-     * {@link TrackGeometry} is attached. Walks every currently-loaded chunk
-     * in the train's Z corridor within view-distance of the spawn point and
-     * adds it to the train's pending queue.
-     *
-     * <p>Necessary because chunks loaded before this tick already fired
-     * {@code ChunkEvent.Load} while no train existed, so {@code TrackChunkEvents}
-     * skipped them. Without bootstrap they'd be permanently stuck as gaps in
-     * the bed — the periodic scan only runs when pending is empty, and
-     * pending is refilled continuously by new chunk loads.</p>
-     */
-    public static void bootstrapPendingChunks(ServerLevel level, ManagedShip ship, TrainTransformProvider provider) {
-        TrackGeometry g = provider.getTrackGeometry();
-        if (g == null) return;
-
-        int viewDistance = level.getServer().getPlayerList().getViewDistance();
-        if (viewDistance <= 0) viewDistance = 10;
-
-        Vector3dc shipWorldPos = ship.currentWorldPosition();
-        int centerCx = (int) Math.floor(shipWorldPos.x()) >> 4;
-        int centerCz = g.trackCenterZ() >> 4;
-
-        Deque<Long> pending = provider.getPendingChunks();
-        Set<Long> filled = provider.getFilledChunks();
-        int queued = 0;
-        int skippedFeaturePainted = 0;
-        // Probe Y/Z computed once — bedY and trackCenterZ are stable for the
-        // train's lifetime, so the cost is one BlockPos + one getBlockState
-        // per loaded chunk.
-        int probeY = g.bedY();
-        int probeZ = g.trackCenterZ();
-        for (int cz = centerCz - Z_CHUNK_MARGIN; cz <= centerCz + Z_CHUNK_MARGIN; cz++) {
-            for (int cx = centerCx - viewDistance; cx <= centerCx + viewDistance; cx++) {
-                if (isShipyardChunk(cx, cz)) continue;
-                if (!level.getChunkSource().hasChunk(cx, cz)) continue;
-                long key = ChunkPos.asLong(cx, cz);
-                if (filled.contains(key)) continue;
-
-                // Skip chunks the worldgen TrackBedFeature already painted
-                // (bed + rails are part of the chunk save). Without this,
-                // every spawn re-runs the heavy pillar+stairs precompute on
-                // 100+ chunks for chunks that already have bed in place,
-                // wedging "Joining World" behind a ~13 s drain.
-                //
-                // Probe is bounded to the corridor: trackCenterZ lives in
-                // exactly one chunk on Z (cz=0 with default origin), so
-                // off-corridor chunks fall through the chunkMinZ/chunkMaxZ
-                // gate below and we only test the relevant one. We mark
-                // skipped chunks in `filled` so the periodic view-distance
-                // sweep doesn't re-discover them either.
-                int chunkMinZ = cz << 4;
-                int chunkMaxZ = chunkMinZ + 15;
-                if (probeZ >= chunkMinZ && probeZ <= chunkMaxZ) {
-                    BlockPos probePos = new BlockPos((cx << 4) + 8, probeY, probeZ);
-                    if (level.getBlockState(probePos).is(TrackPalette.BED.getBlock())) {
-                        filled.add(key);
-                        skippedFeaturePainted++;
-                        continue;
-                    }
-                }
-
-                pending.offer(key);
-                queued++;
-            }
-        }
-        LOGGER.info("[DungeonTrain] Track bootstrap for ship {}: enqueued {} already-loaded chunks ({} skipped as feature-painted, centerCx={}, viewDistance={})",
-            ship.id(), queued, skippedFeaturePainted, centerCx, viewDistance);
-    }
-
-    /** Chunks beyond view distance a provider keeps remembering as painted before they are pruned. */
-    static final int FILLED_KEEP_MARGIN_CHUNKS = 16;
-
-    /**
-     * Drop every chunk key whose X is more than {@code halfWidthChunks} from {@code centerCx}.
-     * Returns how many were dropped. Minecraft-free so the window rule is unit-testable.
-     */
-    static int pruneOutsideX(java.util.Collection<Long> keys, int centerCx, int halfWidthChunks) {
-        int before = keys.size();
-        keys.removeIf(key -> Math.abs(ChunkPos.getX(key) - centerCx) > halfWidthChunks);
-        return before - keys.size();
-    }
-
-    /**
-     * Drain up to {@link #CHUNKS_PER_SCAN_BUDGET} chunks of work per call:
-     * first from the pending-chunk queue populated by {@code TrackChunkEvents}
-     * (covers chunks loaded after spawn, anywhere in the world the train
-     * corridor reaches), then by walking the view-distance box around the
-     * train on X × ±{@link #Z_CHUNK_MARGIN} on Z (covers chunks already loaded
-     * at spawn time that never re-fire Load).
-     *
-     * <p>The budget is shared across both sources so a single call does at
-     * most {@code CHUNKS_PER_SCAN_BUDGET} block-writing passes — keeps the
-     * tick cost flat regardless of how many chunks loaded recently.</p>
-     */
-    public static void fillRenderDistance(ServerLevel level, ManagedShip ship, TrainTransformProvider provider) {
-        TrackGeometry g = provider.getTrackGeometry();
-        if (g == null) return;
-
-        Set<Long> filled = provider.getFilledChunks();
-        Deque<Long> pending = provider.getPendingChunks();
-        int budget = CHUNKS_PER_SCAN_BUDGET;
-        int drainedFromPending = 0;
-
-        int viewDistance = level.getServer().getPlayerList().getViewDistance();
-        if (viewDistance <= 0) viewDistance = 10; // dedicated-server fallback
-        Vector3dc shipWorldPos = ship.currentWorldPosition();
-        int centerCx = (int) Math.floor(shipWorldPos.x()) >> 4;
-
-        // The dedupe set and the queue only matter within reach of the train; keys behind it are
-        // one boxed long each, forever, on a provider that lives for the session. Painting is
-        // idempotent, so a chunk that drops out of the window and reloads costs one redundant scan.
-        pruneOutsideX(filled, centerCx, viewDistance + FILLED_KEEP_MARGIN_CHUNKS);
-        pruneOutsideX(pending, centerCx, viewDistance + FILLED_KEEP_MARGIN_CHUNKS);
-
-        // 1. Drain the pending queue first — FIFO so nearby chunks (loaded
-        //    first around the player) paint before far-away chunks. poll()
-        //    is O(1) and removes the head atomically.
-        while (budget > 0) {
-            Long key = pending.poll();
-            if (key == null) break;
-            int cx = ChunkPos.getX(key);
-            int cz = ChunkPos.getZ(key);
-            if (filled.contains(key)) continue;
-            if (isShipyardChunk(cx, cz)) continue;
-            if (!level.getChunkSource().hasChunk(cx, cz)) continue;
-            ensureTracksForChunk(level, cx, cz, g, filled);
-            budget--;
-            drainedFromPending++;
-        }
-
-        // 2. Then sweep the view-distance corridor for anything still missing
-        //    (chunks loaded at spawn before TrackChunkEvents registered, or
-        //    anything dropped from pending because filled/shipyard/unloaded).
-        int scanned = 0;
-        if (budget > 0) {
-            int centerCz = g.trackCenterZ() >> 4;
-
-            for (int cz = centerCz - Z_CHUNK_MARGIN; cz <= centerCz + Z_CHUNK_MARGIN && budget > 0; cz++) {
-                for (int cx = centerCx - viewDistance; cx <= centerCx + viewDistance && budget > 0; cx++) {
-                    if (isShipyardChunk(cx, cz)) continue;
-                    long key = ChunkPos.asLong(cx, cz);
-                    if (filled.contains(key)) continue;
-                    if (!level.getChunkSource().hasChunk(cx, cz)) continue;
-
-                    ensureTracksForChunk(level, cx, cz, g, filled);
-                    budget--;
-                    scanned++;
-                }
-            }
-        }
-
-        if (budget < CHUNKS_PER_SCAN_BUDGET && LOGGER.isDebugEnabled()) {
-            LOGGER.debug("[DungeonTrain] fillRenderDistance ship={} drained={} (pending={} scan={}) filled.size={} pending.size={}",
-                ship.id(), CHUNKS_PER_SCAN_BUDGET - budget, drainedFromPending, scanned,
-                filled.size(), pending.size());
         }
     }
 

@@ -31,7 +31,6 @@ import java.util.function.Consumer;
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class TrainCinematographerEvents {
 
-    private static int tickCounter = 0;
     private static final int SCAN_PERIOD_TICKS = 2;
 
     private TrainCinematographerEvents() {}
@@ -39,7 +38,7 @@ public final class TrainCinematographerEvents {
     @SubscribeEvent
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        if (Math.floorMod(tickCounter++, SCAN_PERIOD_TICKS) != 0) return;
+        if (Math.floorMod(level.getGameTime(), SCAN_PERIOD_TICKS) != 0) return;
 
         for (ServerPlayer player : level.players()) {
             if (!CinematographerService.isActive(player.getUUID())) continue;

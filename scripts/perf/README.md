@@ -18,7 +18,7 @@ The environment half lives in the mod, not here — see
 
 | | |
 |---|---|
-| **Superflat** | world preset `dungeontrain:dungeon_train_flat` — fixed layer stack, surface at y=77 so the train sits at its default y=78, no features/lakes/structures |
+| **Superflat** | world preset `dungeontrain:dungeon_train_flat` — fixed layer stack, surface at y=77 so the train sits at its default y=78, no features/lakes/structures except DT's own track (absent before the runtime track filler was removed, so don't compare numbers across that change) |
 | **Pinned seed** | `PerfTestMode.DEFAULT_SEED`. The world seed alone pins the **train** seed too — `DungeonTrainWorldData` derives `generationSeed` from it, so there is no second seed to set |
 | **Quiet world** | `-PperfTest` applies `doDaylightCycle`, `doWeatherCycle`, `doMobSpawning`, `doFireTick` = false and `randomTickSpeed=0` on server start |
 

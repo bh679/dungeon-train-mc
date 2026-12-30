@@ -33,10 +33,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * which renders the player's current-group gap as a second HUD line below
  * the carriage index.
  *
- * <p>Cadence: every {@link #BROADCAST_PERIOD_TICKS} level ticks. With three
- * dimensions all firing this subscriber the effective send rate is roughly
- * once per server tick — fine for HUD use, since the displayed gap shifts
- * by at most the per-tick velocity stride (~0.1 blocks at default speed).</p>
+ * <p>Cadence: every {@link #BROADCAST_PERIOD_TICKS} ticks of the level's game time, in each dimension —
+ * fine for HUD use, since the displayed gap shifts by at most ~0.1 blocks a tick at default speed.</p>
  *
  * <p>The actual AABB-touching math lives in
  * {@link CarriageGroupGap#compute(ServerLevel)} — this subscriber stays
@@ -49,8 +47,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class CarriageGroupGapTicker {
 
     private static final int BROADCAST_PERIOD_TICKS = 4;
-
-    private static int tickCounter = 0;
 
     /**
      * Once-per-carriage chat-warning memory. A carriage's sub-level UUID
@@ -73,7 +69,7 @@ public final class CarriageGroupGapTicker {
     @SubscribeEvent
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        if (Math.floorMod(tickCounter++, BROADCAST_PERIOD_TICKS) != 0) return;
+        if (Math.floorMod(level.getGameTime(), BROADCAST_PERIOD_TICKS) != 0) return;
 
         List<ServerPlayer> players = level.players();
         if (players.isEmpty()) return;
