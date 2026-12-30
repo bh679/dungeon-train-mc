@@ -56610,6 +56610,178 @@
       "released": true,
       "released_in": "v0.3037.0",
       "released_at": "2026-12-30T12:22:24Z"
+    },
+    {
+      "id": "dungeon-perks-separate-download",
+      "version": "0.3043.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "compatibility"
+      ],
+      "title": "Dungeon Perks is now its own download",
+      "summary": "Dungeon Perks, the mod behind your perks, used to be packed inside Dungeon Train. It now installs next to it as its own mod, so its page gets the credit. The CurseForge and Modrinth apps and both modpacks fetch it for you. If you install by hand, add Dungeon Perks 0.40.0 or newer.",
+      "highlights": [
+        "Your perks and progress stay the same",
+        "Installing by hand? Download Dungeon Perks too, or the game asks for it at launch"
+      ],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3048.0",
+      "released_at": "2026-12-30T14:26:43Z",
+      "pr": 3968
+    },
+    {
+      "id": "fair-play-update-dec30c",
+      "version": "0.3039.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Fair play update",
+      "summary": "A small fair play improvement.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3048.0",
+      "released_at": "2026-12-30T14:26:43Z"
+    },
+    {
+      "id": "fewer-repeated-player-books",
+      "version": "0.3040.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community",
+        "loot",
+        "books"
+      ],
+      "title": "Fewer repeated player books",
+      "summary": "A player book you pick up won't turn up again for 20 minutes. If you've seen its name on a bookshelf, it won't turn up again for the rest of that life.",
+      "highlights": [],
+      "pr": 3969,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3048.0",
+      "released_at": "2026-12-30T14:26:43Z"
+    },
+    {
+      "id": "groundwork-later-feature-3967",
+      "version": "0.3047.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Behind-the-scenes groundwork",
+      "summary": "Groundwork for something coming later. Nothing changes in play yet.",
+      "highlights": [],
+      "pr": 3967,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3048.0",
+      "released_at": "2026-12-30T14:26:43Z"
+    },
+    {
+      "id": "longer-stream-shots",
+      "version": "0.3038.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Longer cinematic shots on streams",
+      "summary": "Outside shots on your live stream now start sooner, last longer and follow you as you walk along the train.",
+      "highlights": [],
+      "pr": 3966,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3048.0",
+      "released_at": "2026-12-30T14:26:43Z"
+    },
+    {
+      "id": "mobs-break-cobwebs",
+      "version": "0.3048.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Mobs break out of cobwebs",
+      "summary": "Later in a run, hostile mobs on the train cut each other out of cobwebs. Much later, they cut themselves out too. A sword or shears makes it quick; without one, a web still holds them up.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3048.0",
+      "released_at": "2026-12-30T14:26:43Z"
+    },
+    {
+      "id": "replay-mod-pause-menu",
+      "version": "0.3041.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "compatibility",
+        "ui"
+      ],
+      "title": "Replay Mod buttons fit the pause menu",
+      "summary": "With Replay Mod recording, Pause Recording and Stop Recording now have their own row under Abandon This Run.",
+      "highlights": [],
+      "pr": 3971,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3048.0",
+      "released_at": "2026-12-30T14:26:43Z"
+    },
+    {
+      "id": "shared-world-leave-rejoin",
+      "version": "0.3045.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Multiplayer fix",
+      "summary": "Leaving and rejoining a shared world behaves better.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3048.0",
+      "released_at": "2026-12-30T14:26:43Z"
+    },
+    {
+      "id": "small-fix-dec30",
+      "version": "0.3044.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Small fix",
+      "summary": "A small fix.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3048.0",
+      "released_at": "2026-12-30T14:26:43Z"
+    },
+    {
+      "id": "stranger-skies-late",
+      "version": "0.3042.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Stranger skies on the longest runs",
+      "summary": "Ride far enough and there's something new to watch for overhead.",
+      "highlights": [
+        "It starts out rare and gets more common the further you go",
+        "It gets tougher the further you go, too"
+      ],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3048.0",
+      "released_at": "2026-12-30T14:26:43Z"
     }
   ]
 }
