@@ -145,6 +145,7 @@ public final class TemplateStores {
         games.brennan.dungeontrain.train.CarriageVariantRegistry.reload();
         games.brennan.dungeontrain.train.CarriageContentsRegistry.reload();
         games.brennan.dungeontrain.train.WholeCarriageRegistry.reload();
+        games.brennan.dungeontrain.train.WholeHalfRegistry.reload();
         games.brennan.dungeontrain.train.CarriageGroupRegistry.reload();
         games.brennan.dungeontrain.editor.CarriagePartRegistry.reload();
         games.brennan.dungeontrain.editor.CarriageTemplateStore.reload();

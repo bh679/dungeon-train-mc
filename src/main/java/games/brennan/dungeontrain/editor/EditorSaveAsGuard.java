@@ -25,8 +25,22 @@ public final class EditorSaveAsGuard {
 
     /** The dirty scan's unsaved plots, as {@code category|modelId} keys. */
     public static Set<String> unsavedKeys(ServerLevel level, CarriageDims dims) {
+        return keysOf(EditorDirtyCheck.findDirty(level, dims));
+    }
+
+    /**
+     * {@link #unsavedKeys} without the plots that differ only by mobs or decorations. New uses this:
+     * a mob that wandered off reads as unsaved, and refusing over it would send the author to save
+     * templates they never touched (and save them without the mob). Those plots are simply
+     * reloaded, which puts the mob back.
+     */
+    public static Set<String> unsavedBlockKeys(ServerLevel level, CarriageDims dims) {
+        return keysOf(EditorDirtyCheck.findDirtyBlocksOnly(level, dims));
+    }
+
+    private static Set<String> keysOf(List<EditorDirtyCheck.DirtyEntry> rows) {
         Set<String> out = new HashSet<>();
-        for (EditorDirtyCheck.DirtyEntry e : EditorDirtyCheck.findDirty(level, dims)) {
+        for (EditorDirtyCheck.DirtyEntry e : rows) {
             if (e.isUnsaved()) out.add(key(e.categoryId(), e.modelId()));
         }
         return out;

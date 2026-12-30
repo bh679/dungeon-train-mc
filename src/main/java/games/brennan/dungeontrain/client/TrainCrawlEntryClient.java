@@ -27,7 +27,7 @@ import org.slf4j.Logger;
 
 /**
  * Watches the local player for the moment {@link TrainCrawlEntry} describes: a sprint begun right
- * beside a one-block hole in the train, whether the player rides it or stands off it. Keeps
+ * beside a one-block hole, in the train or in the world's own blocks, anywhere. Keeps
  * {@link SubLevelPoseFit} and the server told.
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
@@ -139,22 +139,24 @@ public final class TrainCrawlEntryClient {
         Vec3 ahead = Vec3.directionFromRotation(0f, player.getYRot());
         AABB standing = box(player, Pose.STANDING);
         AABB crawlAhead = box(player, Pose.SWIMMING).move(ahead.scale(TrainCrawlEntry.CRAWL_PROBE));
-        double margin = TrainCrawlEntry.INSIDE_MARGIN;
-        boolean standingBlockedAhead = SubLevelPoseFit.overlapsTrain(
-                player.level(), standing.move(ahead.scale(TrainCrawlEntry.STANDING_PROBE)), margin);
-        boolean crawlFitsAhead = player.level().noCollision(player, crawlAhead)
-                && !SubLevelPoseFit.overlapsTrain(player.level(), crawlAhead, margin);
-        boolean standingInside = SubLevelPoseFit.overlapsTrain(player.level(), standing, margin);
+        boolean standingBlockedAhead = blocked(player, standing.move(ahead.scale(TrainCrawlEntry.STANDING_PROBE)));
+        boolean crawlFitsAhead = !blocked(player, crawlAhead);
+        boolean standingInside = blocked(player, standing);
         return new TrainCrawlEntry.Facts(ClientDisplayConfig.getTrainCrawlMode() == TrainCrawlMode.FIXED, able,
                 player.input.hasForwardImpulse(), player.horizontalCollision, sinceSprint, moved,
                 standingBlockedAhead, crawlFitsAhead, standingInside);
     }
 
-    /** Whether the local player is somewhere on the train a standing body does not fit. */
+    /** Whether the local player is somewhere a standing body does not fit. */
     private static boolean underBlock() {
         LocalPlayer player = Minecraft.getInstance().player;
-        return player != null && SubLevelPoseFit.overlapsTrain(
-                player.level(), box(player, Pose.STANDING), TrainCrawlEntry.INSIDE_MARGIN);
+        return player != null && blocked(player, box(player, Pose.STANDING));
+    }
+
+    /** Whether a body in {@code box} is inside a block: one of the world's, or one of a train's. */
+    private static boolean blocked(LocalPlayer player, AABB box) {
+        return !player.level().noCollision(player, box)
+                || SubLevelPoseFit.overlapsTrain(player.level(), box, TrainCrawlEntry.INSIDE_MARGIN);
     }
 
     private static AABB box(LocalPlayer player, Pose pose) {

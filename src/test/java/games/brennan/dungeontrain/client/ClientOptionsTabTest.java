@@ -472,6 +472,25 @@ final class ClientOptionsTabTest {
     }
 
     @Test
+    @DisplayName("A link to a row opens the tab that holds it, whichever tab was used last")
+    void tabShowing_findsTheRowsTab() {
+        java.util.function.BiPredicate<ClientOptionsTab, ClientOptionsTab.Row> holds =
+                (tab, row) -> ClientOptionsTab.rowsFor(tab, false, false, true).contains(row);
+        ClientOptionsTab.Row crawl = ClientOptionsTab.Row.TRAIN_CRAWL;
+
+        for (ClientOptionsTab remembered : ClientOptionsTab.values()) {
+            assertEquals(ClientOptionsTab.GENERAL, ClientOptionsTab.tabShowing(crawl, remembered, holds),
+                    "Train Crawl is on General, remembered tab was " + remembered);
+        }
+        assertEquals(ClientOptionsTab.STREAM,
+                ClientOptionsTab.tabShowing(ClientOptionsTab.Row.LIVE_CHAT, ClientOptionsTab.GENERAL, holds));
+        // A row this client has no tab for (Political Filter off a Chinese client) leaves the tab alone.
+        assertEquals(ClientOptionsTab.EDITOR,
+                ClientOptionsTab.tabShowing(ClientOptionsTab.Row.POLITICAL_FILTER, ClientOptionsTab.EDITOR, holds));
+        assertEquals(ClientOptionsTab.EDITOR, ClientOptionsTab.tabShowing(null, ClientOptionsTab.EDITOR, holds));
+    }
+
+    @Test
     @DisplayName("A tab's row list is defensively copied, not a live reference")
     void rows_areImmutable() {
         List<ClientOptionsTab.Row> rows = ClientOptionsTab.rowsFor(ClientOptionsTab.TRAIN, true, true, true);

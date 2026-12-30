@@ -1,0 +1,15 @@
+{
+  "id": "smoother-spread-out-train",
+  "version": "0.3016.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Smoother long trains",
+  "summary": "The game runs a little smoother when players are far apart on the train.",
+  "highlights": [],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

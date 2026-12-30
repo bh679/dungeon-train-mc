@@ -46,6 +46,10 @@ public final class EditorScreenLang {
     public static final String NAV_HERE = PREFIX + "nav.here";
     public static final String NAV_GO_HERE_TIP = PREFIX + "nav.go_here_tip";
     public static final String NAV_CONFIRM = PREFIX + "nav.confirm";
+    /** The confirm when something is unsaved: the area, then the unsaved templates' names. */
+    public static final String NAV_CONFIRM_UNSAVED = PREFIX + "nav.confirm_unsaved";
+    /** The names when there are more unsaved than the confirm lists: the listed names, then how many more. */
+    public static final String NAV_UNSAVED_MORE = PREFIX + "nav.unsaved_more";
 
     /** The filter bar's toggle and its tooltips, and what clicking an active chip does. */
     public static final String FILTERS = PREFIX + "filters";

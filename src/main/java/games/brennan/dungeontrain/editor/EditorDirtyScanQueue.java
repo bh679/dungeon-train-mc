@@ -67,7 +67,10 @@ public final class EditorDirtyScanQueue {
         MinecraftServer server = player.getServer();
         if (server == null) return;
         ServerLevel overworld = server.overworld();
-        if (WAIT.isWaiting()) {
+        // While plots are still being stamped (just after entering or switching area) the world and
+        // the remembered stamps disagree, and a scan then reported templates nobody had touched.
+        // The answer waits for the stamping; the menu shows "checking" meanwhile.
+        if (WAIT.isWaiting() || EditorStampQueue.isBusy()) {
             WAIT.join(player.getUUID());
             return;
         }
@@ -84,6 +87,7 @@ public final class EditorDirtyScanQueue {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         if (!WAIT.isWaiting()) return;
+        if (EditorStampQueue.isBusy()) return;
         MinecraftServer server = event.getServer();
         ServerLevel overworld = server.overworld();
         pumpChunkLoads(overworld);

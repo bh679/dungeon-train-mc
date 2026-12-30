@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.OffRecordWorld;
+import games.brennan.dungeontrain.event.UploadConsent;
 import games.brennan.dungeontrain.net.relay.ShotUploadClient;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -80,8 +82,12 @@ public record RideGalleryPacket(List<Photo> photos) implements CustomPacketPaylo
     public static void handle(RideGalleryPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
+            // Straight to the relay, not through RelayOutbox, so the off-the-record check has to be here.
+            if (OffRecordWorld.isApart() || !UploadConsent.allowed(player)) return;
+            if (!PacketLimits.RIDE_GALLERY.allow(player.getUUID())) return;
+            List<Photo> photos = packet.photos().stream().filter(p -> JpegBytes.isJpeg(p.jpeg())).toList();
             // Off-thread relay uploads (one multipart POST per photo); best-effort, never blocks the tick.
-            ShotUploadClient.uploadGallery(player.getUUID(), packet.photos());
+            ShotUploadClient.uploadGallery(player.getUUID(), photos);
         });
     }
 }

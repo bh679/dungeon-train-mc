@@ -41,7 +41,9 @@ class UploadConsentSourceTest {
             "hack/HackReports.java", "chest/ChestReports.java", "loot/VaultFinds.java",
             "advancement/FirstEverAdvancements.java", "advancement/AdvancementVouch.java",
             "advancement/KeptAdvancements.java", "echo/EchoUsageReporter.java",
-            "event/LiveCloseCallEvents.java");
+            "event/LiveCloseCallEvents.java", "net/RideGalleryPacket.java", "net/ModRecommendPacket.java",
+            "net/BookReadClosedPacket.java", "net/BookVotePacket.java", "net/BookReportPacket.java",
+            "net/BookProtestPacket.java", "net/BookBoostPacket.java");
 
     @Test
     void noConsentCheckIsShortCutByBeingADedicatedServer() throws IOException {
