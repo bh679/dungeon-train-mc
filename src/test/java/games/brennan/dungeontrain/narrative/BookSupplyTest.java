@@ -74,4 +74,13 @@ final class BookSupplyTest {
         assertEquals(0, BookLanguages.totalOf("uk", totals));
         assertEquals(-1, BookLanguages.totalOf("uk", List.of()));
     }
+
+    @Test
+    void outstandingSkipsReadBooksAndOtherLanguages() {
+        // 1-3 handed out, 3-4 on shelves, 2 already read, 90-91 in another language.
+        assertEquals(3, BookSupply.outstanding(List.of(1, 2, 3, 90), List.of(3, 4, 91),
+                java.util.Set.of(90, 91), id -> id == 2));
+        assertEquals(0, BookSupply.outstanding(List.of(90), List.of(),
+                java.util.Set.of(90), id -> false));
+    }
 }

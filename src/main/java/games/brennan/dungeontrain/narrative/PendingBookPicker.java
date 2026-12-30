@@ -207,20 +207,27 @@ public final class PendingBookPicker {
         // pickup waits (the 1s sweep retries) while a still-empty one is on its way, so a newly added
         // language gets its share from the first book rather than after a few.
         List<SharedBookPool.PoolBook> pool = SharedBookPool.snapshot();
-        int languageLeft = languageLeft(player, ctx, run, pool);
-        if (refillAndMaybeWait(player, ctx, pool, languageLeft, served, now)) return Optional.empty();
+        String fallbackFamily = BookLanguages.fallbackFamilyFor(ctx.readingFamilies().keySet());
+        int languageLeft = languageLeft(player, ctx, run, pool, fallbackFamily);
+        boolean wait = refillAndMaybeWait(player, ctx, pool, languageLeft, served, now);
         if (ctx.readingFamilies().size() > 1) {
             List<List<SharedBookPool.PoolBook>> windows = readingWindows(player, ctx, kidSafeFetch, now);
             if (windows == null) return Optional.empty();
             pool = SharedBookSelector.withWindows(pool, windows);
         }
-        String fallbackFamily = BookLanguages.fallbackFamilyFor(ctx.readingFamilies().keySet());
         if (fallbackFamily == null) BookLanguages.refreshIfStale(kidSafeFetch, now);
         List<SharedBookPool.PoolBook> fallback = FallbackBookPool.snapshot(fallbackFamily);
         if (SharedBookSelector.needsFallbackFetch(pool, fallbackFamily, fallback, ctx, languageLeft)
                 && claimFallbackRefreshSlot(fallbackFamily, now)) {
             FallbackBookPool.refreshAsync(fallbackFamily,
                     WorldLanguage.hostUuidConsented(server), kidSafeFetch);
+        }
+        // After the fetch above, so the other language is loaded by the time the wait is over. With nothing
+        // unread loaded either, wait for that fetch too: resolving now could only repeat a book.
+        if (wait || (FallbackBookPool.isInFlight(fallbackFamily)
+                && SharedBookSelector.usable(pool, ctx) == 0
+                && SharedBookSelector.needsFallbackFetch(pool, fallbackFamily, fallback, ctx, languageLeft))) {
+            return Optional.empty();
         }
         long seed = seedFor(ow, uuid, seedStack);
         // Favourite Author: a share of books come from the authors this player follows, while any are unread.
@@ -245,7 +252,8 @@ public final class PendingBookPicker {
      * window", when the window holds nothing in their language: the relay is serving them another one.
      */
     private static int languageLeft(ServerPlayer player, SharedBookSelector.PlayerContext ctx,
-                                    PlayerRunState run, List<SharedBookPool.PoolBook> window) {
+                                    PlayerRunState run, List<SharedBookPool.PoolBook> window,
+                                    String fallbackFamily) {
         if (!SharedBookSelector.holdsReadingLanguage(window, ctx)) return 0;
         MinecraftServer server = player.getServer();
         String hostFamily = LanguageFamily.of(WorldLanguage.hostLocale(server));
@@ -261,10 +269,11 @@ public final class PendingBookPicker {
                     hosts ? SharedBookPool.approvedTotal() : BookLanguages.totalOf(family, BookLanguages.families()),
                     read));
         }
-        java.util.Set<Integer> outstanding = new java.util.HashSet<>(run.servedBookIds());
-        outstanding.addAll(ShelfBookLoader.shownIds());
-        outstanding.removeIf(id -> SharedBookReadMirror.has(player, id));
-        return BookSupply.left(unread, outstanding.size(), SharedBookPool.lastFetchBroughtNew());
+        int outstanding = BookSupply.outstanding(run.servedBookIds(), ShelfBookLoader.shownIds(),
+                FallbackBookPool.snapshot(fallbackFamily).stream().map(SharedBookPool.PoolBook::id)
+                        .collect(java.util.stream.Collectors.toSet()),
+                id -> SharedBookReadMirror.has(player, id));
+        return BookSupply.left(unread, outstanding, SharedBookPool.lastFetchBroughtNew());
     }
 
     /** When each player's window last ran dry, for {@link BookSupply#shouldWait}. Server thread only. */

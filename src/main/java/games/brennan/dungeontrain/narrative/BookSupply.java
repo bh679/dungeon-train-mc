@@ -1,5 +1,10 @@
 package games.brennan.dungeontrain.narrative;
 
+import java.util.Collection;
+import java.util.Set;
+import java.util.function.IntPredicate;
+import java.util.stream.Stream;
+
 /**
  * How many community books a player has left, and when to load more — the arithmetic only, so it can be
  * tested without a server.
@@ -55,6 +60,17 @@ final class BookSupply {
         if (languageUnread == UNKNOWN) return UNKNOWN;
         int left = Math.max(0, languageUnread - outstanding);
         return left < SharedBookPool.MAX_SNAPSHOT && !lastRefillBroughtNew ? 0 : left;
+    }
+
+    /**
+     * Unread books in the player's languages already handed out or on show. {@code otherLanguage} books
+     * were never part of the count they are taken from, so they do not use it up.
+     */
+    static int outstanding(Collection<Integer> served, Collection<Integer> shown,
+                           Set<Integer> otherLanguage, IntPredicate hasRead) {
+        return (int) Stream.concat(served.stream(), shown.stream()).distinct()
+                .filter(id -> !otherLanguage.contains(id) && !hasRead.test(id))
+                .count();
     }
 
     /** Whether to load more: the window is low and the language has books it does not hold. */
