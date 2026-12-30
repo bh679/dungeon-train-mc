@@ -6,8 +6,6 @@ import games.brennan.dungeontrain.builder.relay.BuilderRelayDownload;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayInstall;
 import games.brennan.dungeontrain.builder.relay.BuilderRelayReload;
 import games.brennan.dungeontrain.builder.relay.BuilderReviewEdits;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.server.level.ServerPlayer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,8 +34,7 @@ final class EditorAuthorityTest {
     @Test
     @DisplayName("nobody is not somebody")
     void nullIsRefused() {
-        assertFalse(EditorAuthority.canManage((ServerPlayer) null));
-        assertFalse(EditorAuthority.canManage((CommandSourceStack) null));
+        assertFalse(EditorAuthority.canManage(null));
         assertFalse(BuilderNoteEdits.isDeveloper(null));
         assertFalse(BuilderReviewEdits.canReview(null, "anyone"));
     }
@@ -61,8 +58,6 @@ final class EditorAuthorityTest {
         "net/EditorChangesRequestPacket.java",
         "net/EditorUnsavedRequestPacket.java",
         "net/ManualSpawnRequestPacket.java",
-        "event/CustomContentPromptEvents.java",
-        "command/CustomContentCommand.java",
         "builder/relay/BuilderRelayUpload.java",
         "builder/relay/BuilderRelayHistory.java",
     })

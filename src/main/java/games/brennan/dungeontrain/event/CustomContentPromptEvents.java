@@ -5,7 +5,6 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
-import games.brennan.dungeontrain.editor.EditorAuthority;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.ShowCustomContentPromptPacket;
 import games.brennan.dungeontrain.world.CustomContentChoice;
@@ -47,9 +46,9 @@ import org.slf4j.Logger;
  * it on. The world choice stays {@link CustomContentChoice#UNSET}: it is permanent
  * and world-wide, so a clean run still gets to answer it properly.</p>
  *
- * <p>The decision is per-world, not per-player, so only the world's host or an operator makes it
- * ({@link EditorAuthority}): each of them who joins while the world is
- * {@link CustomContentChoice#UNSET} is prompted, the first answer to arrive wins, and any later answer is reported back rather
+ * <p>The decision is per-world, not per-player. On a shared server every player
+ * who joins while the world is {@link CustomContentChoice#UNSET} is prompted,
+ * the first answer to arrive wins, and any later answer is reported back rather
  * than applied — otherwise two players answering differently would flip the
  * content back and forth mid-session.</p>
  */
@@ -85,12 +84,6 @@ public final class CustomContentPromptEvents {
                         + "already Free Play for another reason; content ({}) stays off, choice stays UNSET.",
                     player.getName().getString(), packageSummary());
                 sendDisabledNotice(player);
-                return;
-            }
-            if (!EditorAuthority.canManage(player)) {
-                // Not theirs to answer. The content stays off, which is what an unanswered world plays.
-                LOGGER.info("[DungeonTrain] Not asking {} about custom content — only the host or an operator decides.",
-                    player.getName().getString());
                 return;
             }
             // Un-answered: the window is the whole message. No chat lines here — the player gets
@@ -131,11 +124,6 @@ public final class CustomContentPromptEvents {
     public static void onChoice(ServerPlayer player, CustomContentChoice answer) {
         LOGGER.info("[DungeonTrain] {} answered the custom content prompt: {}",
             player.getName().getString(), answer);
-        if (!EditorAuthority.canManage(player)) {
-            player.sendSystemMessage(Component.translatable(EditorAuthority.REFUSED_KEY)
-                .withStyle(ChatFormatting.RED));
-            return;
-        }
         if (!EditorContentIntegrity.hasCustomContent()) return; // content vanished mid-prompt
         if (!answer.isAnswered()) return; // UNSET can't come from the prompt; ignore a bad payload
 
@@ -199,12 +187,10 @@ public final class CustomContentPromptEvents {
 
     /** Content is installed but off for this world, with the one-click way to turn it on. */
     private static void sendDisabledNotice(ServerPlayer player) {
-        var notice = Component.translatable("chat.dungeontrain.custom_content.disabled")
-            .withStyle(ChatFormatting.GRAY);
-        player.sendSystemMessage(EditorAuthority.canManage(player)
-            ? notice.append(Component.literal(" "))
-                .append(fixLink("chat.dungeontrain.custom_content.enable_link", COMMAND_ON))
-            : notice);
+        player.sendSystemMessage(Component.translatable("chat.dungeontrain.custom_content.disabled")
+            .withStyle(ChatFormatting.GRAY)
+            .append(Component.literal(" "))
+            .append(fixLink("chat.dungeontrain.custom_content.enable_link", COMMAND_ON)));
     }
 
     /**
@@ -228,9 +214,7 @@ public final class CustomContentPromptEvents {
         player.sendSystemMessage(Component.translatable(
                 "chat.dungeontrain.custom_content.packages", packageSummary())
             .withStyle(ChatFormatting.GRAY));
-        if (EditorAuthority.canManage(player)) {
-            player.sendSystemMessage(fixLink("chat.dungeontrain.custom_content.disable_link", COMMAND_OFF));
-        }
+        player.sendSystemMessage(fixLink("chat.dungeontrain.custom_content.disable_link", COMMAND_OFF));
     }
 
     /** A clickable, underlined aqua command line — the affordance {@code /fixaisconfig} established. */
