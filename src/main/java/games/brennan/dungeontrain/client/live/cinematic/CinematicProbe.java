@@ -322,6 +322,10 @@ public final class CinematicProbe {
         LOGGER.info("[DungeonTrain] CINEMATIC PROBE {} {} after {} ticks at {} status='{}' carriage={} closedAt={} walked={}",
             step.name(), done ? "ok" : "TIMEOUT", timer, System.currentTimeMillis(), CinematicShotDirector.status(),
             VersionHudOverlay.carriageIndex(), closedAt, Math.round(walked()));
+        if (!done && step.name().equals("live")) {
+            LOGGER.warn("[DungeonTrain] CINEMATIC PROBE stopped: the stream never started (is networkConsent GRANTED?)");
+            index = STEPS.size() - 1;
+        }
         next();
     }
 
