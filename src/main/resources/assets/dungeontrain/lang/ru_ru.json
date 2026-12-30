@@ -838,6 +838,7 @@
   "chat.dungeontrain.bed.no_respawn.3": "Отдыхайте сколько угодно; точка возрождения не установлена. Только поезд вернёт вас назад.",
   "chat.dungeontrain.bed.no_respawn.4": "Кровать ничего не задаёт. Вы проснётесь в поезде, куда бы его ни увезла линия.",
   "chat.dungeontrain.bed.no_respawn.5": "Возродиться вы можете только в поезде.",
+  "chat.dungeontrain.spectate.fallen": "Вы пали. Вы наблюдаете, пока не падёт группа.",
   "chat.dungeontrain.portal.reviving": "Этот коридор потерял свой поезд. Секунду…",
   "chat.dungeontrain.portal.no_train": "Комната полностью потеряла свой поезд. Её коридоры ведут в никуда.",
   "chat.dungeontrain.portal.returned": "Комната потеряла свой поезд, вас вернули обратно на него.",

@@ -783,6 +783,7 @@
   "chat.dungeontrain.bed.no_respawn.3": "随你休息多久；重生点并没有设置。只有列车能把你带回来。",
   "chat.dungeontrain.bed.no_respawn.4": "这张床不会留下重生点。列车驶到哪里，你就会在哪里醒来。",
   "chat.dungeontrain.bed.no_respawn.5": "列车是你唯一的重生点。",
+  "chat.dungeontrain.spectate.fallen": "你倒下了。观战至全队倒下为止。",
   "chat.dungeontrain.portal.reviving": "这条走廊跟丢了自己的列车。稍等……",
   "chat.dungeontrain.portal.no_train": "这个房间失去了自己的列车。它的走廊哪里也通不到。",
   "chat.dungeontrain.portal.returned": "这个房间失去了自己的列车，你已被送回车上。",

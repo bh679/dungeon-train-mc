@@ -783,6 +783,7 @@
   "chat.dungeontrain.bed.no_respawn.3": "好きなだけ休めばいい。だがリスポーン地点は設定されていない。君を連れ戻すのは列車だけだ。",
   "chat.dungeontrain.bed.no_respawn.4": "ベッドは何も設定しない。君が目覚めるのは列車の中、線路が運んだ先だ。",
   "chat.dungeontrain.bed.no_respawn.5": "列車が君の唯一のリスポーン地点だ。",
+  "chat.dungeontrain.spectate.fallen": "あなたは倒れました。パーティーが全滅するまで観戦します。",
   "chat.dungeontrain.portal.reviving": "この通路は自分の列車を見失っている。少し待て……",
   "chat.dungeontrain.portal.no_train": "この部屋は列車を失った。通路はどこにも通じていない。",
   "chat.dungeontrain.portal.returned": "この部屋は列車を失った——君は列車へ戻された。",

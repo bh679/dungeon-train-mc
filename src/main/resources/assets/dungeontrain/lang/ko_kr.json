@@ -783,6 +783,7 @@
   "chat.dungeontrain.bed.no_respawn.3": "얼마든지 쉬어라. 하지만 리스폰 지점은 설정되지 않았다. 너를 되돌려 놓는 건 오직 기차뿐이다.",
   "chat.dungeontrain.bed.no_respawn.4": "침대는 아무것도 설정하지 않는다. 너는 기차 안에서 깨어난다, 노선이 기차를 어디로 데려갔든.",
   "chat.dungeontrain.bed.no_respawn.5": "기차가 너의 유일한 리스폰 지점이다.",
+  "chat.dungeontrain.spectate.fallen": "쓰러졌습니다. 파티가 전멸할 때까지 관전합니다.",
   "chat.dungeontrain.portal.reviving": "이 복도가 제 기차를 놓쳤다. 잠시만…",
   "chat.dungeontrain.portal.no_train": "이 방은 제 기차를 잃었다. 복도는 어디로도 이어지지 않는다.",
   "chat.dungeontrain.portal.returned": "이 방이 제 기차를 잃었다 — 너는 기차 위로 되돌려졌다.",
