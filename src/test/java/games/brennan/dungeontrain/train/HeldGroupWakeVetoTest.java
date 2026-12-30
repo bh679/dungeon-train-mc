@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import games.brennan.dungeontrain.train.HeldGroupWakeVeto.Window;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,22 @@ class HeldGroupWakeVetoTest {
         assertFalse(HeldGroupWakeVeto.leaveHeld(WALKED_BACK, 999L, 42));
         assertFalse(HeldGroupWakeVeto.leaveHeld(null, 1005L, 42));
         assertFalse(HeldGroupWakeVeto.leaveHeld(new Window(5, 4, 3, 1000L), 1005L, 42));
+    }
+
+    @Test
+    @DisplayName("two players far apart: groups between their windows stay held, groups inside either do not")
+    void groupsBetweenTwoWindowsStayHeld() {
+        // rear player's window [-20, 24], front player's [100, 144] (tops include the slack)
+        Window apart = new Window(List.of(new NeedWindow(-20, 24), new NeedWindow(100, 144)), 3, 1000L);
+        assertTrue(HeldGroupWakeVeto.leaveHeld(apart, 1005L, 27));   // just past the rear window
+        assertTrue(HeldGroupWakeVeto.leaveHeld(apart, 1005L, 60));   // the middle
+        assertTrue(HeldGroupWakeVeto.leaveHeld(apart, 1005L, 96));   // 96..98, just short of the front window
+        assertTrue(HeldGroupWakeVeto.leaveHeld(apart, 1005L, 147));  // ahead of everybody
+        assertFalse(HeldGroupWakeVeto.leaveHeld(apart, 1005L, 24));  // on the rear window's top edge
+        assertFalse(HeldGroupWakeVeto.leaveHeld(apart, 1005L, 99));  // 99..101 reaches the front window
+        assertFalse(HeldGroupWakeVeto.leaveHeld(apart, 1005L, 120));
+        // no usable span at all: Sable decides
+        assertFalse(HeldGroupWakeVeto.leaveHeld(new Window(List.of(), 3, 1000L), 1005L, 60));
     }
 
     @Test
