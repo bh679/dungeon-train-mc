@@ -1,6 +1,6 @@
 {
   "id": "first-villager-smoother",
-  "version": "0.3022.0",
+  "version": "0.3023.0",
   "type": "perf",
   "tags": [
     "performance"
