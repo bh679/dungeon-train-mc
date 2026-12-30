@@ -28,14 +28,12 @@
     { "id": "betternether:orange_mushroom", "required": false },
     { "id": "betternether:bone_mushroom", "required": false },
     { "id": "betternether:hook_mushroom", "required": false },
-    { "id": "betternether:ceiling_mushrooms", "required": false },
     { "id": "betternether:wall_mushroom_red", "required": false },
     { "id": "betternether:wall_mushroom_brown", "required": false },
     { "id": "betternether:lucis_spore", "required": false },
     { "id": "betterend:bolux_mushroom", "required": false },
     { "id": "betterend:chorus_mushroom_seed", "required": false },
     { "id": "betterend:small_amaranita_mushroom", "required": false },
-    { "id": "betterend:large_amaranita_mushroom", "required": false },
     { "id": "betterend:small_jellyshroom", "required": false }
   ]
 }

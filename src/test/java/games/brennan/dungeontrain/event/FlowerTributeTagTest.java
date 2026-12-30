@@ -43,9 +43,9 @@ class FlowerTributeTagTest {
             "minecraft:red_mushroom", "minecraft:brown_mushroom", "minecraft:crimson_fungus",
             "minecraft:warped_fungus", "minecraft:shelf_mushroom", "biomesoplenty:toadstool",
             "biomesoplenty:glowshroom", "betternether:orange_mushroom", "betternether:bone_mushroom",
-            "betternether:hook_mushroom", "betternether:ceiling_mushrooms", "betternether:wall_mushroom_red",
+            "betternether:hook_mushroom", "betternether:wall_mushroom_red",
             "betternether:wall_mushroom_brown", "betternether:lucis_spore", "betterend:bolux_mushroom",
-            "betterend:chorus_mushroom_seed", "betterend:small_amaranita_mushroom", "betterend:large_amaranita_mushroom",
+            "betterend:chorus_mushroom_seed", "betterend:small_amaranita_mushroom",
             "betterend:small_jellyshroom"), blocks);
     }
 
