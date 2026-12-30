@@ -6927,6 +6927,7 @@
   "chat.dungeontrain.carriage_test.standing_in": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "e9848266f25fea9d"},
   "chat.dungeontrain.test_mode.nothing_saves": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "1768707da71d754e"},
   "chat.dungeontrain.carriage_test.no_shell_allows": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "d22b19dcf3c0d75d"},
+  "chat.dungeontrain.carriage_test.default_shell_note": {"author": "Fable 5.2 (Claude)", "reviewer": "", "source_hash": "aece8dde57c5c205"},
   "chat.dungeontrain.carriage_test.no_whole_template": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "b0130d0b645bdcad"},
   "chat.dungeontrain.track_test.standing_in": {"author": "Fable 5.1 (Claude)", "reviewer": "", "source_hash": "60d218496c941863"},
   "chat.dungeontrain.track_test.unknown_piece": {"author": "Opus 5.5 (Claude)", "reviewer": "", "source_hash": "5a9aad9cba4bf970"},
