@@ -1,0 +1,15 @@
+{
+  "id": "bug-report-session-settings",
+  "version": "0.3020.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Bug report tweak",
+  "summary": "A small change to how bug reports are looked into.",
+  "highlights": [],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

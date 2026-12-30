@@ -6,10 +6,19 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
@@ -581,5 +590,141 @@ class RelayOutboxTest {
         sender.status = 200;
         box.flush();
         assertEquals(0, box.pendingCount(), "delivered once the relay has the endpoint");
+    }
+
+    // --- one confirmed send per record -----------------------------------------------------------
+
+    /**
+     * An outbox whose next relay-address lookup first runs {@code between}. {@code flush()} asks for the
+     * address after copying the queue and before sending, so this is another flush winning that race.
+     */
+    private static RelayOutbox racedOutbox(Path file, RelayOutbox.Sender sender, RelayOutbox.BatchSender batch,
+                                           AtomicReference<Runnable> between) {
+        return new RelayOutbox(() -> file, sender, batch, () -> {
+            Runnable once = between.getAndSet(null);
+            if (once != null) once.run();
+            return BASE;
+        }, () -> 1_000L);
+    }
+
+    @Test
+    void singleDeliveredByAnotherFlushIsNotSentAgainFromAStaleCopy(@TempDir Path dir) {
+        RecordingSender sender = new RecordingSender(200);
+        AtomicReference<Runnable> between = new AtomicReference<>();
+        RelayOutbox box = racedOutbox(dir.resolve("outbox.json"), sender, NOOP_BATCH, between);
+        between.set(box::flush);
+
+        box.enqueue("/books/vote", "{\"vote\":1}");
+
+        assertEquals(1, sender.urls.size(), "the other flush delivered it; the stale copy must not");
+        assertEquals(0, box.pendingCount());
+    }
+
+    @Test
+    void batchDeliveredByAnotherFlushIsNotSentAgainFromAStaleCopy(@TempDir Path dir) {
+        RecordingBatchSender batch = new RecordingBatchSender(200);
+        AtomicReference<Runnable> between = new AtomicReference<>();
+        RelayOutbox box = racedOutbox(dir.resolve("outbox.json"), NOOP_SENDER, batch, between);
+        between.set(box::flush);
+
+        box.enqueue("/telemetry/book-read", "{\"i\":1}");
+
+        assertEquals(1, batch.urls.size(), "the other flush delivered it; the stale copy must not");
+        assertEquals(0, box.pendingCount());
+    }
+
+    @Test
+    void flushWhileAnAnswerIsBeingHandledDoesNotSendAgain(@TempDir Path dir) {
+        RecordingBodySender body = new RecordingBodySender(200, "{\"ok\":true}");
+        RelayOutbox box = outbox(dir.resolve("outbox.json"), NOOP_SENDER, NOOP_BATCH, body, () -> 1_000L);
+        AtomicBoolean flushed = new AtomicBoolean();
+        box.onResponse("/books/submit", (req, status, resp) -> {
+            if (flushed.compareAndSet(false, true)) box.flush();
+        });
+
+        box.enqueue("/books/submit", "{\"uuid\":\"abc\"}");
+
+        assertEquals(1, body.urls.size(), "the record stays claimed until its answer is applied");
+        assertEquals(0, box.pendingCount());
+    }
+
+    @Test
+    void concurrentFlushesSendEachRecordOnce(@TempDir Path dir) throws Exception {
+        int threads = 4;
+        int perThread = 40;
+        Map<String, Integer> sends = new ConcurrentHashMap<>();
+        ExecutorService relay = Executors.newFixedThreadPool(4);
+        ExecutorService callers = Executors.newFixedThreadPool(threads);
+        RecordingBatchSender answers = new RecordingBatchSender(200);
+        RelayOutbox.Sender sender = (url, body) -> {
+            sends.merge(body, 1, Integer::sum);
+            return CompletableFuture.supplyAsync(() -> 200, relay);
+        };
+        RelayOutbox.BatchSender batch = (url, ndjson) -> {
+            for (String line : ndjson.split("\n")) {
+                sends.merge(JsonParser.parseString(line).getAsJsonObject().get("body").toString(), 1, Integer::sum);
+            }
+            return CompletableFuture.supplyAsync(() -> answers.send(url, ndjson).join(), relay);
+        };
+        RelayOutbox box = outbox(dir.resolve("outbox.json"), sender, batch, () -> 1_000L);
+        try {
+            List<Future<?>> work = new ArrayList<>();
+            for (int t = 0; t < threads; t++) {
+                int id = t;
+                work.add(callers.submit(() -> {
+                    for (int i = 0; i < perThread; i++) {
+                        box.enqueue(i % 2 == 0 ? "/books/vote" : "/telemetry/book-read", "{\"n\":" + (id * 1000 + i) + "}");
+                    }
+                }));
+            }
+            for (Future<?> f : work) f.get(60, TimeUnit.SECONDS);
+            for (int i = 0; i < 1000 && box.pendingCount() > 0; i++) Thread.sleep(10);
+        } finally {
+            callers.shutdownNow();
+            relay.shutdownNow();
+        }
+        assertEquals(0, box.pendingCount(), "everything was delivered; no record is left claimed");
+        assertEquals(threads * perThread, sends.size(), "every record was sent");
+        List<String> repeated = sends.entrySet().stream().filter(e -> e.getValue() > 1).map(Map.Entry::getKey).toList();
+        assertEquals(List.of(), repeated, "no record was sent twice");
+    }
+
+    @Test
+    void failedSendsAreReleasedForTheNextFlush(@TempDir Path dir) {
+        // Each kind of failure once, then success: a claim that outlived its failure would strand the record.
+        List<RelayOutbox.Sender> failures = List.of(
+                (url, body) -> CompletableFuture.completedFuture(-1),
+                (url, body) -> CompletableFuture.completedFuture(503),
+                (url, body) -> CompletableFuture.failedFuture(new IllegalStateException("boom")),
+                (url, body) -> { throw new IllegalStateException("boom"); });
+        for (int i = 0; i < failures.size(); i++) {
+            AtomicReference<RelayOutbox.Sender> current = new AtomicReference<>(failures.get(i));
+            RelayOutbox box = outbox(dir.resolve("single-" + i + ".json"),
+                    (url, body) -> current.get().send(url, body), NOOP_BATCH, () -> 1_000L);
+            box.enqueue("/books/vote", "{\"vote\":1}");
+            assertEquals(1, box.pendingCount(), "kept after failure " + i);
+            current.set(NOOP_SENDER);
+            box.flush();
+            assertEquals(0, box.pendingCount(), "delivered on the retry after failure " + i);
+        }
+    }
+
+    @Test
+    void failedBatchesAreReleasedForTheNextFlush(@TempDir Path dir) {
+        List<RelayOutbox.BatchSender> failures = List.of(
+                NOOP_BATCH, // a 200 that leaves the record out of its results
+                (url, ndjson) -> CompletableFuture.completedFuture(new RelayOutbox.RelayResponse(503, null)),
+                (url, ndjson) -> CompletableFuture.failedFuture(new IllegalStateException("boom")),
+                (url, ndjson) -> { throw new IllegalStateException("boom"); });
+        for (int i = 0; i < failures.size(); i++) {
+            AtomicReference<RelayOutbox.BatchSender> current = new AtomicReference<>(failures.get(i));
+            RelayOutbox box = outbox(dir.resolve("batch-" + i + ".json"), NOOP_SENDER,
+                    (url, ndjson) -> current.get().send(url, ndjson), () -> 1_000L);
+            box.enqueue("/telemetry/book-read", "{\"i\":1}");
+            assertEquals(1, box.pendingCount(), "kept after failure " + i);
+            current.set(new RecordingBatchSender(200));
+            box.flush();
+            assertEquals(0, box.pendingCount(), "delivered on the retry after failure " + i);
+        }
     }
 }
