@@ -66,9 +66,9 @@ final class LatePhantomRateTest {
     void vexShare() {
         assertEquals(0.0, LatePhantomRate.vexShare(-1L), EPS);
         assertEquals(0.0, LatePhantomRate.vexShare(0L), EPS);
-        assertEquals(0.25, LatePhantomRate.vexShare(75L), EPS);
-        assertEquals(0.50, LatePhantomRate.vexShare(150L), EPS);
-        assertEquals(0.75, LatePhantomRate.vexShare(225L), EPS);
+        assertEquals(0.125, LatePhantomRate.vexShare(75L), EPS);
+        assertEquals(0.375, LatePhantomRate.vexShare(225L), EPS);
+        assertEquals(0.75, LatePhantomRate.vexShare(450L), EPS);
         assertEquals(LatePhantomRate.MAX_VEX_SHARE, LatePhantomRate.vexShare(100_000L), EPS);
     }
 

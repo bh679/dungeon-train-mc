@@ -26,8 +26,8 @@ public final class LatePhantomRate {
     /** Largest group. */
     public static final int MAX_GROUP = 4;
     /** Added per step past the vexes' own start to the share of the group that arrives as vexes. */
-    public static final double VEX_SHARE_PER_STEP = 1.0 / 300.0;
-    /** Highest vex share, reached 225 steps (45,000 blocks) past their start, so phantoms never disappear. */
+    public static final double VEX_SHARE_PER_STEP = 1.0 / 600.0;
+    /** Highest vex share, reached 450 steps (90,000 blocks) past their start, so phantoms never disappear. */
     public static final double MAX_VEX_SHARE = 0.75;
     /**
      * End or Nether sky intensity at or above which the player counts as under that sky box. Vanilla never
