@@ -56898,6 +56898,91 @@
       "released": true,
       "released_in": "v0.3055.0",
       "released_at": "2026-12-30T16:39:09Z"
+    },
+    {
+      "id": "another-chest-book",
+      "version": "0.3059.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "books"
+      ],
+      "title": "Another book to find",
+      "summary": "Another new book is hiding in chests along the train.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3060.0",
+      "released_at": "2026-12-30T17:45:11Z",
+      "pr": 3988
+    },
+    {
+      "id": "dead-players-watch-party",
+      "version": "0.3057.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer"
+      ],
+      "title": "Watch your party after you fall",
+      "summary": "Die while friends are still alive and you now watch them play on until the whole party falls. Then everyone starts again together on the train.",
+      "highlights": [
+        "You watch through the eyes of the nearest living player and can fly free nearby",
+        "When the last player falls, the whole party returns to the train together",
+        "Beds no longer save your place in a shared world"
+      ],
+      "pr": 3986,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3060.0",
+      "released_at": "2026-12-30T17:45:11Z"
+    },
+    {
+      "id": "editor-liquid-blocks-setting",
+      "version": "0.3058.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor"
+      ],
+      "title": "Solid liquids in the editor",
+      "summary": "The editor's Water blocks setting is now called Liquid blocks, and works on lava and every other liquid too. Thanks to SharkishBlue for reporting this!",
+      "highlights": [],
+      "pr": 3987,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3060.0",
+      "released_at": "2026-12-30T17:45:11Z"
+    },
+    {
+      "id": "shared-world-tidy",
+      "version": "0.3056.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Shared world fix",
+      "summary": "A small shared world improvement.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3060.0",
+      "released_at": "2026-12-30T17:45:11Z"
+    },
+    {
+      "id": "train-fix-spread-out-players",
+      "version": "0.3060.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Train fix",
+      "summary": "The train holds together better when players spread out along it.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3060.0",
+      "released_at": "2026-12-30T17:45:11Z"
     }
   ]
 }

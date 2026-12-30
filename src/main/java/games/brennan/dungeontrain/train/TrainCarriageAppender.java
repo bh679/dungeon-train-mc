@@ -99,11 +99,44 @@ public final class TrainCarriageAppender {
     private static final double NEAR_RADIUS_SQ = NEAR_RADIUS * NEAR_RADIUS;
 
     /**
-     * Two players' windows closer than this many groups are held as one. Further apart, each
-     * player keeps their own window and the groups between them are released, so Sable saves
-     * and holds them until a window reaches them again (see {@link #needWindows}).
+     * The fewest groups worth resting between two players' windows. Windows split only when at
+     * least this many whole groups would be released between them, wherever the group boundaries
+     * fall; closer than that they are held as one (see {@link #windowBridgeCarriages}).
      */
-    static final int WINDOW_BRIDGE_GROUPS = 2;
+    static final int MIN_REST_GROUPS = 4;
+
+    /**
+     * How many carriages may lie between two players' windows and still have them held as one.
+     *
+     * <p>The lower window's hold reaches one group past its top ({@link #nearHoldTop}), so of
+     * {@code gap} carriages between two windows only {@code gap - groupSize} are free, and a free
+     * stretch of {@code F} carriages holds {@code floor((F - (groupSize - 1)) / groupSize)} whole
+     * groups at the worst alignment. Splitting needs {@link #MIN_REST_GROUPS} of them, so the
+     * windows stay joined up to {@code (MIN_REST_GROUPS + 2) * groupSize - 2} carriages apart: 16
+     * for groups of 3. The rule this replaces joined up to 6 and so released exactly one group at
+     * a 7-carriage gap for two alignments in three: a save and a reload for a 37-block hole.</p>
+     *
+     * <p>Pure; package-private for unit tests.</p>
+     */
+    static int windowBridgeCarriages(int groupSize) {
+        int g = Math.max(1, groupSize);
+        return (MIN_REST_GROUPS + 2) * g - 2;
+    }
+
+    /**
+     * Whole groups released between two windows {@code gap} carriages apart, for groups anchored
+     * at {@code phase} (mod {@code groupSize}) counted from the first carriage above the lower
+     * window. Test oracle for {@link #windowBridgeCarriages}; pure.
+     */
+    static int restingGroupsBetween(int gap, int groupSize, int phase) {
+        int g = Math.max(1, groupSize);
+        // Carriages 1..gap lie between the windows; 1..g are the lower hold's front slack.
+        int count = 0;
+        for (int a = 1 - g + Math.floorMod(phase, g); a + g - 1 <= gap; a += g) {
+            if (a > g) count++; // wholly above the slack carriage g, wholly below the upper window
+        }
+        return count;
+    }
 
     /**
      * On: each player holds their own window. Off: one window from the rearmost player's back
@@ -1783,7 +1816,7 @@ public final class TrainCarriageAppender {
             RESUME_STARTED_TICK, SPAWN_GEN_WAIT_FORWARD, SPAWN_GEN_WAIT_BACKWARD,
             FILL_RUN_FORWARD, FILL_RUN_BACKWARD, LINE_FIX,
             REMOTE_WAKES, FAR_SIGHTINGS, LAST_SEED_TICK,
-            RANGE_RELOAD_ISSUED);
+            RANGE_RELOAD_ASKS, RELEASE_PENDING_SINCE, EXTRA_HOLDS);
     }
 
     /**
@@ -2390,6 +2423,8 @@ public final class TrainCarriageAppender {
         // Each counted player's own needed range. The lanes work from the global min/max above;
         // the hold, the wake veto and the in-window reload work from these (see needWindows).
         List<NeedWindow> playerWindows = new ArrayList<>();
+        // Each rider's own group and window, for rebuilding a reaped group inside it (interiorFill).
+        List<RiderSpan> riderSpans = new ArrayList<>();
         // The player driving globalMinNeededPIdx — i.e. the one nearest the tail,
         // whose window decides whether the backward lane has anything to do. Kept
         // for the [bwdgen] trace only; null until the first near player is seen.
@@ -2492,6 +2527,7 @@ public final class TrainCarriageAppender {
             int pMaxNeeded = pIdx + pHalfFront;
             int pMinNeeded = pIdx - pHalfBack;
             playerWindows.add(new NeedWindow(pMinNeeded, pMaxNeeded));
+            if (!remote) riderSpans.add(new RiderSpan(nearest.carriage().provider().getPIdx(), pMinNeeded, pMaxNeeded));
             if (pMaxNeeded > globalMaxNeededPIdx) {
                 globalMaxNeededPIdx = pMaxNeeded;
                 maxDriverPIdx = pIdx;
@@ -2513,6 +2549,14 @@ public final class TrainCarriageAppender {
             // Stall announcements go to riders only — a remote lane legitimately waits on
             // reloads and chunk generation for longer than the stall threshold.
             if (!remote) nearPlayers.add(player);
+        }
+        // Narrow extra holds (see holdAround): pinned and reloaded like a player's window, but
+        // they never drive the lanes, so nothing is built for them.
+        Map<Integer, Long> extraHolds = EXTRA_HOLDS.get(trainId);
+        if (extraHolds != null) {
+            extraHolds.values().removeIf(until -> until < tickNow);
+            playerWindows.addAll(extraHoldWindows(extraHolds.keySet(), groupSize));
+            if (extraHolds.isEmpty()) EXTRA_HOLDS.remove(trainId);
         }
         if (remoteCount > 0 && LOGGER.isDebugEnabled() && tickNow % REMOTE_DEBUG_PERIOD_TICKS == 0) {
             LOGGER.debug("[DungeonTrain][remote] trainId={} has {} corridor-near player(s) with no visible group in reach (est={})",
@@ -2708,6 +2752,24 @@ public final class TrainCarriageAppender {
         }
         Integer frontier = MANUAL_MODE ? null
             : backwardFrontier(frontierStartAnchor, globalMinNeededPIdx, visibleAnchors, groupSize);
+        // Interior fill: an idle lane rebuilds a group that was reaped inside a rider's window.
+        // The lanes' own work comes first: the rear player's frontier and the front run's top.
+        boolean interiorBackward = false;
+        boolean interiorForward = false;
+        if (!MANUAL_MODE && PER_PLAYER_WINDOWS) {
+            if (frontier == null) {
+                frontier = interiorHoleBelow(riderSpans, visibleAnchors, knownAnchors, groupSize);
+                interiorBackward = frontier != null;
+            }
+            if (!needsForward) {
+                Integer hole = interiorHoleAbove(riderSpans, visibleAnchors, knownAnchors, groupSize);
+                if (hole != null) {
+                    forwardEdgeAnchor = hole - groupSize;
+                    needsForward = true;
+                    interiorForward = true;
+                }
+            }
+        }
         boolean needsBackward = frontier != null;
 
         int forwardAnchor = forwardEdgeAnchor + groupSize;
@@ -2721,9 +2783,10 @@ public final class TrainCarriageAppender {
         // occasionally spawning two. Backward: the lowest visible anchor above
         // the frontier is frontier + groupSize, so the deficit is measured from
         // there — the same quantity the registry-edge form measured.
-        int forwardDeficitPIdx = (MANUAL_MODE || globalMaxNeededPIdx == Integer.MIN_VALUE)
+        // An interior fill is one group into one hole: no deficit, so no burst and no fill run.
+        int forwardDeficitPIdx = (MANUAL_MODE || interiorForward || globalMaxNeededPIdx == Integer.MIN_VALUE)
             ? 0 : (globalMaxNeededPIdx - forwardEdgeAnchor);
-        int backwardDeficitPIdx = (frontier == null)
+        int backwardDeficitPIdx = (frontier == null || interiorBackward)
             ? 0 : (frontier + groupSize - globalMinNeededPIdx);
 
         // Pre-resolution backward intent, kept for the [bwdgen] trace so it can
@@ -3620,7 +3683,7 @@ public final class TrainCarriageAppender {
     /**
      * The carriage ranges the players need held on one train. With per-player windows on, that is
      * each player's own range, joined where two overlap or sit within
-     * {@link #WINDOW_BRIDGE_GROUPS} groups of each other; off, the single range from the lowest
+     * {@link #windowBridgeCarriages} carriages of each other; off, the single range from the lowest
      * need to the highest. Empty when nobody is counted (the sentinel min/max). Pure;
      * package-private for unit tests.
      *
@@ -3639,7 +3702,7 @@ public final class TrainCarriageAppender {
         if (!perPlayerWindows || perPlayer.isEmpty()) {
             return List.of(new NeedWindow(globalMinPIdx, globalMaxPIdx));
         }
-        return NeedWindow.merge(perPlayer, WINDOW_BRIDGE_GROUPS * Math.max(1, groupSize));
+        return NeedWindow.merge(perPlayer, windowBridgeCarriages(groupSize));
     }
 
     /**
@@ -3810,6 +3873,52 @@ public final class TrainCarriageAppender {
      * straggler is cleaned by the bootstrap {@code releaseAllForceLoads()}
      * sweep.</p>
      */
+    /**
+     * How long a pinned group must stay outside every hold before it is released (10 s).
+     *
+     * <p>Releasing a group makes Sable save and hold it, and bringing it back is a reload and a
+     * re-anchor. Without a wait, a window edge (or the point where two players' windows split)
+     * flipped one group on every step a player took across it. The wait is on the release only:
+     * a group a window reaches again is pinned or asked back at once. Steady load is unchanged;
+     * a walking player trails one or two extra groups for these ten seconds.</p>
+     */
+    static final long RELEASE_DELAY_TICKS = 200L;
+
+    /** Per-train: carriage index to the game tick its extra hold lasts until. See {@link #holdAround}. */
+    private static final Map<UUID, Map<Integer, Long>> EXTRA_HOLDS = new ConcurrentHashMap<>();
+
+    /**
+     * Keep the group holding carriage {@code carriageIndex} of {@code trainId}, and the group on
+     * each side of it, loaded until {@code untilTick}, while any player is near the train. For
+     * something that must keep riding with no player's window over it (a body a player left
+     * behind). Call again to extend; a later call for the same carriage replaces the earlier one.
+     * A group already resting there is asked back like one inside a player's window. Server
+     * thread only.
+     */
+    public static void holdAround(UUID trainId, int carriageIndex, long untilTick) {
+        if (trainId == null) return;
+        EXTRA_HOLDS.computeIfAbsent(trainId, k -> new ConcurrentHashMap<>()).put(carriageIndex, untilTick);
+    }
+
+    /** The windows of {@link #holdAround}: one group each side of each carriage. Pure. */
+    static List<NeedWindow> extraHoldWindows(java.util.Collection<Integer> carriageIndexes, int groupSize) {
+        int g = Math.max(1, groupSize);
+        List<NeedWindow> out = new ArrayList<>(carriageIndexes.size());
+        for (int c : carriageIndexes) out.add(new NeedWindow(c - g, c + g));
+        return out;
+    }
+
+    /** Per-train: when each pinned group was first found outside every hold. */
+    private static final Map<UUID, Map<UUID, Long>> RELEASE_PENDING_SINCE = new ConcurrentHashMap<>();
+
+    /**
+     * Whether a group first found unwanted at {@code outsideSince} (null: found this tick) may be
+     * released at {@code now}. Pure; package-private for unit tests.
+     */
+    static boolean releaseDue(Long outsideSince, long now) {
+        return outsideSince != null && now - outsideSince >= RELEASE_DELAY_TICKS;
+    }
+
     private static int reconcileForceLoads(
         ServerLevel level, UUID trainId, Set<UUID> target,
         Map<UUID, Trains.Carriage> byId
@@ -3821,6 +3930,10 @@ public final class TrainCarriageAppender {
             FORCELOADED_BY_TRAIN.put(trainId, current);
         }
         Shipyard shipyard = Shipyards.of(level);
+        long now = level.getGameTime();
+        Map<UUID, Long> outsideSince = RELEASE_PENDING_SINCE.computeIfAbsent(trainId, k -> new HashMap<>());
+        outsideSince.keySet().retainAll(current);
+        outsideSince.keySet().removeAll(target);
 
         int released = 0;
         int unsavedSurplus = 0;
@@ -3829,6 +3942,10 @@ public final class TrainCarriageAppender {
             if (target.contains(id)) continue;
             Trains.Carriage c = byId.get(id);
             if (c == null) continue; // not yet visible — keep tracking
+            // Not wanted this tick, but a release is a save and a later reload: wait until it
+            // has been unwanted for a while, so a player stepping back and forth across a
+            // window edge does not flip the group each time (see RELEASE_DELAY_TICKS).
+            if (!releaseDue(outsideSince.putIfAbsent(id, now), now)) continue;
             // Never cull a carriage mid-settle: keep it force-loaded until it
             // has settled (placedSuccessfully). Releasing + reloading an
             // unsettled carriage drifts its position, making its successor
@@ -3845,10 +3962,15 @@ public final class TrainCarriageAppender {
                 unsavedSurplus++;
                 continue;
             }
+            // What stands on the group rests with it (boats, minecarts, armour stands, mobs):
+            // once released the group is saved where it is and the train moves on without it.
+            if (!ContentsEntitySnapshot.captureForRest(level, c)) continue; // snapshot loading
             shipyard.releaseForceLoad(c.ship());
             it.remove();
+            outsideSince.remove(id);
             released++;
         }
+        if (outsideSince.isEmpty()) RELEASE_PENDING_SINCE.remove(trainId);
         int added = 0;
         for (UUID id : target) {
             if (current.contains(id)) continue;
@@ -6687,12 +6809,88 @@ public final class TrainCarriageAppender {
     }
 
     /**
-     * Per-train: sub-levels already asked back for the players' window this episode. One ask per
-     * sub-level — a group Sable is still mid-culling answers the snatch with its benign
-     * "wasn't present in the holding chunk" ERROR, and re-asking every few seconds only repeats
-     * it. The entry clears once the group is visible again or has left the window.
+     * One in-window group's reload history this episode: when it was last asked back, how many
+     * times, and since when it has been neither loaded nor held ({@code -1} while it is not gone).
+     * Immutable.
      */
-    private static final Map<UUID, Set<UUID>> RANGE_RELOAD_ISSUED = new ConcurrentHashMap<>();
+    record RangeAsk(long lastTick, int asks, long goneSince) {
+        static final RangeAsk NONE = new RangeAsk(Long.MIN_VALUE, 0, -1L);
+
+        RangeAsk asked(long now) {
+            return new RangeAsk(now, asks + 1, -1L);
+        }
+
+        RangeAsk gone(long now) {
+            return goneSince >= 0 ? this : new RangeAsk(lastTick, asks, now);
+        }
+
+        RangeAsk notGone() {
+            return goneSince < 0 ? this : new RangeAsk(lastTick, asks, -1L);
+        }
+    }
+
+    /**
+     * Per-train: the reload history of each sub-level asked back for the players' windows. An
+     * entry clears once the group is visible again or has left every window.
+     *
+     * <p>This used to be a set, one ask per sub-level per episode and never again. A group whose
+     * one ask failed stayed missing for as long as a window covered it: a three-carriage hole a
+     * player walks into. The lanes had the same fault once (see {@link #mayReissueReload}).</p>
+     */
+    private static final Map<UUID, Map<UUID, RangeAsk>> RANGE_RELOAD_ASKS = new ConcurrentHashMap<>();
+
+    /** Longest wait between two asks for one in-window group (30 s). */
+    static final long RANGE_RELOAD_MAX_BACKOFF_TICKS = 600L;
+
+    /**
+     * How long an in-window group must stay neither loaded nor held before its anchor is reaped
+     * and rebuilt. Sable adds a reloaded instance in the tick of the load and files a culled one
+     * before removing it, so this state should never be passed through; the wait is the margin
+     * against rebuilding a group that was only slow, which would put two carriages in one slot.
+     */
+    static final long RANGE_REAP_GRACE_TICKS = 40L;
+
+    /**
+     * Probes only: sub-levels whose in-window reload is made to fail (the ask is counted, the
+     * load is not attempted, and a failed recovery is recorded). Null in play.
+     */
+    static volatile java.util.function.Predicate<UUID> RANGE_RELOAD_FAULT = null;
+
+    /**
+     * Ticks to wait after ask number {@code asks} before asking again: 40, 80, 160, 320, then
+     * {@link #RANGE_RELOAD_MAX_BACKOFF_TICKS}. Zero before the first ask. Pure.
+     */
+    static long rangeReloadBackoffTicks(int asks) {
+        if (asks <= 0) return 0L;
+        if (asks >= 6) return RANGE_RELOAD_MAX_BACKOFF_TICKS;
+        return Math.min(RELOAD_RETRY_TICKS << (asks - 1), RANGE_RELOAD_MAX_BACKOFF_TICKS);
+    }
+
+    /** Whether a held in-window group may be asked back at {@code now}. Pure. */
+    static boolean mayAskRangeReload(RangeAsk ask, long now) {
+        if (ask == null || ask.asks() <= 0) return true;
+        return now - ask.lastTick() >= rangeReloadBackoffTicks(ask.asks());
+    }
+
+    /** What to do this tick about one in-window group that is not visible. */
+    enum RangeAction { ASK, WAIT, MARK_GONE, REAP }
+
+    /**
+     * Pure decision for an in-window group that is not visible. {@code held} wins, as in
+     * {@link #decideFrontierAction}: a held group's stale handle still answers resident.
+     *
+     * <ul>
+     *   <li>held: ask it back when the back-off allows, else wait.</li>
+     *   <li>resident: loaded but not listed yet. Wait.</li>
+     *   <li>neither: gone. Reap once that has lasted {@link #RANGE_REAP_GRACE_TICKS}.</li>
+     * </ul>
+     */
+    static RangeAction decideRangeAction(boolean held, boolean resident, RangeAsk ask, long now) {
+        if (held) return mayAskRangeReload(ask, now) ? RangeAction.ASK : RangeAction.WAIT;
+        if (resident) return RangeAction.WAIT;
+        if (ask == null || ask.goneSince() < 0) return RangeAction.MARK_GONE;
+        return now - ask.goneSince() >= RANGE_REAP_GRACE_TICKS ? RangeAction.REAP : RangeAction.WAIT;
+    }
 
     /**
      * A rewind ({@link TrainMotionFreeze#rewind}) just moved every carriage of this train back by
@@ -6729,19 +6927,23 @@ public final class TrainCarriageAppender {
     }
 
     /**
-     * Ask back one held group whose carriages lie inside one of the players' {@code windows},
-     * nearest any of {@code centrePIdxs} first, at most one per tick
-     * and each at most once per window episode. The reloaded instance is
-     * adopted (registry handle + force-load) in the same tick, and the window hold then keeps
-     * it. Removed ghosts are left to the lanes (the frontier reaps those below the player).
+     * Bring back the groups inside the players' {@code windows} that are not loaded, nearest any
+     * of {@code centrePIdxs} first, at most one reload and one reap per tick.
+     *
+     * <p>A held group is asked back, and asked again with a growing wait while it stays missing
+     * ({@link #rangeReloadBackoffTicks}). A reloaded instance is adopted (registry handle +
+     * force-load) in the same tick, and the window hold then keeps it. A group that is neither
+     * held nor loaded is gone: nothing else looks between two players (the backward frontier
+     * walks only below the rearmost one, the forward lane only extends the front run), so its
+     * anchor is reaped here and {@link #interiorHoleBelow} / {@link #interiorHoleAbove} has the lanes build it again.</p>
      */
     private static void reloadHeldInRange(ServerLevel level, UUID trainId, List<Trains.Carriage> train,
                                           List<NeedWindow> windows, List<Integer> centrePIdxs, int groupSize) {
         if (windows.isEmpty()) return; // no near player
         Set<UUID> visible = new HashSet<>(train.size());
         for (Trains.Carriage c : train) visible.add(c.ship().subLevelId());
-        Set<UUID> issued = RANGE_RELOAD_ISSUED.computeIfAbsent(trainId, k -> ConcurrentHashMap.newKeySet());
-        issued.removeIf(visible::contains);
+        Map<UUID, RangeAsk> asks = RANGE_RELOAD_ASKS.computeIfAbsent(trainId, k -> new ConcurrentHashMap<>());
+        asks.keySet().removeIf(visible::contains);
 
         List<Map.Entry<Integer, ManagedShip>> candidates = new ArrayList<>();
         Set<UUID> inWindow = new HashSet<>();
@@ -6754,25 +6956,65 @@ public final class TrainCarriageAppender {
             if (visible.contains(ship.subLevelId())) continue;
             candidates.add(e);
         }
-        issued.retainAll(inWindow); // left the window: a later return is a new episode
+        asks.keySet().retainAll(inWindow); // left the window: a later return is a new episode
         if (candidates.isEmpty()) return;
         candidates.sort(Comparator.comparingInt(e -> distanceToNearest(centrePIdxs, e.getKey())));
 
         Shipyard shipyard = Shipyards.of(level);
+        long now = level.getGameTime();
+        boolean reloaded = false;
+        boolean reaped = false;
         for (Map.Entry<Integer, ManagedShip> e : candidates) {
+            int anchor = e.getKey();
             UUID uuid = e.getValue().subLevelId();
-            if (issued.contains(uuid)) continue;
-            // Held is the only state this can act on: a resident-not-surfaced group is on its
-            // way already, and a removed one is the frontier's to reap.
-            if (!shipyard.isHeld(uuid)) continue;
-            issued.add(uuid);
-            if (shipyard.reloadFromHolding(uuid)) {
-                ManagedShip live = adoptReloadedGroup(level, shipyard, trainId, e.getKey(), uuid);
-                LOGGER.info("[DungeonTrain][remote] Reloaded held group anchor={} inside the players' window {} for trainId={} (adopted={})",
-                    e.getKey(), describeWindows(windows), trainId, live != null);
+            RangeAsk ask = asks.get(uuid);
+            boolean held = shipyard.isHeld(uuid);
+            boolean resident = e.getValue().isResident();
+            switch (decideRangeAction(held, resident, ask, now)) {
+                case ASK -> {
+                    if (reloaded) continue; // one reload per tick
+                    reloaded = true;
+                    RangeAsk next = (ask == null ? RangeAsk.NONE : ask).asked(now);
+                    asks.put(uuid, next);
+                    askBackInRange(level, shipyard, trainId, anchor, uuid, next.asks(), windows);
+                }
+                case MARK_GONE -> asks.put(uuid, (ask == null ? RangeAsk.NONE : ask).gone(now));
+                case REAP -> {
+                    if (reaped) continue; // one teardown per tick
+                    reaped = true;
+                    asks.remove(uuid);
+                    ReapOutcome outcome = reapGhostAnchor(level, trainId, anchor, MAX_SHARED_CAPTURES_PER_CULL);
+                    LOGGER.warn("[DungeonTrain][remote] In-window group anchor={} (subLevelId={}) is neither loaded nor held after {} ask(s): reaped={} for trainId={}, the lanes rebuild it",
+                        anchor, uuid, ask.asks(), outcome.deleted(), trainId);
+                }
+                case WAIT -> {
+                    // Held or loaded again: any earlier "gone" clock no longer counts.
+                    if (ask != null && (held || resident)) asks.put(uuid, ask.notGone());
+                }
             }
-            return; // one per tick
+            if (reloaded && reaped) return;
         }
+    }
+
+    /** One reload ask for an in-window group; adopts the instance when it surfaces. */
+    private static void askBackInRange(ServerLevel level, Shipyard shipyard, UUID trainId, int anchor,
+                                       UUID uuid, int askNumber, List<NeedWindow> windows) {
+        java.util.function.Predicate<UUID> fault = RANGE_RELOAD_FAULT;
+        boolean ok;
+        if (fault != null && fault.test(uuid)) {
+            SableHoldingIndex.recordFailure(uuid);
+            ok = false;
+        } else {
+            ok = shipyard.reloadFromHolding(uuid);
+        }
+        ManagedShip live = ok ? adoptReloadedGroup(level, shipyard, trainId, anchor, uuid) : null;
+        if (live != null) {
+            LOGGER.info("[DungeonTrain][remote] Reloaded held group anchor={} inside the players' window {} for trainId={} (ask={})",
+                anchor, describeWindows(windows), trainId, askNumber);
+            return;
+        }
+        LOGGER.warn("[DungeonTrain][remote] Reload of held group anchor={} (subLevelId={}) did not bring it back (ask={}, accepted={}) for trainId={}: asking again in {} ticks",
+            anchor, uuid, askNumber, ok, trainId, rangeReloadBackoffTicks(askNumber));
     }
 
     /** How far carriage {@code pIdx} is from the nearest of {@code centres}; 0 with none. Pure. */
@@ -7067,6 +7309,45 @@ public final class TrainCarriageAppender {
     // visible carriage. Whatever is (or isn't) registered there is resolved on
     // the spot — spawn, reload, or reap — so the train always rebuilds
     // contiguously outward from the player, holes included.
+
+    /** One rider: the anchor of the group they stand in and the carriages their window needs. */
+    record RiderSpan(int groupAnchor, int min, int max) {}
+
+    /**
+     * The first anchor below any rider, inside that rider's window, that is neither visible nor
+     * registered: a group that was reaped and must be built again. The walk for one rider stops
+     * at the first registered-but-missing group (held or loading: the in-window reload has it),
+     * so a hole is only ever filled next to a visible group. {@code null} when there is none.
+     * Pure; package-private for unit tests.
+     */
+    static Integer interiorHoleBelow(List<RiderSpan> riders, Set<Integer> visibleAnchors,
+                                     Set<Integer> registeredAnchors, int groupSize) {
+        if (groupSize <= 0) throw new IllegalArgumentException("groupSize must be > 0, got " + groupSize);
+        for (RiderSpan r : riders) {
+            if (!visibleAnchors.contains(r.groupAnchor())) continue;
+            for (int a = r.groupAnchor() - groupSize; a + groupSize - 1 >= r.min(); a -= groupSize) {
+                if (visibleAnchors.contains(a)) continue;
+                if (registeredAnchors.contains(a)) break;
+                return a;
+            }
+        }
+        return null;
+    }
+
+    /** {@link #interiorHoleBelow}, walking up to each rider's window top instead. Pure. */
+    static Integer interiorHoleAbove(List<RiderSpan> riders, Set<Integer> visibleAnchors,
+                                     Set<Integer> registeredAnchors, int groupSize) {
+        if (groupSize <= 0) throw new IllegalArgumentException("groupSize must be > 0, got " + groupSize);
+        for (RiderSpan r : riders) {
+            if (!visibleAnchors.contains(r.groupAnchor())) continue;
+            for (int a = r.groupAnchor() + groupSize; a <= r.max(); a += groupSize) {
+                if (visibleAnchors.contains(a)) continue;
+                if (registeredAnchors.contains(a)) break;
+                return a;
+            }
+        }
+        return null;
+    }
 
     /**
      * The first anchor below {@code startAnchor} that the needed window still covers and that

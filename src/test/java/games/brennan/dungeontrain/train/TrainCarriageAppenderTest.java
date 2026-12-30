@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -329,16 +330,168 @@ final class TrainCarriageAppenderTest {
         // together, and a few carriages apart: one window
         assertEquals(List.of(new NeedWindow(-20, 26)),
             TrainCarriageAppender.needWindows(List.of(rear, new NeedWindow(-15, 26)), -20, 26, 3, true));
-        // a hole of two groups or less is bridged (6 carriages between 21 and 28), a bigger one is not
-        assertEquals(List.of(new NeedWindow(-20, 69)),
-            TrainCarriageAppender.needWindows(List.of(rear, new NeedWindow(28, 69)), -20, 69, 3, true));
+        // 16 carriages between 21 and 38 could rest only 3 groups at the worst alignment: bridged
+        assertEquals(List.of(new NeedWindow(-20, 79)),
+            TrainCarriageAppender.needWindows(List.of(rear, new NeedWindow(38, 79)), -20, 79, 3, true));
+        // 17 carriages rest 4 groups at every alignment: split
         assertEquals(2,
-            TrainCarriageAppender.needWindows(List.of(rear, new NeedWindow(29, 70)), -20, 70, 3, true).size());
+            TrainCarriageAppender.needWindows(List.of(rear, new NeedWindow(39, 80)), -20, 80, 3, true).size());
         // one player: exactly their window
         assertEquals(List.of(rear), TrainCarriageAppender.needWindows(List.of(rear), -20, 21, 3, true));
         // nobody counted (sentinel range): no window
         assertEquals(List.of(),
             TrainCarriageAppender.needWindows(List.of(), Integer.MAX_VALUE, Integer.MIN_VALUE, 3, true));
+    }
+
+    @Test
+    @DisplayName("windows split only when at least MIN_REST_GROUPS groups rest between them, at every alignment")
+    void windowBridge_neverRestsAFewGroups() {
+        for (int g = 1; g <= 5; g++) {
+            int bridge = TrainCarriageAppender.windowBridgeCarriages(g);
+            for (int gap = 0; gap <= bridge + 4 * g; gap++) {
+                for (int phase = 0; phase < g; phase++) {
+                    int resting = TrainCarriageAppender.restingGroupsBetween(gap, g, phase);
+                    if (gap > bridge) {
+                        assertTrue(resting >= TrainCarriageAppender.MIN_REST_GROUPS,
+                            "split at gap=" + gap + " g=" + g + " phase=" + phase + " rests only " + resting);
+                    }
+                }
+            }
+            // the bridge is tight: at the bridge itself some alignment rests fewer than the minimum
+            int worst = Integer.MAX_VALUE;
+            for (int phase = 0; phase < g; phase++) {
+                worst = Math.min(worst, TrainCarriageAppender.restingGroupsBetween(bridge, g, phase));
+            }
+            assertTrue(worst < TrainCarriageAppender.MIN_REST_GROUPS, "bridge too wide for g=" + g);
+        }
+        assertEquals(16, TrainCarriageAppender.windowBridgeCarriages(3));
+        // the rule this replaced split at 7 carriages and rested one group for two alignments in three
+        assertEquals(1, TrainCarriageAppender.restingGroupsBetween(7, 3, 0));
+        assertEquals(1, TrainCarriageAppender.restingGroupsBetween(7, 3, 1));
+        assertEquals(0, TrainCarriageAppender.restingGroupsBetween(7, 3, 2));
+    }
+
+    @Test
+    @DisplayName("in-window reload: asked again after 40, 80, 160, 320 ticks, then every 600")
+    void rangeReload_backoff() {
+        assertEquals(0L, TrainCarriageAppender.rangeReloadBackoffTicks(0));
+        assertEquals(40L, TrainCarriageAppender.rangeReloadBackoffTicks(1));
+        assertEquals(80L, TrainCarriageAppender.rangeReloadBackoffTicks(2));
+        assertEquals(160L, TrainCarriageAppender.rangeReloadBackoffTicks(3));
+        assertEquals(320L, TrainCarriageAppender.rangeReloadBackoffTicks(4));
+        assertEquals(600L, TrainCarriageAppender.rangeReloadBackoffTicks(5));
+        assertEquals(600L, TrainCarriageAppender.rangeReloadBackoffTicks(40));
+
+        assertTrue(TrainCarriageAppender.mayAskRangeReload(null, 1000));
+        TrainCarriageAppender.RangeAsk first = TrainCarriageAppender.RangeAsk.NONE.asked(1000);
+        assertEquals(1, first.asks());
+        assertFalse(TrainCarriageAppender.mayAskRangeReload(first, 1039));
+        assertTrue(TrainCarriageAppender.mayAskRangeReload(first, 1040));
+        TrainCarriageAppender.RangeAsk second = first.asked(1040);
+        assertFalse(TrainCarriageAppender.mayAskRangeReload(second, 1119));
+        assertTrue(TrainCarriageAppender.mayAskRangeReload(second, 1120));
+    }
+
+    @Test
+    @DisplayName("in-window group not visible: held is asked back (never one ask only), gone is reaped after the grace")
+    void rangeReload_decision() {
+        TrainCarriageAppender.RangeAsk none = null;
+        // held: ask, wait out the back-off, ask again. Held wins over a stale resident handle.
+        assertEquals(TrainCarriageAppender.RangeAction.ASK,
+            TrainCarriageAppender.decideRangeAction(true, false, none, 500));
+        assertEquals(TrainCarriageAppender.RangeAction.ASK,
+            TrainCarriageAppender.decideRangeAction(true, true, none, 500));
+        TrainCarriageAppender.RangeAsk asked = TrainCarriageAppender.RangeAsk.NONE.asked(500);
+        assertEquals(TrainCarriageAppender.RangeAction.WAIT,
+            TrainCarriageAppender.decideRangeAction(true, false, asked, 510));
+        assertEquals(TrainCarriageAppender.RangeAction.ASK,
+            TrainCarriageAppender.decideRangeAction(true, false, asked, 540));
+        // loaded but not listed yet: wait
+        assertEquals(TrainCarriageAppender.RangeAction.WAIT,
+            TrainCarriageAppender.decideRangeAction(false, true, asked, 900));
+        // neither: start the clock, wait the grace, then reap
+        assertEquals(TrainCarriageAppender.RangeAction.MARK_GONE,
+            TrainCarriageAppender.decideRangeAction(false, false, none, 600));
+        assertEquals(TrainCarriageAppender.RangeAction.MARK_GONE,
+            TrainCarriageAppender.decideRangeAction(false, false, asked, 600));
+        TrainCarriageAppender.RangeAsk gone = asked.gone(600);
+        assertEquals(600L, gone.gone(700).goneSince(), "the clock starts once");
+        assertEquals(TrainCarriageAppender.RangeAction.WAIT,
+            TrainCarriageAppender.decideRangeAction(false, false, gone, 600 + TrainCarriageAppender.RANGE_REAP_GRACE_TICKS - 1));
+        assertEquals(TrainCarriageAppender.RangeAction.REAP,
+            TrainCarriageAppender.decideRangeAction(false, false, gone, 600 + TrainCarriageAppender.RANGE_REAP_GRACE_TICKS));
+        // held or loaded again in between: the clock is dropped
+        assertEquals(TrainCarriageAppender.RangeAction.MARK_GONE,
+            TrainCarriageAppender.decideRangeAction(false, false, gone.notGone(), 9000));
+        assertEquals(-1L, gone.asked(700).goneSince());
+    }
+
+    @Test
+    @DisplayName("a reaped group inside a rider's window is rebuilt next to a visible neighbour")
+    void interiorHoles() {
+        // riders at groups 0 and 60, windows of 42 carriages
+        List<TrainCarriageAppender.RiderSpan> riders = List.of(
+            new TrainCarriageAppender.RiderSpan(0, -20, 21),
+            new TrainCarriageAppender.RiderSpan(60, 40, 81));
+        Set<Integer> all = new HashSet<>();
+        for (int a = -21; a <= 81; a += 3) all.add(a);
+        assertNull(TrainCarriageAppender.interiorHoleBelow(riders, all, all, 3));
+        assertNull(TrainCarriageAppender.interiorHoleAbove(riders, all, all, 3));
+
+        // 48 reaped (unregistered, not visible): below the front rider, filled from 51
+        Set<Integer> visible = new HashSet<>(all);
+        visible.remove(48);
+        Set<Integer> registered = new HashSet<>(visible);
+        assertEquals(48, TrainCarriageAppender.interiorHoleBelow(riders, visible, registered, 3));
+        assertNull(TrainCarriageAppender.interiorHoleAbove(riders, visible, registered, 3));
+
+        // 12 reaped: above the rear rider, filled from 9
+        visible = new HashSet<>(all);
+        visible.remove(12);
+        registered = new HashSet<>(visible);
+        assertNull(TrainCarriageAppender.interiorHoleBelow(riders, visible, registered, 3));
+        assertEquals(12, TrainCarriageAppender.interiorHoleAbove(riders, visible, registered, 3));
+
+        // held (registered, not visible) is the reload's job, and nothing is built past it
+        visible = new HashSet<>(all);
+        visible.remove(54);
+        visible.remove(48);
+        registered = new HashSet<>(all);
+        registered.remove(48);
+        assertNull(TrainCarriageAppender.interiorHoleBelow(riders, visible, registered, 3));
+
+        // outside every window: not this path's business
+        visible = new HashSet<>(all);
+        visible.remove(30);
+        registered = new HashSet<>(visible);
+        assertNull(TrainCarriageAppender.interiorHoleBelow(riders, visible, registered, 3));
+        assertNull(TrainCarriageAppender.interiorHoleAbove(riders, visible, registered, 3));
+
+        // a rider whose own group is not visible has no neighbour to build against
+        visible = new HashSet<>(all);
+        visible.remove(60);
+        visible.remove(57);
+        registered = new HashSet<>(visible);
+        assertNull(TrainCarriageAppender.interiorHoleBelow(riders.subList(1, 2), visible, registered, 3));
+    }
+
+    @Test
+    @DisplayName("a group is released only after 10 s outside every hold")
+    void releaseDelay() {
+        assertFalse(TrainCarriageAppender.releaseDue(null, 5000), "first tick outside: never");
+        assertFalse(TrainCarriageAppender.releaseDue(5000L, 5000 + TrainCarriageAppender.RELEASE_DELAY_TICKS - 1));
+        assertTrue(TrainCarriageAppender.releaseDue(5000L, 5000 + TrainCarriageAppender.RELEASE_DELAY_TICKS));
+        assertEquals(200L, TrainCarriageAppender.RELEASE_DELAY_TICKS);
+    }
+
+    @Test
+    @DisplayName("an extra hold covers its carriage's group and one each side")
+    void extraHolds() {
+        List<NeedWindow> w = TrainCarriageAppender.extraHoldWindows(List.of(30), 3);
+        assertEquals(List.of(new NeedWindow(27, 33)), w);
+        int groups = 0;
+        for (int a = 0; a <= 60; a += 3) if (NeedWindow.anyOverlaps(w, a, a + 2)) groups++;
+        assertEquals(3, groups);
     }
 
     @Test

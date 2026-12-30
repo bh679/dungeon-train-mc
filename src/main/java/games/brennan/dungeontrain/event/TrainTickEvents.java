@@ -30,6 +30,8 @@ import games.brennan.dungeontrain.track.TrackGenerator;
 import games.brennan.dungeontrain.track.TrackGeometry;
 import games.brennan.dungeontrain.train.CarriageContentsPlacer;
 import games.brennan.dungeontrain.train.CarriageFootprint;
+import games.brennan.dungeontrain.train.HeldGroupWakeVeto;
+import games.brennan.dungeontrain.train.NeedWindow;
 import games.brennan.dungeontrain.train.ContentsDespawnController;
 import games.brennan.dungeontrain.train.PlayerBlockBreakOff;
 import games.brennan.dungeontrain.train.PlayerPlacedTrainBlocks;
@@ -570,10 +572,13 @@ public final class TrainTickEvents {
         // run's lead carriage's runway. Other carriages of the run are inside its
         // AABB, which is what the kill-ahead filter spares.
         int killVictims = 0;
-        for (List<Trains.Carriage> train : trainsById.values()) {
-            // One runway per unbroken run of groups: players far apart on one train each have
-            // their own stretch of it loaded, and each stretch has a leading face of its own.
-            for (List<Trains.Carriage> run : CarriageFootprint.runs(train)) {
+        long killNow = level.getGameTime();
+        for (Map.Entry<UUID, List<Trains.Carriage>> byId : trainsById.entrySet()) {
+            // One runway per stretch: players far apart on one train each have their own stretch
+            // of it loaded, and each stretch has a leading face of its own. Any other gap in the
+            // list (one rider, or groups still surfacing) is not a leading face.
+            List<NeedWindow> windows = HeldGroupWakeVeto.freshSpans(byId.getKey(), killNow);
+            for (List<Trains.Carriage> run : CarriageFootprint.runs(byId.getValue(), windows)) {
                 killVictims += killEntitiesAhead(level, run);
             }
         }
