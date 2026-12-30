@@ -57,9 +57,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li><b>Logout:</b> the carriage the player stood on is remembered ({@link LastTrainSpot}), and
  *       when {@link SafeLeave#leavesBody} says so a body takes their place. Mobs that were after the
  *       player go for the body.</li>
- *   <li><b>Each tick:</b> a loaded body is moved with its carriage and its time runs down. Unloaded,
- *       or while the world is held for an away host, the clock stands still, so leaving a server
- *       empty is no way to wait it out.</li>
+ *   <li><b>Each tick:</b> a loaded body is moved with its carriage, and its time runs down while a
+ *       player is within 128 blocks. With nobody near, unloaded, or while the world is held for an
+ *       away host, the clock stands still, so leaving a server empty is no way to wait it out.</li>
  *   <li><b>Killed:</b> nothing drops. The entry turns to {@link LeftBodies.State#KILLED} and the
  *       player dies, for real and through every ordinary death rule, shortly after they next join.</li>
  *   <li><b>Back in time:</b> the player takes the body's place and health and the body goes.</li>
@@ -84,6 +84,9 @@ public final class LeftBodyEvents {
     private static final double AGGRO_RANGE = 16.0;
     /** Mobs this close that were after the player at logout go for the body. */
     private static final double HANDOVER_RANGE = 32.0;
+
+    /** A body's time only passes with a player this close: the range inside which mobs stay awake. */
+    private static final double CLOCK_RANGE = 128.0;
 
     /** Player id to ticks until the death they are owed. Cleared when dealt and at logout. */
     private static final Map<UUID, Integer> DEATH_DUE = new ConcurrentHashMap<>();
@@ -203,6 +206,12 @@ public final class LeftBodyEvents {
             Vector3d world = group.ship().shipToWorld(LeftBodySpawner.localSpot(body));
             body.setPos(world.x, world.y, world.z);
         }
+        if (refresh) drawMobs(level, living);
+        // No player near: nothing around the body is awake either, so its time does not pass.
+        if (level.getNearestPlayer(body.getX(), body.getY(), body.getZ(), CLOCK_RANGE, true) == null) {
+            if (refresh) bodies.put(uuid, entry.withHealth(living.getHealth()));
+            return;
+        }
         int left = entry.ticksLeft() - 1;
         if (left <= 0) {
             body.discard();
@@ -210,7 +219,6 @@ public final class LeftBodyEvents {
             LOGGER.info("[DungeonTrain] Left body: {}'s lasted its time", uuid);
             return;
         }
-        if (refresh) drawMobs(level, living);
         bodies.put(uuid, entry.withTicksLeft(left).withHealth(living.getHealth()));
     }
 

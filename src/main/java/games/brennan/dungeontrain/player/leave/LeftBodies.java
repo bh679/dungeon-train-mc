@@ -26,7 +26,7 @@ public final class LeftBodies extends SavedData {
 
     public static final String NAME = "dungeontrain_left_bodies";
 
-    /** How long a body stands (4 minutes), counted only while it is in the loaded world. */
+    /** How long a body stands (4 minutes), counted only while it is loaded with a player near it. */
     public static final int STAND_TICKS = 20 * 240;
 
     public enum State { STANDING, KILLED }

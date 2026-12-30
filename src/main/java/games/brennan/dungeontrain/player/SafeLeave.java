@@ -9,7 +9,7 @@ import org.slf4j.Logger;
  * What "leaving safely" means in multiplayer, decided in one place.
  *
  * <p>Nobody leaves a shared run for free: a player who goes offline, for any reason, leaves a body on
- * the train ({@code player/leave/LeftBodyEvents}). It stands for four minutes of loaded time and can be
+ * the train ({@code player/leave/LeftBodyEvents}). It stands for four minutes with a player near and can be
  * killed by mobs and the world. Back inside that, they carry on in it; killed, they die when they
  * next join. {@link #leavesBody} says who that applies to.</p>
  *

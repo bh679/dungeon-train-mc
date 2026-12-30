@@ -100,8 +100,8 @@ Code: `player/SafeLeave` (who leaves one), `player/leave/` (the body, its saved 
 returning player lands). Player-facing rules: `docs/guides/server.md`, "When a player leaves".
 
 Differences from the bullet above, agreed with Brennan on 2026-12-30:
-- The 4 minutes count only while the body is in the loaded world, so leaving a server empty is no
-  way to wait them out.
+- The 4 minutes count only while the body is loaded and a player is within 128 blocks of it, so
+  leaving a server empty is no way to wait them out.
 - Other players cannot hurt the body.
 - A killed body drops nothing. The player dies when they next join, so every death rule runs on the
   real player.
