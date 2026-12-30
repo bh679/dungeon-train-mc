@@ -3,7 +3,9 @@ package games.brennan.dungeontrain.discord;
 import com.mojang.logging.LogUtils;
 import games.brennan.discordpresence.config.DiscordPresenceConfig;
 import games.brennan.discordpresence.discord.DiscordService;
+import games.brennan.dungeontrain.event.UploadConsent;
 import games.brennan.dungeontrain.net.BugReportLogsPacket.LogBlob;
+import games.brennan.dungeontrain.net.PacketLimits;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -13,6 +15,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 /**
@@ -32,6 +39,16 @@ public final class BugReportSink {
     /** Keep the spec block comfortably under Discord's 2000-char message limit (the rest is short). */
     private static final int MAX_SPEC_CHARS = 1700;
 
+    /** Most a report's gzipped files may add up to. The client's biggest set, "/bug full", aims for half of it. */
+    static final long MAX_TOTAL_BYTES = 8L * 1024 * 1024;
+    private static final long ARCHIVE_WAIT_SECONDS = 5;
+    /** Writes reports to disk, one at a time, off the server thread. */
+    private static final Executor ARCHIVER = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "DungeonTrain-BugReportArchiver");
+        t.setDaemon(true);
+        return t;
+    });
+
     private BugReportSink() {}
 
     /** How a report ended up: posted now, saved to resend once the relay answers, or not sent at all. */
@@ -42,9 +59,17 @@ public final class BugReportSink {
      * so if the relay is unreachable it is resent later and the player is told it is waiting. The
      * future completes off the server thread and never fails. {@code devRequestFull} is non-null when this
      * upload answers a developer log request (whether the full set was asked for).
+     *
+     * <p>Nothing is written or sent without consent, over {@link #MAX_TOTAL_BYTES}, or past
+     * {@link PacketLimits#BUG_LOGS}. A Server Test world's reports are taken: they are what testing is for.
+     * The files are written on {@link #ARCHIVER}; the post goes back to the server thread.</p>
      */
     public static CompletableFuture<Outcome> accept(ServerPlayer player, String optionLabel, String systemInfo,
                                                     List<LogBlob> logs, @Nullable Boolean devRequestFull) {
+        if (!UploadConsent.allowed(player) || !fits(logs)
+                || (devRequestFull == null && !PacketLimits.BUG_LOGS.allow(player.getUUID()))) {
+            return CompletableFuture.completedFuture(Outcome.FAILED);
+        }
         // The items the player picked for this report travel with its logs, archived and resent alike.
         List<LogBlob> files = devRequestFull == null ? BugReportItems.withItemsFile(player, logs) : logs;
         boolean hasFiles = files != null && !files.isEmpty();
@@ -52,34 +77,75 @@ public final class BugReportSink {
         if (!hasFiles && !hasSpec) {
             return CompletableFuture.completedFuture(Outcome.FAILED);
         }
-        String name = player.getGameProfile().getName();
         // A survey answer's logs share the id its survey post already shows; a developer request gets its own.
         String reportId = devRequestFull == null
                 ? BugReportIdPairing.forLogs(player.getUUID()) : BugReportId.generate();
+        Report report = new Report(player, reportId, optionLabel, systemInfo, hasFiles ? files : List.of(), devRequestFull);
+        CompletableFuture<Outcome> outcome = new CompletableFuture<>();
+        ARCHIVER.execute(() -> {
+            try {
+                archiveThenPost(report, outcome);
+            } catch (Throwable t) {
+                LOGGER.warn("[DungeonTrain] bug report {} could not be archived: {}", reportId, t.toString());
+                outcome.complete(Outcome.FAILED);
+            }
+        });
+        return outcome;
+    }
 
+    /** One accepted report on its way to the disk and Discord. */
+    private record Report(ServerPlayer player, String id, String optionLabel, String systemInfo,
+                          List<LogBlob> files, @Nullable Boolean devRequestFull) {}
+
+    /** On {@link #ARCHIVER}: write the files, queue the report, hand the post to the server thread. */
+    private static void archiveThenPost(Report r, CompletableFuture<Outcome> outcome) {
+        String name = r.player().getGameProfile().getName();
+        MinecraftServer server = r.player().server;
+        boolean hasFiles = !r.files().isEmpty();
         // 1) Archive the logs on the server (durable copy; also what a later resend reads back).
-        Path dir = hasFiles ? BugReportLogStore.archive(player.getUUID(), name, files) : null;
+        Path dir = hasFiles ? BugReportLogStore.archive(r.player().getUUID(), name, r.files()) : null;
         String pathNote = !hasFiles ? null
                 : dir == null ? "(server archive failed)" : BugReportLogStore.displayPath(dir);
 
-        // 2) Logs on disk + somewhere to post + internet allowed: write it to the outbox first, so a
-        //    relay that is down (or a player who quits mid-upload) can't lose it.
-        BugReportOutbox.Entry queued = dir != null && webhookConfigured() && games.brennan.dungeontrain.event.UploadConsent.allowed(player)
-                ? BugReportOutbox.enqueueInFlight(player, reportId, optionLabel, systemInfo, dir, devRequestFull)
+        // 2) Logs on disk + somewhere to post: write it to the outbox first, so a relay that is down
+        //    (or a player who quits mid-upload) can't lose it.
+        BugReportOutbox.Entry queued = dir != null && webhookConfigured()
+                ? BugReportOutbox.enqueueInFlight(r.player(), r.id(), r.optionLabel(), r.systemInfo(), dir, r.devRequestFull())
                 : null;
+        LOGGER.info("[DungeonTrain] Bug report {} from {} ({}): {} file(s){} archived to {}",
+                r.id(), name, r.optionLabel(), r.files().size(),
+                r.systemInfo() == null || r.systemInfo().isBlank() ? "" : " + system info",
+                pathNote == null ? "(no archive)" : pathNote);
 
         // 3) Post to the feedback feed with the files attached + a reference message.
-        CompletableFuture<Boolean> posted = post(player, reportId, optionLabel, systemInfo, files, pathNote);
-        LOGGER.info("[DungeonTrain] Bug report {} from {} ({}): {} file(s){} archived to {}",
-                reportId, name, optionLabel, hasFiles ? files.size() : 0,
-                hasSpec ? " + system info" : "", pathNote == null ? "(no archive)" : pathNote);
-
-        MinecraftServer server = player.server;
-        return posted.handle((ok, err) -> {
-            boolean landed = Boolean.TRUE.equals(ok);
-            if (queued != null) BugReportOutbox.finish(server, queued, landed, true);
-            return landed ? Outcome.SENT : queued != null ? Outcome.QUEUED : Outcome.FAILED;
+        if (queued != null && !BugReportOutbox.handOver(!server.isRunning() || server.isStopped(), queued.id())) {
+            outcome.complete(Outcome.QUEUED); // the server is closing: the next one sends it
+            return;
+        }
+        server.execute(() -> {
+            if (queued != null) BugReportOutbox.started(queued.id());
+            post(r.player(), r.id(), r.optionLabel(), r.systemInfo(), r.files(), pathNote).whenComplete((ok, err) -> {
+                boolean landed = Boolean.TRUE.equals(ok);
+                if (queued != null) BugReportOutbox.finish(server, queued, landed, true);
+                outcome.complete(landed ? Outcome.SENT : queued != null ? Outcome.QUEUED : Outcome.FAILED);
+            });
         });
+    }
+
+    /** Whether a report's files are within {@link #MAX_TOTAL_BYTES} together. */
+    static boolean fits(@Nullable List<LogBlob> files) {
+        return files == null || files.stream().mapToLong(f -> f.bytes().length).sum() <= MAX_TOTAL_BYTES;
+    }
+
+    /** Wait a moment for the reports accepted so far to be on disk and in the outbox. Called as the server stops. */
+    static void awaitArchives() {
+        try {
+            CompletableFuture.runAsync(() -> { }, ARCHIVER).get(ARCHIVE_WAIT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException e) {
+            LOGGER.warn("[DungeonTrain] bug reports were still being written as the server stopped");
+        }
     }
 
     /**
@@ -133,7 +199,7 @@ public final class BugReportSink {
      */
     static boolean networkAllowed(MinecraftServer server) {
         try {
-            return games.brennan.dungeontrain.event.UploadConsent.machine(server);
+            return UploadConsent.machine(server);
         } catch (Throwable t) {
             return false;
         }

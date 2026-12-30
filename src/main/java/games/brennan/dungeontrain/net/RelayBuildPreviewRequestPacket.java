@@ -10,6 +10,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+import java.util.UUID;
+
 /**
  * Client → server: the blocks of one relay build, to draw it rather than to install it.
  *
@@ -53,6 +55,13 @@ public record RelayBuildPreviewRequestPacket(int relayId, String ownerUuid, bool
     public static void handle(RelayBuildPreviewRequestPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player) || player.getServer() == null) return;
+            UUID asker = player.getUUID();
+            if (!PreviewSlots.SHARED.tryTake(asker)) {
+                // Answered like a relay that is busy: the client asks again in a few seconds.
+                DungeonTrainNet.sendTo(player, RelayBuildPreviewPacket.of(packet.relayId, packet.seq, new int[0],
+                    new BuilderRelayPreview.Attempt(null, true)));
+                return;
+            }
             ServerLevel level = player.getServer().overworld();
             String owner = BuilderProfileRequestPacket.viewedOwner(player, packet.ownerUuid);
             boolean live = BuilderProfileRequestPacket.liveRequested(packet.live);
@@ -60,6 +69,7 @@ public record RelayBuildPreviewRequestPacket(int relayId, String ownerUuid, bool
                 // A version from the relay's history: seq > 0 is that seq, -1 is the newest frame
                 // along with the index of every seq — what the previewer's arrows page through.
                 BuilderRelayPreview.fetchVersion(player, level, packet.relayId, live, Math.max(0, packet.seq))
+                    .whenComplete((v, error) -> PreviewSlots.SHARED.release(asker))
                     .thenAccept(v -> player.getServer().execute(() -> {
                         if (player.hasDisconnected()) return;
                         // An index ask with no history answers as -1, never 0: 0 is the build as it
@@ -72,6 +82,7 @@ public record RelayBuildPreviewRequestPacket(int relayId, String ownerUuid, bool
                 return;
             }
             BuilderRelayPreview.fetch(player, level, packet.relayId, owner, live)
+                .whenComplete((attempt, error) -> PreviewSlots.SHARED.release(asker))
                 .thenAccept(attempt -> player.getServer().execute(() -> {
                     if (player.hasDisconnected()) return;
                     // An answer always goes back, "nothing to draw" included: the client is holding

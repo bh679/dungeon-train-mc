@@ -1,11 +1,13 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.editor.EditorAuthority;
 import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
@@ -29,6 +31,9 @@ public record ManualSpawnRequestPacket() implements CustomPacketPayload {
     }
 
     public static void handle(ManualSpawnRequestPacket packet, IPayloadContext ctx) {
-        ctx.enqueueWork(TrainCarriageAppender::requestManualSpawn);
+        ctx.enqueueWork(() -> {
+            if (!(ctx.player() instanceof ServerPlayer player) || !EditorAuthority.canManage(player)) return;
+            TrainCarriageAppender.requestManualSpawn();
+        });
     }
 }

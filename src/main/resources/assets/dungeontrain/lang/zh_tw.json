@@ -7014,6 +7014,7 @@
   "chat.dungeontrain.custom_content.now_disabled": "%s 關閉了本世界的自訂列車內容。新車廂將使用內建設計。",
   "chat.dungeontrain.custom_content.already_kept": "本世界的自訂列車內容已經是開啟狀態。",
   "chat.dungeontrain.custom_content.already_disabled": "本世界的自訂列車內容已經是關閉狀態。",
+  "chat.dungeontrain.host_or_op_only": "在這裡，只有房主或管理員才能這樣做。",
   "chat.dungeontrain.custom_content.dev_ignored": "自訂列車內容保持開啟，本局仍然計入（開發版）。",
   "chat.dungeontrain.lucky_loot.bonus": "好運！這個箱子裡多出了 %s 件物品。",
   "chat.dungeontrain.lucky_loot.vase_bonus": "好運！這個陶罐裡多掉出了一件物品。",

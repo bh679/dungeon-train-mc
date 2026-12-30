@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import games.brennan.dungeontrain.cheat.ActionReach;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.event.CheatDetectionEvents;
@@ -26,8 +27,11 @@ import net.minecraft.server.level.ServerPlayer;
  * is one. The {@code /dungeontrain} root is gated at permission level 2, so in
  * an ordinary Survival world without cheats the whole tree is invisible and a
  * clicked link dead-ends in "Unknown or incomplete command". The player this
- * command exists for is precisely that player. It is also consistent with the
- * prompt itself, which any player may answer.</p>
+ * command exists for is precisely that player.</p>
+ *
+ * <p>{@code on} and {@code off} belong to the world's host (cheats or not), an operator, or the
+ * console ({@link ActionReach}): the switch changes the train for everyone, and {@code on} makes the
+ * whole world Free Play for good. A guest can only ask for the status.</p>
  *
  * <p><b>Must stay in {@code CommandAllowlist.ALLOWED_ROOTS}.</b> This is what the
  * "turn it off" link runs, and {@code on} asks its own Free Play question.</p>
@@ -42,8 +46,10 @@ public final class CustomContentCommand {
             .then(Commands.literal("status")
                 .executes(ctx -> runStatus(ctx.getSource())))
             .then(Commands.literal("on")
+                .requires(ActionReach::answersForWorld)
                 .executes(ctx -> runOn(ctx.getSource())))
             .then(Commands.literal("off")
+                .requires(ActionReach::answersForWorld)
                 .executes(ctx -> runSet(ctx.getSource(), CustomContentChoice.DISABLE)))
             .executes(ctx -> runStatus(ctx.getSource())));
     }
