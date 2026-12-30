@@ -14,7 +14,9 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SubLevelPoseFitTest {
@@ -87,6 +89,22 @@ class SubLevelPoseFitTest {
         assertFalse(SubLevelPoseFit.overlaps(box, trainAt(0.1), beam, SINK));
         assertFalse(SubLevelPoseFit.blockedAtBoth(box, trainAt(0.0), trainAt(0.1), beam, SINK));
         assertTrue(SubLevelPoseFit.blockedAtBoth(box, trainAt(0.0), trainAt(0.0), beam, SINK));
+    }
+
+    @Test
+    void theServerCrawlsWhileItsClientDoesWhereverThatIs() {
+        assertEquals(Boolean.TRUE, SubLevelPoseFit.followed(false, true, true));
+        assertEquals(Boolean.FALSE, SubLevelPoseFit.followed(false, false, true));
+        assertEquals(Boolean.TRUE, SubLevelPoseFit.followed(false, true, false), "under a block of the world");
+        assertEquals(Boolean.FALSE, SubLevelPoseFit.followed(false, false, false), "under a block of the world");
+    }
+
+    @Test
+    void onceTheClientIsUpTheServerFollowsByATrainAndTheGameDecidesElsewhere() {
+        assertEquals(Boolean.TRUE, SubLevelPoseFit.followed(true, false, true));
+        assertEquals(Boolean.TRUE, SubLevelPoseFit.followed(true, true, true));
+        assertNull(SubLevelPoseFit.followed(true, false, false));
+        assertNull(SubLevelPoseFit.followed(true, true, false));
     }
 
     @Test
