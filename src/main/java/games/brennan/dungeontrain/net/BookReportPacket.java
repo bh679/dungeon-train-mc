@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.net;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.BookIdentity;
 import games.brennan.dungeontrain.discord.BookReportReporter;
-import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.event.UploadConsent;
 import games.brennan.dungeontrain.narrative.BookCopy;
 import games.brennan.dungeontrain.narrative.BookReportTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -25,7 +25,7 @@ import java.util.Optional;
  * stale or spoofed report (book thrown / swapped mid-read) silently. On a match it ALWAYS stamps
  * {@link BookReportTag} on the stack — so the control reads as reported and goes inert on reopen
  * even offline — and only then, gated on the player's network consent
- * ({@link NetworkConsentMirror#isGranted}, the same fail-closed rule every reporter uses), hands
+ * ({@link UploadConsent#allowed}, the same fail-closed rule every reporter uses), hands
  * off to {@link BookReportReporter} for the relay POST.</p>
  *
  * <p>Player-written {@code shared} books only, enforced here and not just client-side, so a
@@ -77,7 +77,8 @@ public record BookReportPacket(String bookType, String bookId) implements Custom
 
             // Per-player, fail-closed: the report only leaves the machine with the same network
             // consent that gates every other reporter. No consent → local stamp only, no relay POST.
-            if (!NetworkConsentMirror.isGranted(player)) return;
+            if (!UploadConsent.allowed(player)) return;
+            if (!PacketLimits.BOOK_ACTION.allow(player.getUUID())) return;
             BookReportReporter.report(player.getUUID(), player.getName().getString(), packet);
         });
     }

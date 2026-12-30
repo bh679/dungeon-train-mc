@@ -1,9 +1,10 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.OffRecordWorld;
 import games.brennan.dungeontrain.client.modrec.ModRecState;
 import games.brennan.dungeontrain.discord.ModRecommendReporter;
-import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.event.UploadConsent;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -24,7 +25,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * ⚠ icon exists only on tiles for mods that are actually installed.</p>
  *
  * <p>The server gates on the same per-player, fail-closed network consent as every other player
- * report ({@link NetworkConsentMirror#isGranted}) and hands off to {@link ModRecommendReporter}.
+ * report ({@link UploadConsent#allowed}) and hands off to {@link ModRecommendReporter}.
  * The comment is player free-text: it goes to the private Discord survey channel and nowhere
  * else — see the reporter for the split.</p>
  */
@@ -66,7 +67,8 @@ public record ModRecommendPacket(String modId, String displayName, String commen
             // A recommendation is entirely voluntary feedback about the player's own setup, so it
             // rides the same consent gate as the rest of the outbound player data. No consent →
             // drop silently; the client has already thanked them either way.
-            if (!NetworkConsentMirror.isGranted(player)) return;
+            if (OffRecordWorld.isApart() || !UploadConsent.allowed(player)) return;
+            if (!PacketLimits.MOD_RECOMMEND.allow(player.getUUID())) return;
             ModRecommendReporter.report(player, packet);
         });
     }
