@@ -72,11 +72,16 @@ public final class CinematicProbe {
     private static double walkStartY = 80;
     private static boolean keepMobs;
     private static final int LANDING_TIMEOUT = 14000;
+    /** Only a walk along the roof during a shot, then a shot left to run its full length. */
+    private static final boolean WALK_ONLY = "walk".equals(System.getProperty(PROPERTY));
     private static final boolean VARIETY = "variety".equals(System.getProperty(PROPERTY));
     private static final double[] VARIETY_DISTANCES = {11, 22, 33, 44, 60};
     private static final boolean FIRST_BOOT_WEAK = System.getProperty("dungeontrain.cinematicPretendWeak") != null;
     private static String wantShot;
     private static int strides;
+    private static final double WALK_KEEPS = 12.0;
+    private static ClientSubLevel walkCarriage;
+    private static double walkFromX;
     private static int closedAt = -1;
     private static int firstCarriage = Integer.MIN_VALUE;
 
@@ -113,6 +118,16 @@ public final class CinematicProbe {
             }
             return s;
         }
+        if (WALK_ONLY) {
+            s.add(new Step("live", () -> {
+                LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
+                command("item replace entity @s armor.head with dungeontrain:live_headpiece");
+            }, live::broadcastingLive, 2400));
+            addRoofWalk(s);
+            s.add(new Step("full-length", () -> LiveFeedClientConfig.setCinematicShots(CinematicShots.AUTO),
+                () -> CinematicShotDirector.status().equals("waiting: after TIME"), 3600));
+            return s;
+        }
         if (FIRST_BOOT_WEAK) {
             // A launch that pretends the computer is weak: only the row the first boot left behind.
             s.add(new Step("first-boot-weak-row", () -> {
@@ -131,10 +146,12 @@ public final class CinematicProbe {
         s.add(new Step("auto-shot-starts", () -> { }, CinematicShotDirector::shooting, 2400));
         s.add(wait("auto-shot-mid", 60));
         s.add(new Step("auto-shot-ends-on-time", () -> wantShot = "screen-during-auto-shot",
-            () -> !CinematicShotDirector.shooting(), 400));
+            () -> !CinematicShotDirector.shooting(), 600));
+        addRoofWalk(s);
         s.add(new Step("high-shot-starts", () -> LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH),
             CinematicShotDirector::shooting, 2400));
         s.add(wait("high-shot-mid", 100));
+        s.add(new Step("before-mob-starts", () -> { }, CinematicShotDirector::shooting, 2400));
         s.add(new Step("mob-cuts", () -> {
                 keepMobs = true;
                 command("summon minecraft:zombie ~4 ~ ~ {NoAI:1b,PersistenceRequired:1b}");
@@ -145,6 +162,7 @@ public final class CinematicProbe {
             },
             CinematicShotDirector::shooting, 2400));
         s.add(wait("after-mob-mid", 40));
+        s.add(new Step("before-menu-starts", () -> { }, CinematicShotDirector::shooting, 2400));
         s.add(new Step("menu-cuts", () -> mc.setScreen(new InventoryScreen(mc.player)),
             () -> !CinematicShotDirector.shooting(), 60));
         s.add(new Step("after-menu-starts", () -> mc.setScreen(null), CinematicShotDirector::shooting, 2400));
@@ -154,18 +172,67 @@ public final class CinematicProbe {
             LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
             strides = 0;
         }, CinematicProbe::walk, MAX_STRIDES * 20 + 100));
-        s.add(new Step("closed-carriage-no-shot", () -> { }, CinematicShotDirector::shooting, 700));
-        s.add(new Step("roof-shot-starts", () -> command("tp @s ~ ~6 ~"), CinematicShotDirector::shooting, 2400));
-        s.add(wait("roof-shot-mid", 100));
+        s.add(new Step("closed-carriage-no-shot", () -> { }, CinematicShotDirector::shooting, 300));
         s.add(new Step("ui-auto", () -> row(CinematicShots.AUTO, false, "row-auto"), () -> wantShot == null, 100));
         s.add(new Step("ui-high", () -> row(CinematicShots.HIGH, false, "row-high"), () -> wantShot == null, 100));
         s.add(new Step("ui-off", () -> row(CinematicShots.OFF, false, "row-off"), () -> wantShot == null, 100));
         return s;
     }
 
+    private static void addRoofWalk(List<Step> s) {
+        Minecraft mc = Minecraft.getInstance();
+        s.add(new Step("to-roof", () -> {
+            LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
+            command("tp @s ~-5 ~6 ~");
+        }, () -> timer > 30, 60));
+        s.add(new Step("roof-shot-starts", CinematicProbe::logPlace, CinematicShotDirector::shooting, 2400));
+        s.add(wait("roof-shot-mid", 60));
+        // Walking on, past the 7 blocks that used to end a shot, must keep the same shot running...
+        s.add(new Step("walk-keeps-shot", CinematicProbe::startWalking,
+            () -> CinematicShotDirector.shooting() && walked() >= WALK_KEEPS, 160));
+        // ...until the player is too far from where it was framed.
+        s.add(new Step("walk-far-cuts", () -> { }, () -> !CinematicShotDirector.shooting(), 160));
+        s.add(new Step("stop-walking", () -> {
+            mc.options.keyUp.setDown(false);
+            mc.options.keyJump.setDown(false);
+            logPlace();
+        }, () -> true, 20));
+    }
+
     private static Step wait(String name, int ticks) {
         int[] left = {ticks};
         return new Step(name, () -> { }, () -> --left[0] <= 0, ticks + 20);
+    }
+
+    /** What the finder says about where the player stands, to explain a shot that never starts. */
+    private static void logPlace() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        ClientSubLevel carriage = CinematicShotFinder.carriageUnder(mc.level, mc.player);
+        LOGGER.info("[DungeonTrain] CINEMATIC PROBE place at {} onTrain={} scan={} underTerrain={}",
+            mc.player.position(), carriage != null,
+            carriage == null ? null : CinematicShotFinder.scan(carriage, mc.player),
+            games.brennan.dungeontrain.wind.TrainExposure.underTerrain(mc.player));
+    }
+
+    /** Hold forward, facing the back of the train, and remember where on the carriage that began. */
+    private static void startWalking() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        walkCarriage = CinematicShotFinder.carriageUnder(mc.level, mc.player);
+        if (walkCarriage == null) return;
+        walkFromX = CinematicShotFinder.feetLocal(walkCarriage, mc.player).x;
+        mc.player.setYRot(90f);
+        // Jumping gets over whatever stands on the roof, and a jump must not end the shot either.
+        mc.options.keyUp.setDown(true);
+        mc.options.keyJump.setDown(true);
+    }
+
+    /** Blocks walked along the train since {@link #startWalking}, the train's own movement left out. */
+    private static double walked() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || walkCarriage == null || walkCarriage.isRemoved()) return 0;
+        return Math.abs(CinematicShotFinder.feetLocal(walkCarriage, mc.player).x - walkFromX);
     }
 
     /** One stride a second down the train until the player is inside a closed carriage. */
@@ -292,9 +359,13 @@ public final class CinematicProbe {
         if (step.name().endsWith("-starts") && mc.screen != null) mc.setScreen(null);
         boolean done = step.done().getAsBoolean();
         if (!done && timer < step.timeout()) return;
-        LOGGER.info("[DungeonTrain] CINEMATIC PROBE {} {} after {} ticks at {} status='{}' carriage={} closedAt={}",
+        LOGGER.info("[DungeonTrain] CINEMATIC PROBE {} {} after {} ticks at {} status='{}' carriage={} closedAt={} walked={}",
             step.name(), done ? "ok" : "TIMEOUT", timer, System.currentTimeMillis(), CinematicShotDirector.status(),
-            VersionHudOverlay.carriageIndex(), closedAt);
+            VersionHudOverlay.carriageIndex(), closedAt, Math.round(walked()));
+        if (!done && step.name().equals("live")) {
+            LOGGER.warn("[DungeonTrain] CINEMATIC PROBE stopped: the stream never started (is networkConsent GRANTED?)");
+            index = STEPS.size() - 1;
+        }
         next();
     }
 
