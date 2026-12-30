@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import games.brennan.dungeontrain.cheat.ConfigReset;
 import games.brennan.dungeontrain.cheat.DtConfigIntegrity;
+import games.brennan.dungeontrain.cheat.DtConfigIntegrity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -38,7 +39,8 @@ public final class FixConfigCommand {
 
     private static int run(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
-        ConfigReset.Result result = ConfigReset.run(FMLPaths.CONFIGDIR.get());
+        ConfigReset.Result result = ConfigReset.run(FMLPaths.CONFIGDIR.get(),
+            DtConfigIntegrity.worldConfigDir(source.getServer()));
         if (!result.success()) {
             source.sendFailure(Component.translatable("command.dungeontrain.fix_config.fail",
                 String.join(", ", result.failed())));
