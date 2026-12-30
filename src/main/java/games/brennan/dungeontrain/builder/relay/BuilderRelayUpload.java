@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.builder.BuilderSave;
 import games.brennan.dungeontrain.building.BuildingUpload;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.discord.BuildSubmitReporter;
+import games.brennan.dungeontrain.editor.EditorAuthority;
 import games.brennan.dungeontrain.editor.TemplateLootPrefabs;
 import games.brennan.dungeontrain.editor.TemplateSidecars;
 import games.brennan.dungeontrain.editor.relay.EditorRelayWrite;
@@ -649,8 +650,10 @@ public final class BuilderRelayUpload {
         DungeonTrainWorldData data = DungeonTrainWorldData.get(level);
         String key = data.builderRelayBuilds().keyForRelayId(relayId);
         BuilderRelayBuilds.Entry entry = key == null ? null : data.builderRelayBuilds().get(key);
-        if (entry == null || entry.secret().isEmpty()) {
-            // This world has no secret for the build. Recover one rather than refuse — see adopt().
+        if (entry == null || entry.secret().isEmpty() || !EditorAuthority.canManage(player)) {
+            // This world has no secret for the build, or the asker is a guest in it: the world's record
+            // says nothing about whose build it is, and the secret is the whole authority over it.
+            // Recover one rather than refuse — see adopt(), which asks for proof of who they are.
             return adopt(player, relayId, refused, action);
         }
         return action.run(key, entry, BuilderRelayBuilds.kindOfKey(key));

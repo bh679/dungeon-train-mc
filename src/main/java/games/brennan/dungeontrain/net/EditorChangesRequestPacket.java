@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.net;
 
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.editor.EditorAuthority;
 import games.brennan.dungeontrain.editor.EditorDirtyCheck;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
@@ -40,6 +41,7 @@ public record EditorChangesRequestPacket(String categoryId, String modelId) impl
     public static void handle(EditorChangesRequestPacket packet, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
+            if (!EditorAuthority.canManage(player)) return;
             MinecraftServer server = player.getServer();
             if (server == null) return;
             ServerLevel overworld = server.overworld();
