@@ -27,6 +27,11 @@ final class ShownBooks<K> {
         return shelvesShowing.containsKey(id);
     }
 
+    /** Every book some shelf shows, as a read-only view. */
+    Set<Integer> books() {
+        return java.util.Collections.unmodifiableSet(shelvesShowing.keySet());
+    }
+
     /** {@code shelf} now shows exactly {@code ids}; none at all forgets the shelf. */
     void put(K shelf, Set<Integer> ids) {
         Set<Integer> now = Set.copyOf(ids);

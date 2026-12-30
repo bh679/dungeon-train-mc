@@ -49,8 +49,7 @@ public final class PendingBookPicker {
      * Claim the right to fire an exhausted-window refresh, at most once per
      * {@link #EXHAUSTED_REFRESH_RETRY_MS}. Returns whether the caller may fetch.
      *
-     * <p>BOTH exhausted-window refreshes go through this — the pre-select one that decides whether to
-     * defer, and the post-serve prefetch. The prefetch used to be ungated, so once a player's window
+     * <p>Every pickup-driven refresh goes through this. One used to be ungated, so once a player's window
      * was exhausted it fired a relay request on essentially every book pickup (only
      * {@link SharedBookPool#refreshAsync}'s in-flight flag held it back), every one of them returning
      * nothing new. That is not an edge case for the players it hits hardest: the snapshot is
@@ -63,7 +62,12 @@ public final class PendingBookPicker {
      * <p>Package-private and clock-injected so the throttle can be tested without a server.</p>
      */
     static boolean claimRefreshSlot(long now) {
-        if (now - lastExhaustedRefreshMs <= EXHAUSTED_REFRESH_RETRY_MS) return false;
+        return claimRefreshSlot(now, EXHAUSTED_REFRESH_RETRY_MS);
+    }
+
+    /** {@link #claimRefreshSlot(long)} with the gap to leave since the last refresh. */
+    static boolean claimRefreshSlot(long now, long gapMs) {
+        if (now - lastExhaustedRefreshMs <= gapMs) return false;
         lastExhaustedRefreshMs = now;
         return true;
     }
@@ -144,17 +148,6 @@ public final class PendingBookPicker {
         SharedBookPool.PoolBook book = chosen.get();
         writeContent(stack, book);
         claim(player, stack, book.id(), book.authorToken(), book.author());
-
-        // Serving that book may have just drained the window — pull the next tier now so the NEXT pickup
-        // already has fresh content waiting (the pre-select guard in pick then has nothing to wait for).
-        // Throttled on the SAME budget as that guard: ungated, this fired once per pickup for as long
-        // as the window stayed exhausted. See claimRefreshSlot.
-        PlayerRunState run = player.getData(ModDataAttachments.PLAYER_RUN_STATE.get());
-        if (windowExhaustedFor(run::wasServed) && claimRefreshSlot(System.currentTimeMillis())) {
-            SharedBookPool.refreshAsync(WorldLanguage.hostLocale(player.getServer()),
-                    WorldLanguage.hostUuidConsented(player.getServer()),
-                    WorldLanguage.hostFetchesKidSafeBooks(player.getServer()));
-        }
         return true;
     }
 
@@ -177,28 +170,6 @@ public final class PendingBookPicker {
 
         if (SharedBookPool.isEmpty()) return Optional.empty();
 
-        // Window exhausted for this player? Pull the relay's next weight tier BEFORE selecting, and if
-        // that fetch is in flight, defer rather than resolving — otherwise the selector can only relax
-        // and re-serve a book they just had, which is precisely the repeat we are trying to avoid. The
-        // 1s inventory sweep retries, so the book resolves a moment later out of the FRESH window.
-        // A failed/unreachable fetch clears the in-flight flag, so this can never wedge: the next sweep
-        // falls through and serves a repeat rather than leaving a built-in book forever.
-        if (windowExhaustedFor(served)) {
-            // Defer only while a fresh window is genuinely on its way. Refresh at most once per
-            // EXHAUSTED_REFRESH_RETRY_MS: when a COMPLETED refresh brought nothing new (a small or
-            // fully-served pool — the relay has no fresh tier to give), fall through so the selector
-            // can relax to a repeat. Previously this re-fired a fetch and deferred on EVERY sweep,
-            // wedging pending placeholders forever as unburnable built-in books once the whole pool
-            // had been served (observed against a 3-book test pool).
-            if (SharedBookPool.isRefreshInFlight()) return Optional.empty();
-            if (claimRefreshSlot(System.currentTimeMillis())) {
-                SharedBookPool.refreshAsync(WorldLanguage.hostLocale(server),
-                        WorldLanguage.hostUuidConsented(server),
-                        WorldLanguage.hostFetchesKidSafeBooks(server));
-                if (SharedBookPool.isRefreshInFlight()) return Optional.empty();
-            }
-            // Recent refresh already completed with nothing new — fall through; selector relaxes.
-        }
         SharedBookSelector.PlayerContext ctx = new SharedBookSelector.PlayerContext(
             // THIS holder's locale, not the world/host language: the pool is host-scoped at fetch time,
             // but which of those books count as "my language" is per-player.
@@ -236,18 +207,27 @@ public final class PendingBookPicker {
         // pickup waits (the 1s sweep retries) while a still-empty one is on its way, so a newly added
         // language gets its share from the first book rather than after a few.
         List<SharedBookPool.PoolBook> pool = SharedBookPool.snapshot();
+        String fallbackFamily = BookLanguages.fallbackFamilyFor(ctx.readingFamilies().keySet());
+        int languageLeft = languageLeft(player, ctx, run, pool, fallbackFamily);
+        boolean wait = refillAndMaybeWait(player, ctx, pool, languageLeft, served, now);
         if (ctx.readingFamilies().size() > 1) {
             List<List<SharedBookPool.PoolBook>> windows = readingWindows(player, ctx, kidSafeFetch, now);
             if (windows == null) return Optional.empty();
             pool = SharedBookSelector.withWindows(pool, windows);
         }
-        String fallbackFamily = BookLanguages.fallbackFamilyFor(ctx.readingFamilies().keySet());
         if (fallbackFamily == null) BookLanguages.refreshIfStale(kidSafeFetch, now);
         List<SharedBookPool.PoolBook> fallback = FallbackBookPool.snapshot(fallbackFamily);
-        if (SharedBookSelector.needsFallbackFetch(pool, fallbackFamily, fallback, ctx)
+        if (SharedBookSelector.needsFallbackFetch(pool, fallbackFamily, fallback, ctx, languageLeft)
                 && claimFallbackRefreshSlot(fallbackFamily, now)) {
             FallbackBookPool.refreshAsync(fallbackFamily,
                     WorldLanguage.hostUuidConsented(server), kidSafeFetch);
+        }
+        // After the fetch above, so the other language is loaded by the time the wait is over. With nothing
+        // unread loaded either, wait for that fetch too: resolving now could only repeat a book.
+        if (wait || (FallbackBookPool.isInFlight(fallbackFamily)
+                && SharedBookSelector.usable(pool, ctx) == 0
+                && SharedBookSelector.needsFallbackFetch(pool, fallbackFamily, fallback, ctx, languageLeft))) {
+            return Optional.empty();
         }
         long seed = seedFor(ow, uuid, seedStack);
         // Favourite Author: a share of books come from the authors this player follows, while any are unread.
@@ -255,12 +235,89 @@ public final class PendingBookPicker {
             games.brennan.dungeontrain.trainperks.follow.FavouriteAuthorBooks.pick(player, ctx, seed);
         // Book replies: sometimes the next reply in a chain this player has been reading.
         if (chosen.isEmpty()) chosen = games.brennan.dungeontrain.narrative.reply.ReplyLoot.pick(uuid, ctx, seed);
-        if (chosen.isEmpty()) chosen = SharedBookSelector.select(pool, fallbackFamily, fallback, ctx, seed);
+        if (chosen.isEmpty()) {
+            chosen = SharedBookSelector.select(pool, fallbackFamily, fallback, ctx, languageLeft, seed);
+            logOtherLanguage(player, ctx, chosen, fallbackFamily, pool, languageLeft);
+        }
         // Empty here is defensive only. The selector relaxes its per-life dedup on exhaustion, so it
         // yields a book whenever the pool has one — the built-in placeholder therefore survives ONLY when
         // the relay is unreachable / has no approved books, never merely because this player has already
         // seen everything.
         return chosen;
+    }
+
+    /**
+     * Unread books left for this player across every language they read, beyond what is already handed out
+     * or on a shelf — the whole language, not the window ({@link BookSupply}). 0, meaning "judge by the
+     * window", when the window holds nothing in their language: the relay is serving them another one.
+     */
+    private static int languageLeft(ServerPlayer player, SharedBookSelector.PlayerContext ctx,
+                                    PlayerRunState run, List<SharedBookPool.PoolBook> window,
+                                    String fallbackFamily) {
+        if (!SharedBookSelector.holdsReadingLanguage(window, ctx)) return 0;
+        MinecraftServer server = player.getServer();
+        String hostFamily = LanguageFamily.of(WorldLanguage.hostLocale(server));
+        // The relay counted for the host only; anyone else is estimated from the language's total.
+        boolean isHost = WorldLanguage.hostUuidConsented(server)
+                .equals(player.getUUID().toString().replace("-", ""));
+        int read = SharedBookReadMirror.count(player);
+        int unread = 0;
+        for (String family : ctx.readingFamilies().keySet()) {
+            boolean hosts = family.equals(hostFamily);
+            unread = BookSupply.plus(unread, BookSupply.languageUnread(
+                    hosts && isHost ? SharedBookPool.hostUnread() : -1,
+                    hosts ? SharedBookPool.approvedTotal() : BookLanguages.totalOf(family, BookLanguages.families()),
+                    read));
+        }
+        int outstanding = BookSupply.outstanding(run.servedBookIds(), ShelfBookLoader.shownIds(),
+                FallbackBookPool.snapshot(fallbackFamily).stream().map(SharedBookPool.PoolBook::id)
+                        .collect(java.util.stream.Collectors.toSet()),
+                id -> SharedBookReadMirror.has(player, id));
+        return BookSupply.left(unread, outstanding, SharedBookPool.lastFetchBroughtNew());
+    }
+
+    /** When each player's window last ran dry, for {@link BookSupply#shouldWait}. Server thread only. */
+    private static final java.util.Map<java.util.UUID, Long> DRY_SINCE = new java.util.HashMap<>();
+
+    /**
+     * Load the next books before the window runs out, and say whether this pickup should wait for them.
+     * A caller told to wait leaves the stand-in pending; the 1s sweep retries, so the book resolves a
+     * moment later out of the fresh window instead of as a repeat or in another language. The wait is
+     * bounded ({@link BookSupply#MAX_WAIT_MS}), so an unreachable relay can never wedge a stand-in.
+     */
+    private static boolean refillAndMaybeWait(ServerPlayer player, SharedBookSelector.PlayerContext ctx,
+                                              List<SharedBookPool.PoolBook> window, int languageLeft,
+                                              IntPredicate served, long now) {
+        boolean theirs = SharedBookSelector.holdsReadingLanguage(window, ctx);
+        int usable = SharedBookSelector.usable(window, ctx);
+        // A window in another language (the relay had none of theirs) counts as empty once all of it is served.
+        boolean refill = theirs ? BookSupply.wantsRefill(usable, languageLeft) : windowExhaustedFor(served);
+        if (refill && !SharedBookPool.isRefreshInFlight()
+                && claimRefreshSlot(now, BookSupply.refillGap(SharedBookPool.lastFetchBroughtNew()))) {
+            MinecraftServer server = player.getServer();
+            SharedBookPool.refreshAsync(WorldLanguage.hostLocale(server),
+                    WorldLanguage.hostUuidConsented(server),
+                    WorldLanguage.hostFetchesKidSafeBooks(server));
+        }
+        if (!theirs) return refill && SharedBookPool.isRefreshInFlight();
+        if (usable > 0) {
+            DRY_SINCE.remove(player.getUUID());
+            return false;
+        }
+        long dryFor = now - DRY_SINCE.computeIfAbsent(player.getUUID(), u -> now);
+        return BookSupply.shouldWait(usable, languageLeft, dryFor);
+    }
+
+    /** Say why a player was given a book in a language they do not read. */
+    private static void logOtherLanguage(ServerPlayer player, SharedBookSelector.PlayerContext ctx,
+                                         Optional<SharedBookPool.PoolBook> chosen, String fallbackFamily,
+                                         List<SharedBookPool.PoolBook> pool, int languageLeft) {
+        if (chosen.isEmpty() || SharedBookSelector.holdsReadingLanguage(List.of(chosen.get()), ctx)) return;
+        int usable = SharedBookSelector.usable(pool, ctx);
+        LOGGER.debug("[DungeonTrain] PlayerBook: book {} for {} is in another language ({}): {} unread loaded, "
+                        + "{} left in {}, share {}", chosen.get().id(), player.getName().getString(),
+                chosen.get().lang(), usable, languageLeft, ctx.readingFamilies().keySet(),
+                SharedBookSelector.fallbackShare(Math.max(languageLeft, usable), fallbackFamily, ctx));
     }
 
     /**

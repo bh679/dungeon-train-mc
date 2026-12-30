@@ -90,6 +90,31 @@ final class SharedBookSelectorFallbackMixTest {
     }
 
     @Test
+    @DisplayName("window drained but the language has plenty left → never the fallback, and no fetch for it")
+    void drainedWindowIsNotADrainedLanguage() {
+        List<PoolBook> pool = List.of(book(1, "en_us", "Anglo"), book(2, "en_us", "Saxon"));
+        List<PoolBook> zh = List.of(book(FALLBACK_ID, "zh_cn", "Li"));
+        PlayerContext ctx = player("en_us", id -> id < FALLBACK_ID, false);
+        for (long seed = 0; seed < 400; seed++) {
+            assertTrue(SharedBookSelector.select(pool, "zh", zh, ctx, 28_000, seed).orElseThrow().id() < FALLBACK_ID);
+        }
+        assertFalse(SharedBookSelector.needsFallbackFetch(pool, "zh", List.of(), ctx, 28_000));
+        assertEquals(FALLBACK_ID, SharedBookSelector.select(pool, "zh", zh, ctx, 0, 1L).orElseThrow().id(),
+                "language really finished → the fallback, as before");
+    }
+
+    @Test
+    @DisplayName("usable counts only unread, unserved, in-language books by others that pass the filters")
+    void usableCount() {
+        PlayerContext ctx = new PlayerContext("uk_ua", id -> id == 100, id -> id == 101, id -> 0, 0, 10,
+                true, false, SharedBookSelector.isOwnBy(ME));
+        List<PoolBook> pool = new ArrayList<>(ukPool(4, 2)); // 100 read, 101 served, 102 + 103 usable, 1 + 2 own
+        pool.add(book(200, "de_de", "X"));
+        pool.add(book(201, "uk_ua", "NotForKids", false));
+        assertEquals(2, SharedBookSelector.usable(pool, ctx));
+    }
+
+    @Test
     @DisplayName("5 left → about half the picks are the fallback language")
     void halfwayIsHalf() {
         PlayerContext ctx = player("uk_ua", id -> false, false);
