@@ -1,0 +1,15 @@
+{
+  "id": "lectern-fix",
+  "version": "0.3015.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Lectern fix",
+  "summary": "A small lectern fix.",
+  "highlights": [],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
