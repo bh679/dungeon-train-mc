@@ -15,6 +15,7 @@ import games.brennan.dungeontrain.train.ContentsFlip;
 import games.brennan.dungeontrain.train.PendingContentsEntitySpawn;
 import games.brennan.dungeontrain.train.TrainTransformProvider;
 import games.brennan.dungeontrain.train.Trains;
+import games.brennan.dungeontrain.train.chatplant.PlantTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Vec3i;
@@ -135,7 +136,8 @@ public final class MemorialRooms {
         if (room == null) return;
         try {
             MemorialRoomDresser.dress(level, room.site().floor(), room.flip(), room.book(), readerLocale(level, room),
-                MemorialHeadstone.roll(room.book().id() * 31L + room.site().carriage()));
+                MemorialHeadstone.roll(room.book().id() * 31L + room.site().carriage()),
+                (pos, plant, name, lift) -> PlantTags.await(level, room.site().train(), room.site().anchor(), pos, plant, name, lift));
         } catch (RuntimeException e) {
             ROOMS.remove(key);
             LOGGER.warn("[DungeonTrain] Memorial in carriage {} could not be finished", room.site().carriage(), e);

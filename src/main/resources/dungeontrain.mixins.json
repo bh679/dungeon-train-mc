@@ -219,6 +219,7 @@
     "TreeGrowthMixin",
     "FungusGrowthMixin",
     "MushroomGrowthMixin",
+    "SentMushroomStaysMixin",
     "WetSpongeBlockMixin",
     "FastPaintingStampSurviveMixin",
     "ForcedConnectShapeMixin",

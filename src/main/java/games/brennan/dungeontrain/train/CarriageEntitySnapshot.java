@@ -82,6 +82,7 @@ public final class CarriageEntitySnapshot {
      */
     private static final Set<String> EXCLUDED_TYPES = Set.of(
             "dungeontrain:riding_trader",
+            "dungeontrain:plant_tag",
             "minecraft:wither",
             "minecraft:ender_dragon");
 
