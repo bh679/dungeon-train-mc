@@ -57,6 +57,30 @@ public final class TributeChests {
     }
 
     /**
+     * {@code contents} is {@code player}'s chest from now on, written by the next {@link #flush}: for what a hopper
+     * brings, item by item. False (nothing changed) while an earlier held chest can't be written.
+     */
+    static boolean hold(UUID player, String key, TributeChestContents contents, HolderLookup.Provider registries) {
+        boolean ok = TributeChestStore.DEFAULT.hold(player, key, contents.toTag(registries));
+        CHEAPEST.remove(cacheKey(player, key));
+        if (ok) PlayerBackupEvents.keptChestChanged(player);
+        return ok;
+    }
+
+    /**
+     * Write what hoppers brought {@code player}'s chest since it was last written. Call it before anything the
+     * items came from is saved: their Ender Chest, or the record of their visit. Costs nothing when nothing waits.
+     */
+    public static boolean flush(UUID player) {
+        return TributeChestStore.DEFAULT.flush(player);
+    }
+
+    /** {@link #flush} as {@code player}'s visit ends: what can't be written now is kept to be stored later. */
+    public static boolean flushOrOwe(UUID player) {
+        return TributeChestStore.DEFAULT.flushOrOwe(player);
+    }
+
+    /**
      * {@link #save} failed and {@code player} is leaving their chest: keep {@code contents} to be stored the next
      * time the chest is read ({@link TributeChestStore#owe}). False when that could not be written either.
      */
@@ -181,6 +205,7 @@ public final class TributeChests {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         CHEAPEST.clear();
+        TributeChestStore.DEFAULT.flushAll();
         TributeChestStore.DEFAULT.clearCache();
     }
 }

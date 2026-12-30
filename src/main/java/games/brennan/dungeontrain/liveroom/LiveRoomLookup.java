@@ -8,11 +8,11 @@ public interface LiveRoomLookup {
 
     enum State {
         /**
-         * Not looking: a gate said no, another lookup is already running, or the relay refused the
-         * ticket. The room is a normal one.
+         * Not looking: a gate said no, another lookup is already running, no room ticket could be
+         * had, or the relay refused the ticket. The room is a normal one.
          */
         SOLO,
-        /** Asked; the relay has not answered yet (or cannot be reached: it keeps trying, slowly). */
+        /** Asked, or still getting a room ticket; the relay has not answered yet (or cannot be reached: it keeps trying, slowly). */
         LOOKING,
         /** The relay is holding the request. Someone may still turn up. */
         NOBODY_YET,

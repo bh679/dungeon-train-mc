@@ -70,6 +70,8 @@ import games.brennan.dungeontrain.train.CarriageDims;
  *                     {@link PortalRoomDoorDistance}; read only under a mode with open walls
  * @param graves whether the room's signs name recently dead players — see {@link PortalRoomGraves};
  *               read only under Endless Repetition
+ * @param live whether two worlds can share the room, each drawing the other's player. See
+ *             {@link PortalRoomLive}; read only under Bedrock, and through {@link #isLive}
  */
 public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
                                  PortalRoomContents contents, PortalRoomExits exits,
@@ -80,7 +82,8 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
                                  PortalRoomDoorHeightOffset exitDoorHeightOffset,
                                  PortalRoomLock lock, PortalRoomFog fog, PortalRoomDrift drift,
                                  PortalRoomGround ground, PortalRoomEntrance entrance,
-                                 PortalRoomDoorDistance doorDistance, PortalRoomGraves graves) {
+                                 PortalRoomDoorDistance doorDistance, PortalRoomGraves graves,
+                                 PortalRoomLive live) {
 
     /** Separates the mode from the settings that follow it in the stored tag. */
     private static final String SEPARATOR = "/";
@@ -91,7 +94,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         PortalRoomDoorOffset.DEFAULT, PortalRoomDoorHeightOffset.DEFAULT, null, null,
         PortalRoomLock.DEFAULT, PortalRoomFog.DEFAULT, PortalRoomDrift.DEFAULT,
         PortalRoomGround.DEFAULT, PortalRoomEntrance.DEFAULT, PortalRoomDoorDistance.DEFAULT,
-        PortalRoomGraves.DEFAULT);
+        PortalRoomGraves.DEFAULT, PortalRoomLive.DEFAULT);
 
     /**
      * What a room made with the editor's New button starts as: {@link #DEFAULT} with its corridor
@@ -124,6 +127,23 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         if (entrance == null) entrance = PortalRoomEntrance.DEFAULT;
         if (doorDistance == null) doorDistance = PortalRoomDoorDistance.DEFAULT;
         if (graves == null) graves = PortalRoomGraves.DEFAULT;
+        if (live == null) live = PortalRoomLive.DEFAULT;
+    }
+
+    /** The eighteen settings this record carried before a room could be shared by two worlds. */
+    public PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
+                              PortalRoomContents contents, PortalRoomExits exits,
+                              PortalRoomBooks books, PortalRoomSky sky, PortalRoomDoorWall doorWall,
+                              PortalRoomDoorOffset doorOffset,
+                              PortalRoomDoorHeightOffset doorHeightOffset,
+                              PortalRoomDoorOffset exitDoorOffset,
+                              PortalRoomDoorHeightOffset exitDoorHeightOffset,
+                              PortalRoomLock lock, PortalRoomFog fog, PortalRoomDrift drift,
+                              PortalRoomGround ground, PortalRoomEntrance entrance,
+                              PortalRoomDoorDistance doorDistance, PortalRoomGraves graves) {
+        this(mode, copies, contents, exits, books, sky, doorWall, doorOffset, doorHeightOffset,
+            exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance,
+            graves, PortalRoomLive.DEFAULT);
     }
 
     /** The seventeen settings this record carried before its signs could be gravestones. */
@@ -317,7 +337,8 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             PortalRoomGround.parse(segment(parts, 14)),
             PortalRoomEntrance.parse(segment(parts, 15)),
             PortalRoomDoorDistance.parse(segment(parts, 16)),
-            PortalRoomGraves.parse(segment(parts, 17)));
+            PortalRoomGraves.parse(segment(parts, 17)),
+            PortalRoomLive.parse(segment(parts, 18)));
     }
 
     /** Segment {@code index} of a split tag, or null when the tag is shorter than that. */
@@ -360,6 +381,21 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         PortalRoomDoorWall storedDoorWall =
             doorWall == PortalRoomDoorWall.OPEN ? PortalRoomDoorWall.OPEN : effectiveDoorWall;
         PortalRoomLock effectiveLock = effectiveLock();
+        if (isLive()) {
+            // The longest tag this class writes. Off is never written: it is what every tag from
+            // before the setting existed already means. Only a Bedrock room grows it, and such a
+            // room never marks graves, so that segment goes out as its Off placeholder.
+            return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
+                + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
+                + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
+                + SEPARATOR + doorHeightOffset.id()
+                + SEPARATOR + exitDoorOffset.id() + SEPARATOR + exitDoorHeightOffset.id()
+                + SEPARATOR + effectiveLock.id() + SEPARATOR + fog.id() + SEPARATOR + drift.id()
+                + SEPARATOR + effectiveGround().id() + SEPARATOR + entrance.id()
+                + SEPARATOR + effectiveDoorDistance().id()
+                + SEPARATOR + (marksGraves() ? graves : PortalRoomGraves.OFF).id()
+                + SEPARATOR + live.id();
+        }
         if (marksGraves()) {
             // The longest tag this class writes. Off is never written — it is what every tag from
             // before the setting existed already means — and only an endless repetition room grows it.
@@ -629,7 +665,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
 
     public PortalRoomSettings withLock(PortalRoomLock newLock) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, newLock, fog, drift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, newLock, fog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     /** True when the Exits control applies at all — only an endless room has anywhere to put one. */
@@ -663,37 +699,37 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         boolean inherited = exits.equals(mode.defaultExits());
         return new PortalRoomSettings(newMode, copies, contents, inherited ? null : exits, books, sky,
             doorWall, doorOffset, doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift,
-            ground, entrance, doorDistance, graves);
+            ground, entrance, doorDistance, graves, live);
     }
 
     public PortalRoomSettings withCopies(PortalRoomCopies newCopies) {
         return new PortalRoomSettings(mode, newCopies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     public PortalRoomSettings withContents(PortalRoomContents newContents) {
         return new PortalRoomSettings(mode, copies, newContents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     public PortalRoomSettings withExits(PortalRoomExits newExits) {
         return new PortalRoomSettings(mode, copies, contents, newExits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     public PortalRoomSettings withBooks(PortalRoomBooks newBooks) {
         return new PortalRoomSettings(mode, copies, contents, exits, newBooks, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     public PortalRoomSettings withSky(PortalRoomSky newSky) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, newSky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     public PortalRoomSettings withFog(PortalRoomFog newFog) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, newFog, drift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, newFog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     /** The same settings at the next Fog value — what the editor's one cycling button steps to. */
@@ -712,7 +748,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
 
     public PortalRoomSettings withDrift(PortalRoomDrift newDrift) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, newDrift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, newDrift, ground, entrance, doorDistance, graves, live);
     }
 
     /** The same settings at the next Drift value — what the editor's one cycling button steps to. */
@@ -781,13 +817,13 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
 
     public PortalRoomSettings withGround(PortalRoomGround newGround) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, newGround, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, newGround, entrance, doorDistance, graves, live);
     }
 
     public PortalRoomSettings withEntrance(PortalRoomEntrance newEntrance) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
             doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground,
-            newEntrance, doorDistance, graves);
+            newEntrance, doorDistance, graves, live);
     }
 
     /** The same settings with the entrance at its next value — what the editor's button steps to. */
@@ -807,7 +843,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
 
     public PortalRoomSettings withDoorWall(PortalRoomDoorWall newDoorWall) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, newDoorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     /** The same settings at the next Door Wall value — what the editor's one cycling button steps to. */
@@ -835,7 +871,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
      */
     public PortalRoomSettings withDoorOffset(PortalRoomDoorOffset newDoorOffset) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, newDoorOffset,
-            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     /**
@@ -845,7 +881,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
      */
     public PortalRoomSettings withDoorHeightOffset(PortalRoomDoorHeightOffset newDoorHeightOffset) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            newDoorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves);
+            newDoorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     /**
@@ -854,14 +890,14 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
      */
     public PortalRoomSettings withExitDoorOffset(PortalRoomDoorOffset newExitDoorOffset) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, newExitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, newExitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     /** The vertical twin of {@link #withExitDoorOffset}, likewise unclamped. */
     public PortalRoomSettings withExitDoorHeightOffset(
         PortalRoomDoorHeightOffset newExitDoorHeightOffset) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
-            doorHeightOffset, exitDoorOffset, newExitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves);
+            doorHeightOffset, exitDoorOffset, newExitDoorHeightOffset, lock, fog, drift, ground, entrance, doorDistance, graves, live);
     }
 
     /**
@@ -895,7 +931,7 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
     public PortalRoomSettings withDoorDistance(PortalRoomDoorDistance newDoorDistance) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
             doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance,
-            newDoorDistance, graves);
+            newDoorDistance, graves, live);
     }
 
     /** True when the Gravestones control applies at all — {@link PortalRoomMode#ENDLESS_REPETITION} alone. */
@@ -911,11 +947,37 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
     public PortalRoomSettings withGraves(PortalRoomGraves newGraves) {
         return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
             doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance,
-            doorDistance, newGraves);
+            doorDistance, newGraves, live);
     }
 
     /** The same settings at the next Gravestones value — what the editor's one cycling button steps to. */
     public PortalRoomSettings nextGraves() {
         return withGraves(graves.next());
+    }
+
+    /** True when the Live control applies at all: {@link PortalRoomMode#BEDROCK} alone, a sealed built room. */
+    public boolean liveApplies() {
+        return mode == PortalRoomMode.BEDROCK;
+    }
+
+    /**
+     * True when this room is marked as one two worlds can share. Read this rather than {@link #live}.
+     *
+     * <p>A mark, not a verdict: whether the room is fit to be shared is {@link PortalLiveRoomCheck}'s
+     * call, and {@link PortalLiveRooms#isLive} is what asks both.</p>
+     */
+    public boolean isLive() {
+        return liveApplies() && live == PortalRoomLive.ON;
+    }
+
+    public PortalRoomSettings withLive(PortalRoomLive newLive) {
+        return new PortalRoomSettings(mode, copies, contents, exits, books, sky, doorWall, doorOffset,
+            doorHeightOffset, exitDoorOffset, exitDoorHeightOffset, lock, fog, drift, ground, entrance,
+            doorDistance, graves, newLive);
+    }
+
+    /** The same settings at the next Live value. */
+    public PortalRoomSettings nextLive() {
+        return withLive(live.next());
     }
 }

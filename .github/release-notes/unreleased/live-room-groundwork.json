@@ -1,0 +1,15 @@
+{
+  "id": "live-room-groundwork",
+  "version": "0.3049.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Behind-the-scenes groundwork",
+  "summary": "Groundwork for something coming later. Nothing changes in play yet.",
+  "highlights": [],
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
