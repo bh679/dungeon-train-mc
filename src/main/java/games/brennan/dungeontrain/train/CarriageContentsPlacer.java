@@ -1109,6 +1109,7 @@ public final class CarriageContentsPlacer {
             stripBakedVillagerState(entityNbt);
             // Same for a hostile mob AIN named while it stood in the editor.
             games.brennan.dungeontrain.event.HostileTrainNameEvents.stripBakedHostileName(entityNbt);
+            games.brennan.dungeontrain.event.StreamViewerNameEvents.stripViewerName(entityNbt);
             // An Archive Bot placed in the editor: each copy rolls its own name and holds no books.
             if ("dungeontrain:archive_bot".equals(entityNbt.getString("id"))) {
                 games.brennan.dungeontrain.archivebot.ArchiveBotEntity.stripBakedState(entityNbt);
