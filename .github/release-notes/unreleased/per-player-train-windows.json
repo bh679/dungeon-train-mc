@@ -1,0 +1,23 @@
+{
+  "id": "per-player-train-windows",
+  "version": "0.3020.0",
+  "type": "perf",
+  "tags": [
+    "performance",
+    "multiplayer",
+    "train"
+  ],
+  "title": "Smoother servers when players spread out along the train",
+  "summary": "A server no longer keeps every carriage between two far-apart players running. Each player keeps the carriages around them, and the stretch in between rests until someone walks into it.",
+  "highlights": [
+    "Two players 3,000 blocks apart: a third of the carriages running, and under half the server work per tick"
+  ],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 3950,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
