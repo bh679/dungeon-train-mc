@@ -808,6 +808,7 @@
   "chat.dungeontrain.bed.no_respawn.3": "Riposa quanto vuoi; nessun punto di rigenerazione è stato impostato. Solo il treno ti riporta indietro.",
   "chat.dungeontrain.bed.no_respawn.4": "Il letto non imposta nulla. Ti risveglierai a bordo del treno, ovunque la linea l'abbia portato.",
   "chat.dungeontrain.bed.no_respawn.5": "Il treno è il tuo unico punto di rigenerazione.",
+  "chat.dungeontrain.spectate.fallen": "Sei caduto. Osservi finché il gruppo non cade.",
   "chat.dungeontrain.portal.reviving": "Questo corridoio ha perso le tracce del suo treno. Aspetta…",
   "chat.dungeontrain.portal.no_train": "Questa stanza ha perso il suo treno. I suoi corridoi non portano da nessuna parte.",
   "chat.dungeontrain.portal.returned": "Questa stanza ha perso il suo treno: sei stato rimesso a bordo.",

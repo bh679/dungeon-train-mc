@@ -63,6 +63,7 @@ public final class EnderChestLockBridge {
 
     /** The ECP slot key a Free Play run is locked onto (the creative chest). */
     private static final String FREE_PLAY_SLOT = GameType.CREATIVE.getSerializedName();
+    private static final String DEAD_SPECTATOR_MODE = GameType.SPECTATOR.getSerializedName();
 
     /** True once the provider is registered against a seam-capable ECP build. */
     private static volatile boolean active = false;
@@ -128,17 +129,21 @@ public final class EnderChestLockBridge {
         if (usesFreePlayChest(player)) {
             return FREE_PLAY_SLOT;
         }
+        // A dead player watching the party is in spectator mode by rule, not by choice: their chest
+        // stays the survival one they died with, so nothing is swapped out from under them.
+        String base = DEAD_SPECTATOR_MODE.equals(defaultKey)
+                && games.brennan.dungeontrain.player.spectate.DeadSpectators.is(player)
+            ? GameType.SURVIVAL.getSerializedName() : defaultKey;
         String held = games.brennan.dungeontrain.cheat.OffRecordWorld.profile();
         if (held != null) {
             // Test mode and Server Test are each their own profile, like a difficulty — whatever the
             // isolation config, so such a world can never read or write a live chest (ECP takes any slot string).
-            return defaultKey + DifficultyPartition.suffixFor(held);
+            return base + DifficultyPartition.suffixFor(held);
         }
-        if (!DungeonTrainConfig.getDifficultyIsolatedStash()) {
-            return null; // defer to the plain game-mode key
-        }
-        String suffix = DifficultyPartition.suffixFor(player.level().getDifficulty());
-        return suffix.isEmpty() ? null : defaultKey + suffix;
+        String suffix = DungeonTrainConfig.getDifficultyIsolatedStash()
+            ? DifficultyPartition.suffixFor(player.level().getDifficulty()) : "";
+        String key = base + suffix;
+        return key.equals(defaultKey) ? null : key; // null defers to the plain game-mode key
     }
 
     /**

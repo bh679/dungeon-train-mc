@@ -156,6 +156,7 @@
     "AlbumSyncNoteC2SPMixin",
     "ExposureIdentifierUniqueIdMixin",
     "LivingEntityLastEquipmentAccessor",
+    "ServerPlayerSpawnProtectionAccessor",
     "EndIslandDensityFunctionMixin",
     "ChunkGeneratorDecorationMixin",
     "ChunkStatusCarversMixin",

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.player.leave;
 
+import games.brennan.dungeontrain.cheat.ProtectionHolds;
 import games.brennan.dungeontrain.event.PlayerJoinEvents;
 import games.brennan.dungeontrain.event.PlayerJoinEvents.FlatbedTarget;
 import games.brennan.dungeontrain.portal.PortalCarriageSelection;
@@ -42,6 +43,8 @@ public final class RejoinPlacement {
     static final int WAKE_WAIT_TICKS = 100;
     /** One wake request every this many ticks while waiting. */
     private static final int WAKE_PERIOD_TICKS = 20;
+    /** How long each waiting tick keeps the player from harm; renewed while they wait. */
+    private static final int WAIT_HOLD_TICKS = 40;
 
     /** Sub-levels already asked back for a waiting player, so a miss is not asked for twice. */
     private static final Map<UUID, Set<UUID>> WAKE_TRIED = new ConcurrentHashMap<>();
@@ -89,7 +92,7 @@ public final class RejoinPlacement {
         Trains.Carriage group = groupOf(level, spot.trainId(), spot.carriage());
         if (group != null) {
             Vector3dc centre = group.provider().getCanonicalPos();
-            if (centre == null) return waitOrGiveUp(ticksWaited);
+            if (centre == null) return waitOrGiveUp(player, ticksWaited);
             FlatbedTarget pad = PlayerJoinEvents.findNearestFrontPadTarget(level, data, centre.x(),
                 pIdx -> PortalCarriageSelection.isPortalGroup(level, pIdx));
             return pad == null ? Result.NONE : new Result(Kind.TARGET, level, pad, forwardYaw);
@@ -101,11 +104,17 @@ public final class RejoinPlacement {
             Set<UUID> tried = WAKE_TRIED.computeIfAbsent(player.getUUID(), k -> new HashSet<>());
             TrainCarriageAppender.wakeHeldGroup(level, spot.trainId(), spot.carriage(), tried);
         }
-        return Result.WAIT;
+        return waiting(player);
     }
 
-    private static Result waitOrGiveUp(int ticksWaited) {
-        return ticksWaited >= WAKE_WAIT_TICKS ? Result.NONE : Result.WAIT;
+    private static Result waitOrGiveUp(ServerPlayer player, int ticksWaited) {
+        return ticksWaited >= WAKE_WAIT_TICKS ? Result.NONE : waiting(player);
+    }
+
+    /** Still where they logged out, with the train long gone from under them: nothing hurts them meanwhile. */
+    private static Result waiting(ServerPlayer player) {
+        ProtectionHolds.hold(player, ProtectionHolds.Reason.PLACEMENT, WAIT_HOLD_TICKS);
+        return Result.WAIT;
     }
 
     /** The loaded carriage group of {@code trainId} that holds carriage number {@code carriage}, or {@code null}. */
