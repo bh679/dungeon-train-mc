@@ -194,7 +194,7 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
     @Nullable private CycleButton<LiveFeedClientConfig.NameTag> streamNameTagButton;
     @Nullable private CycleButton<Integer> headViewerStreamingButton;
 
-    /** The screen on {@link ClientOptionsTab#active()}, scrolled to {@code row} with that row highlighted. */
+    /** The screen on the tab that holds {@code row}, scrolled to that row with it highlighted. */
     public DungeonTrainClientOptionsScreen(Screen parent, ClientOptionsTab.Row row) {
         this(parent);
         this.focusRow = row;
@@ -247,11 +247,23 @@ public final class DungeonTrainClientOptionsScreen extends OptionsSubScreen {
         }
         this.layout.visitWidgets(this::addRenderableWidget);
 
+        // A link to a row opens the tab that row is on, whichever tab was used last.
+        if (this.focusRow != null) {
+            ClientOptionsTab.select(ClientOptionsTab.tabShowing(this.focusRow, ClientOptionsTab.active(), this::tabHolds));
+        }
         // Reopen (and re-init after a resize) on whichever tab the player last chose.
         this.tabNavigationBar.selectTab(ClientOptionsTab.active().ordinal(), false);
         repositionElements();
         this.searchTab.setScroll(searchScroll);
         applyFocus();
+    }
+
+    /** Whether {@code tab} was built with {@code row} on it. */
+    private boolean tabHolds(ClientOptionsTab tab, ClientOptionsTab.Row row) {
+        for (OptionsTab built : this.tabs) {
+            if (built.id == tab) return built.entries.containsKey(row);
+        }
+        return false;
     }
 
     /** Runs once the current tab has its size: {@code centerScrollOn} clamps to the list's height. */
