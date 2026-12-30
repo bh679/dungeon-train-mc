@@ -1,0 +1,17 @@
+{
+  "id": "editor-liquid-blocks-setting",
+  "version": "0.3058.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "editor"
+  ],
+  "title": "Solid liquids in the editor",
+  "summary": "The editor's Water blocks setting is now called Liquid blocks, and works on lava and every other liquid too. Thanks to SharkishBlue for reporting this!",
+  "highlights": [],
+  "pr": 3987,
+  "date": "2026-12-30",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

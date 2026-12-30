@@ -23,8 +23,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * The hook for the editor's Water blocks setting ({@link EditorWaterBlocks}, which decides where it
- * applies): water that answers like a block when it is pointed at, walked into, built against or
+ * The hook for the editor's Liquid blocks setting ({@link EditorWaterBlocks}, which decides where it
+ * applies): a liquid that answers like a block when it is pointed at, walked into, built against or
  * broken. Everywhere else each method falls through to vanilla.
  *
  * <p>{@code canBeReplaced} and {@code onDestroyedByPlayer} are not declared by {@link LiquidBlock},
@@ -60,7 +60,7 @@ public abstract class LiquidBlockEditorSolidMixin extends Block {
 
     /**
      * Breaking it leaves air. Vanilla removes a block by writing back whatever fluid stands in it, on
-     * the server without looking at {@code fluid}, so for water that would be the water itself.
+     * the server without looking at {@code fluid}, so for a liquid that would be the liquid itself.
      */
     @Override
     public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
