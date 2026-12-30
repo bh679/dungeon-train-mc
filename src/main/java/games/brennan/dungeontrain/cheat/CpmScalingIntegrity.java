@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * <p>Rather than read three config surfaces, watch the result: CPM applies every scale as an
  * attribute modifier under one id ({@link #CPM_MODIFIER_ID}, from its {@code AttributeScaler}), added
  * only while a scale differs from 1. A player carrying it is playing a different game, so the run is
- * Free Play ({@link RunIntegrity#markCheated}, permanent like a cheat command). Checked every
+ * Free Play ({@link RunIntegrity#markOwnAction}, permanent like a cheat command). Checked every
  * {@link #CHECK_TICKS} ticks per player; nothing runs without CPM installed.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
@@ -48,7 +48,8 @@ public final class CpmScalingIntegrity {
         if (player.tickCount % CHECK_TICKS != 0 || !isInstalled()) return;
         if (RunIntegrity.isPermanentlyCheated(player)) return;
         if (!isScaled(player)) return;
-        RunIntegrity.markCheated(player, Component.translatable("chat.dungeontrain.free_play.cause.cpm_scaling"));
+        // A guest's own body: it costs only them (ActionReach).
+        RunIntegrity.markOwnAction(player, Component.translatable("chat.dungeontrain.free_play.cause.cpm_scaling"));
     }
 
     /** Does any of the player's attributes carry a CPM scaling modifier that changes it? */

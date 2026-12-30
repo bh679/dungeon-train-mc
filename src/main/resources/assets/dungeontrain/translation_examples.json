@@ -13825,6 +13825,15 @@
       ]
     }
   },
+  "chat.dungeontrain.carriage_test.default_shell_note": {
+    "1": {
+      "label": "the contents template's name",
+      "examples": [
+        "library",
+        "enemies"
+      ]
+    }
+  },
   "chat.dungeontrain.carriage_test.no_whole_template": {
     "1": {
       "label": "the whole room or group's name",

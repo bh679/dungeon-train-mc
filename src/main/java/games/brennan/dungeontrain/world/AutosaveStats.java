@@ -80,7 +80,10 @@ public final class AutosaveStats {
 
     /** The periodic autosave in {@code MinecraftServer.tickServer} begins ({@code true}) or ends. */
     public static void setInAutosave(boolean value) {
-        if (value) levelDataNanos = -1;
+        if (value) {
+            levelDataNanos = -1;
+            AutosaveFileTimes.begin();
+        }
         inAutosave = value;
     }
 
@@ -92,8 +95,13 @@ public final class AutosaveStats {
     public static void noteAutosave(long ms) {
         String line = formatTotal(ms, ChunkSavePacer.isEnabled(), levelDataNanos, levelDataDeferred,
             LevelDataWriter.shared().lastWriteMs());
-        if (ms >= SLOW_AUTOSAVE_LOG_MS) LOGGER.warn(line);
-        else LOGGER.debug(line);
+        if (ms >= SLOW_AUTOSAVE_LOG_MS) {
+            LOGGER.warn(line);
+            LOGGER.warn(AutosaveFileTimes.line());
+        } else {
+            LOGGER.debug(line);
+            LOGGER.debug(AutosaveFileTimes.line());
+        }
         lastTotalMs = ms;
         slowestTotalMs = Math.max(slowestTotalMs, ms);
     }

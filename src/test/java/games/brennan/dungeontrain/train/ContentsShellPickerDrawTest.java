@@ -47,4 +47,13 @@ final class ContentsShellPickerDrawTest {
         }
         assertTrue(standard > 1700 && standard < 2300, "standard drawn " + standard + "/2600, expected ~2000");
     }
+
+    @Test
+    @DisplayName("a test stands in the drawn carriage, else the plot's carriage when it fits, else nowhere")
+    void testShell() {
+        assertEquals(Optional.of("glass"), ContentsShellPicker.testShell(Optional.of("glass"), "standard", true));
+        assertEquals(Optional.of("glass"), ContentsShellPicker.testShell(Optional.of("glass"), null, false));
+        assertEquals(Optional.of("standard"), ContentsShellPicker.testShell(Optional.empty(), "standard", true));
+        assertEquals(Optional.empty(), ContentsShellPicker.testShell(Optional.empty(), "standard", false));
+    }
 }
