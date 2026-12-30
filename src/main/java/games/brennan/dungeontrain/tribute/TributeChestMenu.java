@@ -98,14 +98,11 @@ public final class TributeChestMenu extends ChestMenu {
     }
 
     /**
-     * Store the chest now: a hopper put something in. The player's inventory didn't change, so unlike a
-     * click this doesn't save the player too. False when it was not written: it is tried again with the next
-     * change, and as the menu closes.
+     * A hopper put something in: it counts as in the chest from now on, and is written with the next save
+     * ({@link TributeChests#hold}). False while the chest can't be written.
      */
-    boolean storeNow() {
-        boolean written = storeChest.getAsBoolean();
-        if (!written) dirty = true;
-        return written;
+    boolean holdNow() {
+        return holdChest.getAsBoolean();
     }
 
     /** Whether the chest holds something that is not stored yet. */
@@ -139,6 +136,13 @@ public final class TributeChestMenu extends ChestMenu {
         menu.storeChest = () -> {
             List<ItemStack> now = TributeRunLedger.contents(chest);
             if (!store(player, key, contents, now)) return false;
+            menu.stored = now;
+            return true;
+        };
+        menu.holdChest = () -> {
+            List<ItemStack> now = TributeRunLedger.contents(chest);
+            store(contents, now);
+            if (!TributeChests.hold(player.getUUID(), key, contents, player.registryAccess())) return false;
             menu.stored = now;
             return true;
         };
@@ -249,6 +253,8 @@ public final class TributeChestMenu extends ChestMenu {
     private Predicate<Boolean> saver = closing -> true;
     /** Answers whether the chest reached disk. */
     private BooleanSupplier storeChest = () -> true;
+    /** Has the chest as it stands wait for the next save; answers whether it may. */
+    private BooleanSupplier holdChest = () -> true;
     /** Keeps the chest as it stands to be stored later ({@link TributeChests#owe}); answers whether that was written. */
     private BooleanSupplier oweChest = () -> false;
     /** In {@link Mode#RUN}: count this run's deposits by the chest as it was last stored. */

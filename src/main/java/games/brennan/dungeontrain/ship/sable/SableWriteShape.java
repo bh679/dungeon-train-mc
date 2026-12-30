@@ -81,7 +81,7 @@ public final class SableWriteShape {
         return false;
     }
 
-    private static ClassNode read(String name) throws IOException {
+    static ClassNode read(String name) throws IOException {
         try (InputStream in = SableWriteShape.class.getClassLoader().getResourceAsStream(name + ".class")) {
             if (in == null) throw new IOException(name + " not found");
             return node(in);
