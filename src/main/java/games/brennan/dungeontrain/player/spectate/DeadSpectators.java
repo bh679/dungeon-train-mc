@@ -29,6 +29,13 @@ public final class DeadSpectators {
     /** How far a dead spectator may fly from the nearest living player before being put back. */
     public static final double LEASH_BLOCKS = 128.0;
 
+    /**
+     * The same, when the one watched is the body of a player who left: close enough that the body's
+     * carriage keeps its mobs ({@code train/ContentsDespawnController}), so what the party waits on
+     * is still in danger and its time still passes.
+     */
+    public static final double BODY_LEASH_BLOCKS = 40.0;
+
     private static final String FALLEN_KEY = "chat.dungeontrain.spectate.fallen";
 
     private DeadSpectators() {}
@@ -44,9 +51,23 @@ public final class DeadSpectators {
         return livingOthers > 0;
     }
 
+    /** Pure: how far a spectator may be from the one they watch. */
+    public static double leashFor(boolean watchingLeftBody) {
+        return watchingLeftBody ? BODY_LEASH_BLOCKS : LEASH_BLOCKS;
+    }
+
     /** Pure: has a spectator left the party, by dimension or by distance? */
-    public static boolean strayed(boolean sameDimension, double distanceSq) {
-        return !sameDimension || distanceSq > LEASH_BLOCKS * LEASH_BLOCKS;
+    public static boolean strayed(boolean sameDimension, double distanceSq, double leashBlocks) {
+        return !sameDimension || distanceSq > leashBlocks * leashBlocks;
+    }
+
+    /**
+     * Pure: is the party down to dead players watching, with nobody alive online? Whatever they
+     * watch then is a body someone left, and its time runs so that the wait ends
+     * ({@code player/leave/BodyClock}).
+     */
+    public static boolean onlyTheDeadWait(int livingOnline, int deadWatching) {
+        return livingOnline == 0 && deadWatching > 0;
     }
 
     /** Pure: the one spectator switch that is no cheat, a dead player's. */

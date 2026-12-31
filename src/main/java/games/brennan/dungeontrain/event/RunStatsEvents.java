@@ -307,6 +307,10 @@ public final class RunStatsEvents {
             // `cheated` rides along so the relay can keep a Free Play run off the public leaderboards
             // while still storing the record — see RunSummaryReporter.buildPayload.
             RunSummaryReporter.report(player, packet, pos, cheated);
+            // The same active time, for the upload DiscordPresence makes about this death.
+            if (UploadConsent.telemetry(player)) {
+                games.brennan.dungeontrain.compat.EchoUploadBridge.noteDeath(player, packet.trainTimeTicks());
+            }
 
             // A first-class per-death record so the explorer counts EVERY death, not only the ones that
             // post a Discord death report below. Fires independent of isDeathReportToDiscord() (Free
