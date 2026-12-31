@@ -235,6 +235,14 @@ public final class EditorMenuPortalRows {
             prefix + " graves next");
     }
 
+    /** The Multiplayer row: whether the room may be offered to a player from another world. Every room. */
+    public static CommandMenuEntry roomMultiplayerRowFor(String currentMode, String prefix) {
+        if (currentMode == null || EditorStatusPacket.NO_MODE.equals(currentMode)) return null;
+        return new CommandMenuEntry.Stay(
+            EditorPlotLabelsRenderer.roomMultiplayerLabel(currentMode),
+            prefix + " multiplayer next");
+    }
+
     /**
      * The Entrance row — Two-way, or One-way: once through the entrance hallway's portal the way
      * back is closed and the exit is the way out. Shown for every portal room.
