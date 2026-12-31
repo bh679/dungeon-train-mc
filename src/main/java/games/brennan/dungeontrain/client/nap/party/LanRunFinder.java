@@ -16,6 +16,7 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -32,6 +33,8 @@ final class LanRunFinder {
     private static final int LAN_PORT = 4445;
     /** An open world announces itself every second and a half. */
     private static final long LISTEN_MS = 5_000L;
+    /** Long enough to hear one announcement; past it, an answer at the last address is good enough. */
+    private static final long LISTEN_FIRST_MS = 2_000L;
     private static final int SOCKET_WAIT_MS = 500;
     private static final int CONNECT_WAIT_MS = 3_000;
 
@@ -50,8 +53,9 @@ final class LanRunFinder {
     /** Look for {@code runId}'s world; {@code found} gets its address, or null. Called on the search's thread. */
     static void search(UUID runId, String lastAddress, AtomicBoolean cancelled, Consumer<String> found) {
         Thread thread = new Thread(() -> {
-            String address = listen(runId, cancelled);
-            if (address == null && !cancelled.get() && answers(lastAddress)) address = lastAddress;
+            CompletableFuture<Boolean> lastAnswers = CompletableFuture.supplyAsync(() -> answers(lastAddress));
+            String address = listen(runId, cancelled, lastAnswers);
+            if (address == null && !cancelled.get() && lastAnswers.join()) address = lastAddress;
             if (!cancelled.get()) found.accept(address);
         }, "DungeonTrain LAN run finder");
         thread.setDaemon(true);
@@ -59,13 +63,13 @@ final class LanRunFinder {
     }
 
     @Nullable
-    private static String listen(UUID runId, AtomicBoolean cancelled) {
-        long until = System.nanoTime() + LISTEN_MS * 1_000_000L;
+    private static String listen(UUID runId, AtomicBoolean cancelled, CompletableFuture<Boolean> lastAnswers) {
+        long start = System.nanoTime();
         try (MulticastSocket socket = new MulticastSocket(LAN_PORT)) {
             socket.setSoTimeout(SOCKET_WAIT_MS);
             socket.joinGroup(InetAddress.getByName(LanServerPinger.MULTICAST_GROUP));
             byte[] buffer = new byte[1024];
-            while (!cancelled.get() && System.nanoTime() < until) {
+            while (!cancelled.get() && keepListening(System.nanoTime() - start, lastAnswers.getNow(false))) {
                 DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                 try {
                     socket.receive(packet);
@@ -81,6 +85,11 @@ final class LanRunFinder {
             LOGGER.warn("[DungeonTrain] Could not listen for LAN worlds: {}", e.toString());
         }
         return null;
+    }
+
+    /** Whether to go on listening after {@code nanos}, given whether the last address answers. Pure. */
+    static boolean keepListening(long nanos, boolean lastAnswers) {
+        return nanos < (lastAnswers ? LISTEN_FIRST_MS : LISTEN_MS) * 1_000_000L;
     }
 
     private static String host(InetAddress address) {

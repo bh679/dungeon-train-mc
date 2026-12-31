@@ -1,9 +1,11 @@
 package games.brennan.dungeontrain.client.nap.party;
 
+import games.brennan.dungeontrain.client.ClientLanguage;
 import games.brennan.dungeontrain.nap.party.PartyRow;
 import games.brennan.dungeontrain.nap.party.PartyRow.Answer;
 import games.brennan.dungeontrain.nap.party.PartyRow.State;
 import games.brennan.dungeontrain.nap.party.PartySave.Button;
+import games.brennan.dungeontrain.narrative.PluralRules;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.party.PartyActionPacket;
 import games.brennan.dungeontrain.net.party.PartyActionPacket.Action;
@@ -251,7 +253,7 @@ final class PartyPromptScreen extends Screen {
         if (die) return List.of(new Line(PartyText.of("message.will_die", who).copy().withStyle(ChatFormatting.BOLD), BAD), saved());
         if (call) return List.of(new Line(PartyText.of("message.ask", who, place()), BLUE));
         if (note != null) return List.of(new Line(note, RISK));
-        String count = notReady.size() == 1 ? ".one" : ".other";
+        String count = "." + PluralRules.category(ClientLanguage.selected(), notReady.size());
         return switch (shown.button()) {
             case REQUEST_SLEEP -> List.of(new Line(PartyText.of("message.not_ready" + count, who), RISK));
             case LEAVE_BEHIND -> List.of(new Line(PartyText.of("message.asked" + count, who, place()), RISK));
