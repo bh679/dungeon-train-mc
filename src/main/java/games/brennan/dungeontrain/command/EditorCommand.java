@@ -258,6 +258,14 @@ public final class EditorCommand {
             return builder.buildFuture();
         };
 
+    private static final SuggestionProvider<CommandSourceStack> PORTAL_ROOM_MULTIPLAYER_SUGGESTIONS =
+        (ctx, builder) -> {
+            for (games.brennan.dungeontrain.portal.PortalRoomLive live : games.brennan.dungeontrain.portal.PortalRoomLive.values()) {
+                builder.suggest(live.id());
+            }
+            return builder.buildFuture();
+        };
+
     private static final SuggestionProvider<CommandSourceStack> PORTAL_ROOM_GRAVES_SUGGESTIONS =
         (ctx, builder) -> {
             for (games.brennan.dungeontrain.portal.PortalRoomGraves graves : games.brennan.dungeontrain.portal.PortalRoomGraves.values()) {
@@ -6639,6 +6647,28 @@ public final class EditorCommand {
             games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).withEntrance(wanted));
     }
 
+    /** {@code /dt editor portals multiplayer next}: switch On and Off. */
+    private static int runPortalRoomMultiplayerCycle(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        String name = portalRoomOf(ctx);
+        if (name == null) return 0;
+        return applyPortalRoomSettings(source, name, games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).nextLive());
+    }
+
+    /** {@code /dt editor portals multiplayer <on|off|auto>}: set it outright. Rejects a misspelling. */
+    private static int runPortalRoomMultiplayer(CommandContext<CommandSourceStack> ctx, String raw) {
+        CommandSourceStack source = ctx.getSource();
+        String name = portalRoomOf(ctx);
+        if (name == null) return 0;
+
+        games.brennan.dungeontrain.portal.PortalRoomLive wanted = games.brennan.dungeontrain.portal.PortalRoomLive.parse(raw);
+        if (!wanted.id().equalsIgnoreCase(raw.trim())) {
+            source.sendFailure(Component.translatable("chat.dungeontrain.editor.unknown_multiplayer_option_try", raw));
+            return 0;
+        }
+        return applyPortalRoomSettings(source, name, games.brennan.dungeontrain.portal.PortalRoomSettings.of(name).withLive(wanted));
+    }
+
     /** {@code /dt editor portals graves next} — step Off → On. */
     private static int runPortalRoomGravesCycle(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
@@ -6989,6 +7019,15 @@ public final class EditorCommand {
                     .suggests(PORTAL_ROOM_ENTRANCE_SUGGESTIONS)
                     .executes(ctx -> runPortalRoomEntrance(ctx,
                         StringArgumentType.getString(ctx, "entrance")))))
+            // Whether the room may be offered to a player from another world. On by default, off
+            // for a room that repeats; an author's own On or Off holds whatever the walls become.
+            .then(Commands.literal("multiplayer")
+                .then(Commands.literal("next")
+                    .executes(ctx -> runPortalRoomMultiplayerCycle(ctx)))
+                .then(Commands.argument("multiplayer", StringArgumentType.word())
+                    .suggests(PORTAL_ROOM_MULTIPLAYER_SUGGESTIONS)
+                    .executes(ctx -> runPortalRoomMultiplayer(ctx,
+                        StringArgumentType.getString(ctx, "multiplayer")))))
             // Whether every sign in an endless repetition room names a recently dead player. Off by
             // default; means nothing under the other modes.
             .then(Commands.literal("graves")
@@ -7547,7 +7586,11 @@ public final class EditorCommand {
             ? ", entrance: " + settings.entrance().displayName()
             : "";
         String graves = settings.marksGraves() ? ", gravestones: On" : "";
-        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.dimensional_carriage_walls_portals", name, settings.mode().displayName() + copies + contents + exits + books + sky + doorOffset + lock + ground + entrance + graves, subVariantNote(name)).withStyle(ChatFormatting.GREEN), true);
+        // Same rule again: only worth a word when the author chose it over the walls' default.
+        String multiplayer = settings.isLive() != settings.defaultLive()
+            ? ", multiplayer: " + (settings.isLive() ? "On" : "Off")
+            : "";
+        source.sendSuccess(() -> Component.translatable("chat.dungeontrain.editor.dimensional_carriage_walls_portals", name, settings.mode().displayName() + copies + contents + exits + books + sky + doorOffset + lock + ground + entrance + graves + multiplayer, subVariantNote(name)).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 

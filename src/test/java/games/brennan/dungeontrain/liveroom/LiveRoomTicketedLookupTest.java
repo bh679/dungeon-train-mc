@@ -386,4 +386,41 @@ class LiveRoomTicketedLookupTest {
         assertEquals(1, rig.fetches.size());
         assertTrue(rig.lookup.over());
     }
+
+    @Test
+    @DisplayName("a gate that closed before a renewal is due: no ticket is fetched, the look is cancelled, solo with the rule")
+    void gateClosedBeforeRenewal() {
+        Rig rig = new Rig();
+        rig.lookup.start();
+        rig.ticket("dtr1.first");
+        rig.inner().becomes(State.NOBODY_YET, "");
+        rig.refusal = "a rider is in Free Play";
+        rig.pass(LIFE_MS);
+        assertEquals(1, rig.fetches.size(), "no renewal was asked for");
+        assertTrue(rig.inner().cancelled);
+        assertNull(rig.inner().renewedWith);
+        assertEquals(State.SOLO, rig.lookup.state());
+        assertEquals("a rider is in Free Play", rig.lookup.reason());
+        assertTrue(rig.lookup.over());
+        assertEquals(State.SOLO, rig.heard.get(rig.heard.size() - 1));
+    }
+
+    @Test
+    @DisplayName("a gate that closed while a renewal was on its way: the new ticket is never used and the look is cancelled")
+    void gateClosedWhileRenewing() {
+        Rig rig = new Rig();
+        rig.lookup.start();
+        rig.ticket("dtr1.first");
+        rig.inner().becomes(State.NOBODY_YET, "");
+        rig.pass(LIFE_MS - 60_000);
+        assertEquals(2, rig.fetches.size(), "the renewal is on its way");
+        rig.refusal = "a rider is in Kid mode";
+        rig.ticket("dtr1.second");
+        assertNull(rig.inner().renewedWith, "the fresh ticket is never handed to the link");
+        assertTrue(rig.inner().cancelled);
+        assertEquals(State.SOLO, rig.lookup.state());
+        assertEquals("a rider is in Kid mode", rig.lookup.reason());
+        rig.pass(LIFE_MS);
+        assertEquals(2, rig.fetches.size(), "and nothing is fetched afterwards");
+    }
 }

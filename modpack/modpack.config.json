@@ -71,18 +71,18 @@
       "mod_ids": [
         "playermob"
       ],
-      "sha1": "54a72d9acc1bb1ced51129a1ff92c59ce3569924",
+      "sha1": "179e867d127b0a300e106d44509bd7319d353134",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1559379,
-      "file_id": 10729224,
+      "file_id": 10742526,
       "required": true,
       "dependency_type": "required",
-      "version": "0.162.0",
+      "version": "0.166.0",
       "gradle_property": "playermob_min_version",
       "modrinth_project": "interactive-player-mobs",
-      "modrinth_version": "bfXZErUx",
+      "modrinth_version": "FI67H2Uv",
       "modrinth_pin": false
     },
     {
@@ -132,18 +132,18 @@
         "dungeonperks",
         "ediblebackpacks"
       ],
-      "sha1": "714a37a1bc03e3cd5adfcff04df9b8c49868985a",
+      "sha1": "f53eb202ebe8448bcb9f2ed89f4d61672cb2e640",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1883911,
-      "file_id": 10736043,
+      "file_id": 10762363,
       "required": true,
       "dependency_type": "required",
-      "version": "0.41.0",
+      "version": "0.42.0",
       "gradle_property": "dungeonperks_min_version",
       "modrinth_project": "dungeon-perks",
-      "modrinth_version": "RUyExDrk",
+      "modrinth_version": "GNmj7LLM",
       "ours": true
     },
     {

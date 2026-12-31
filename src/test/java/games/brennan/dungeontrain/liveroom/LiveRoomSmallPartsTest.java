@@ -18,9 +18,10 @@ import org.junit.jupiter.api.Test;
 /** The gates, the backoff, the relay address and the match keys. */
 class LiveRoomSmallPartsTest {
 
-    private static final Rider ADULT = new Rider(false, true);
-    private static final Rider KID = new Rider(true, true);
-    private static final Rider NO_CONSENT = new Rider(false, false);
+    private static final Rider ADULT = new Rider(false, true, false);
+    private static final Rider KID = new Rider(true, true, false);
+    private static final Rider NO_CONSENT = new Rider(false, false, false);
+    private static final Rider FREE_PLAY = new Rider(false, true, true);
 
     @Test
     @DisplayName("adults who allowed internet access, on a live world with a relay set, may look")
@@ -54,7 +55,7 @@ class LiveRoomSmallPartsTest {
     void kid() {
         assertEquals(Verdict.KID_MODE, LiveRoomGates.check(false, true, List.of(KID)));
         assertEquals(Verdict.KID_MODE, LiveRoomGates.check(false, true, List.of(ADULT, ADULT, KID)));
-        assertEquals(Verdict.KID_MODE, LiveRoomGates.check(false, true, List.of(new Rider(true, false))));
+        assertEquals(Verdict.KID_MODE, LiveRoomGates.check(false, true, List.of(new Rider(true, false, false))));
     }
 
     @Test
@@ -105,35 +106,61 @@ class LiveRoomSmallPartsTest {
     }
 
     @Test
-    @DisplayName("Ranked and Free Play send different modes, which the relay never pairs")
-    void modes() {
-        List<UUID> one = List.of(UUID.randomUUID());
-        LiveRoomRequest ranked = new LiveRoomRequest("garden", "abc123", false, 40, one, "t");
-        LiveRoomRequest freePlay = new LiveRoomRequest("garden", "abc123", true, 40, one, "t");
-        assertEquals(LiveRoomWire.MODE_RANKED, ranked.mode());
-        assertEquals(LiveRoomWire.MODE_FREE_PLAY, freePlay.mode());
-        assertEquals(ranked.roomKey(), freePlay.roomKey());
-        assertEquals(ranked.buildKey(), freePlay.buildKey());
+    @DisplayName("one Free Play rider keeps the whole party solo: shared rooms are for Ranked worlds only")
+    void freePlay() {
+        assertEquals(Verdict.FREE_PLAY, LiveRoomGates.check(false, true, List.of(FREE_PLAY)));
+        assertEquals(Verdict.FREE_PLAY, LiveRoomGates.check(false, true, List.of(ADULT, FREE_PLAY, ADULT)));
+        assertFalse(Verdict.FREE_PLAY.allowed());
     }
+
+    @Test
+    @DisplayName("mixed parties: any one rider who fails a rule closes the gate for all, Free Play named first")
+    void mixedParties() {
+        assertEquals(Verdict.KID_MODE, LiveRoomGates.check(false, true, List.of(ADULT, KID)));
+        assertEquals(Verdict.NO_CONSENT, LiveRoomGates.check(false, true, List.of(ADULT, NO_CONSENT)));
+        assertEquals(Verdict.FREE_PLAY, LiveRoomGates.check(false, true, List.of(KID, FREE_PLAY, NO_CONSENT)));
+        assertEquals(Verdict.FREE_PLAY, LiveRoomGates.check(false, true, List.of(new Rider(true, false, true))));
+        assertEquals(Verdict.KID_MODE, LiveRoomGates.check(false, true, List.of(NO_CONSENT, KID)));
+        assertEquals(Verdict.OFF_RECORD_WORLD, LiveRoomGates.check(true, true, List.of(FREE_PLAY, KID)));
+        assertEquals(Verdict.NO_RELAY, LiveRoomGates.check(false, false, List.of(FREE_PLAY)));
+    }
+
+    @Test
+    @DisplayName("not knowing is a no")
+    void unknownIsNotAllowed() {
+        assertFalse(Verdict.UNKNOWN.allowed());
+        assertFalse(Verdict.UNKNOWN.why().isEmpty());
+    }
+
+    @Test
+    @DisplayName("a look's carriage comes from one place, read once when the lookup is made")
+    void strength() {
+        assertEquals(40, LiveRoomStrength.carriage(40).now());
+        LiveRoomRequest request = new LiveRoomRequest("garden", "abc123", LiveRoomStrength.carriage(40),
+            List.of(UUID.randomUUID()), "t", () -> true);
+        assertEquals(40, request.strength().now());
+        assertFalse(request.toString().contains("t,"));
+    }
+
 
     @Test
     @DisplayName("the room key follows the room; the build key is the low 32 bits of the packet code hash")
     void keys() {
         List<UUID> party = List.of(UUID.randomUUID(), UUID.randomUUID());
-        LiveRoomRequest request = new LiveRoomRequest("garden", "bf62e4849ed8", false, 40, party, "t");
-        assertEquals(request.roomKey(), new LiveRoomRequest("garden", "zzz", true, 7, List.of(), "u").roomKey());
-        assertNotEquals(request.roomKey(), new LiveRoomRequest("library", "bf62e4849ed8", false, 40, party, "t").roomKey());
+        LiveRoomRequest request = new LiveRoomRequest("garden", "bf62e4849ed8", LiveRoomStrength.carriage(40), party, "t", () -> true);
+        assertEquals(request.roomKey(), new LiveRoomRequest("garden", "zzz", LiveRoomStrength.carriage(7), List.of(), "u", () -> true).roomKey());
+        assertNotEquals(request.roomKey(), new LiveRoomRequest("library", "bf62e4849ed8", LiveRoomStrength.carriage(40), party, "t", () -> true).roomKey());
         assertEquals(0xe4849ed8, request.buildKey());
-        assertEquals(0xabc123, new LiveRoomRequest("garden", "abc123", false, 40, party, "t").buildKey());
-        assertNotEquals(request.buildKey(), new LiveRoomRequest("garden", "bf62e4849ed9", false, 40, party, "t").buildKey());
-        assertEquals("not hex".hashCode(), new LiveRoomRequest("garden", "not hex", false, 40, party, "t").buildKey());
+        assertEquals(0xabc123, new LiveRoomRequest("garden", "abc123", LiveRoomStrength.carriage(40), party, "t", () -> true).buildKey());
+        assertNotEquals(request.buildKey(), new LiveRoomRequest("garden", "bf62e4849ed9", LiveRoomStrength.carriage(40), party, "t", () -> true).buildKey());
+        assertEquals("not hex".hashCode(), new LiveRoomRequest("garden", "not hex", LiveRoomStrength.carriage(40), party, "t", () -> true).buildKey());
         assertEquals(2, request.partySize());
     }
 
     @Test
     @DisplayName("a request's text form never shows its ticket")
     void ticketStaysOutOfText() {
-        String text = new LiveRoomRequest("garden", "abc123", false, 40, List.of(), "dtr1.secret.signature").toString();
+        String text = new LiveRoomRequest("garden", "abc123", LiveRoomStrength.carriage(40), List.of(), "dtr1.secret.signature", () -> true).toString();
         assertFalse(text.contains("secret"), text);
         assertTrue(text.contains("garden"), text);
     }

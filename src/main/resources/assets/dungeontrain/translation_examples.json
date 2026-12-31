@@ -7839,6 +7839,15 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_menu.plot.multiplayer": {
+    "1": {
+      "label": "the Multiplayer setting, already translated",
+      "examples": [
+        "Off",
+        "On"
+      ]
+    }
+  },
   "gui.dungeontrain.grave.date": {
     "1": {
       "label": "the day of the month",
@@ -12652,6 +12661,16 @@
     }
   },
   "chat.dungeontrain.editor.unknown_graves_option_try": {
+    "1": {
+      "label": "what the player typed",
+      "examples": [
+        "yes",
+        "x",
+        "12"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor.unknown_multiplayer_option_try": {
     "1": {
       "label": "what the player typed",
       "examples": [
