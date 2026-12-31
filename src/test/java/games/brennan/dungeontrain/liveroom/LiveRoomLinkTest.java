@@ -32,7 +32,7 @@ class LiveRoomLinkTest {
     private static final InetSocketAddress LOBBY = new InetSocketAddress("127.0.0.1", 47311);
     private static final Pose HERE = new Pose(0, 128, 0, 256, 0, 0, 0, Pose.ON_GROUND, 0);
     private static final LiveRoomWire.Peer OTHER = new LiveRoomWire.Peer(new UUID(7, 9), "Other");
-    private static final RoomResult RESULT = new RoomResult(60, 3, 1, RoomResult.ME, RoomResult.NOBODY, 42, 2, 0);
+    private static final RoomResult RESULT = new RoomResult(60, 3, 1, RoomResult.ME, RoomResult.NOBODY, 42, 2, 0, false, false);
 
     /** Records what was sent and where; the test plays the relay. */
     private static final class FakeTransport implements LiveRoomTransport {
@@ -106,12 +106,19 @@ class LiveRoomLinkTest {
         final FakeTransport transport = new FakeTransport();
         final ArrayDeque<Runnable> results = new ArrayDeque<>();
         final Heard heard = new Heard();
+        /** The id the next lookup gets. */
+        int nextLookId = LOOK_ID;
         final LiveRoomLink link = new LiveRoomLink(transport, "relay.test", 1, () -> now,
-            (work, mayDrop) -> results.add(work), Runnable::run, () -> LOOK_ID);
+            (work, mayDrop) -> results.add(work), Runnable::run, () -> nextLookId);
 
         LiveRoomLookup look() {
-            LiveRoomLookup lookup = link.lookup(new LiveRoomRequest("garden", "v1", LiveRoomStrength.carriage(42),
-                List.of(UUID.randomUUID(), UUID.randomUUID()), TICKET, () -> allowed), heard);
+            return look(false);
+        }
+
+        /** @param inside a player is already in the room as the look opens */
+        LiveRoomLookup look(boolean inside) {
+            LiveRoomLookup lookup = link.lookup(new LiveRoomRequest("garden", "v1", StubRelay.FIT, LiveRoomStrength.carriage(42),
+                List.of(UUID.randomUUID(), UUID.randomUUID()), TICKET, inside, () -> allowed), heard);
             drain();
             return lookup;
         }
@@ -156,8 +163,17 @@ class LiveRoomLinkTest {
         return grant;
     }
 
+    /** What a LEAVE or RESULT of this world must end with: the last 16 bytes of its grant. */
+    private static byte[] sideKey() {
+        return java.util.Arrays.copyOfRange(grant(), LiveRoomWire.GRANT_BYTES - LiveRoomWire.SIDE_KEY_BYTES, LiveRoomWire.GRANT_BYTES);
+    }
+
     private static ByteBuffer matchedPacket(int side, byte[] address, int port) {
-        return LiveRoomWire.matched(new LiveRoomWire.Matched(SESSION, LOOK_ID, side,
+        return matchedPacket(SESSION, LOOK_ID, side, address, port);
+    }
+
+    private static ByteBuffer matchedPacket(long session, int lookId, int side, byte[] address, int port) {
+        return LiveRoomWire.matched(new LiveRoomWire.Matched(session, lookId, side,
             side == 0 ? LiveRoomWire.ROLE_HOST : LiveRoomWire.ROLE_JOINER, 1, address, port, 99, grant(), List.of(OTHER)));
     }
 
@@ -179,7 +195,7 @@ class LiveRoomLinkTest {
         world.pass(3_000);
         List<LiveRoomWire.Look> looks = world.transport.sent(LiveRoomWire.Look.class);
         assertEquals(4, looks.size());
-        LiveRoomRequest same = new LiveRoomRequest("garden", "v1", LiveRoomStrength.carriage(0), List.of(), "", () -> true);
+        LiveRoomRequest same = new LiveRoomRequest("garden", "v1", StubRelay.FIT, LiveRoomStrength.carriage(0), List.of(), "", false, () -> true);
         LiveRoomWire.Look first = looks.get(0);
         assertEquals(LOOK_ID, first.lookId());
         assertEquals(same.buildKey(), first.build());
@@ -210,7 +226,7 @@ class LiveRoomLinkTest {
         World world = new World();
         Heard heard = new Heard();
         LiveRoomLookup lookup = world.link.lookup(
-            new LiveRoomRequest("garden", "v1", LiveRoomStrength.carriage(1), List.of(UUID.randomUUID()), "x".repeat(700), () -> true), heard);
+            new LiveRoomRequest("garden", "v1", StubRelay.FIT, LiveRoomStrength.carriage(1), List.of(UUID.randomUUID()), "x".repeat(700), false, () -> true), heard);
         world.drain();
         assertEquals(State.SOLO, lookup.state());
         assertFalse(lookup.reason().isEmpty());
@@ -429,10 +445,12 @@ class LiveRoomLinkTest {
         world.pass(390);
         List<LiveRoomWire.Result> results = world.transport.sent(LiveRoomWire.Result.class);
         assertEquals(2, results.size(), "at once and at 200 ms");
-        assertEquals(new LiveRoomWire.Result(SESSION, 0, RESULT), results.get(0));
+        assertEquals(new LiveRoomWire.Result(SESSION, 0, RESULT, sideKey()), results.get(0), "it ends with this side's key");
+        assertEquals(0, world.link.stats().resultsTaken());
         world.receive(LiveRoomWire.resultAck(new LiveRoomWire.ResultAck(SESSION, 0)));
         world.pass(1_000);
         assertEquals(2, world.transport.sent(LiveRoomWire.Result.class).size());
+        assertEquals(1, world.link.stats().resultsTaken());
     }
 
     @Test
@@ -625,7 +643,7 @@ class LiveRoomLinkTest {
         world.pass(100);
         List<LiveRoomWire.Leave> leaves = world.transport.sent(LiveRoomWire.Leave.class);
         assertEquals(3, leaves.size());
-        assertEquals(new LiveRoomWire.Leave(SESSION, 1), leaves.get(0));
+        assertEquals(new LiveRoomWire.Leave(SESSION, 1, sideKey()), leaves.get(0), "it ends with this side's key");
         assertEquals(State.CANCELLED, lookup.state());
         assertEquals(List.of(State.MATCHED_JOINER), world.heard.states);
         assertFalse(session.open());
@@ -676,9 +694,13 @@ class LiveRoomLinkTest {
         assertEquals(State.CANCELLED, lookup.state());
         List<LiveRoomWire.Leave> leaves = world.transport.sent(LiveRoomWire.Leave.class);
         assertEquals(3, leaves.size());
-        assertEquals(new LiveRoomWire.Leave(SESSION, 1), leaves.get(0));
+        assertEquals(new LiveRoomWire.Leave(SESSION, 1, sideKey()), leaves.get(0), "the key comes from the match's own grant");
         assertEquals(3, world.transport.sent(LiveRoomWire.Hello.class).size());
         assertEquals(0, world.transport.sent(LiveRoomWire.State.class).size());
+        world.transport.clear();
+        world.receive(matchedPacket(1, new byte[4], 0));
+        world.pass(100);
+        assertEquals(0, world.transport.sent.size(), "a repeat of that match is not answered a second time");
     }
 
     @Test
@@ -687,12 +709,14 @@ class LiveRoomLinkTest {
         World world = new World();
         LiveRoomLookup first = world.look();
         Heard other = new Heard();
-        LiveRoomLookup second = world.link.lookup(new LiveRoomRequest("library", "v1", LiveRoomStrength.carriage(1), List.of(), TICKET, () -> true), other);
+        LiveRoomLookup second = world.link.lookup(new LiveRoomRequest("library", "v1", StubRelay.FIT, LiveRoomStrength.carriage(1), List.of(), TICKET, false, () -> true), other);
         world.drain();
         assertEquals(State.SOLO, second.state());
         assertEquals(List.of(State.SOLO), other.states);
         assertFalse(second.reason().isEmpty());
         assertEquals(State.LOOKING, first.state());
+        assertTrue(world.transport.sent(LiveRoomWire.Look.class).stream().allMatch(look -> look.lookId() == LOOK_ID),
+            "nothing was sent for the second: a new look id would end what the first has at the relay");
     }
 
     @Test
@@ -872,8 +896,8 @@ class LiveRoomLinkTest {
         });
 
         GatedWorld() {
-            gated.start((allowed, to) -> world.link.lookup(new LiveRoomRequest("garden", "v1", LiveRoomStrength.carriage(42),
-                List.of(UUID.randomUUID()), TICKET, allowed), to));
+            gated.start((allowed, to) -> world.link.lookup(new LiveRoomRequest("garden", "v1", StubRelay.FIT, LiveRoomStrength.carriage(42),
+                List.of(UUID.randomUUID()), TICKET, false, allowed), to));
             world.drain();
         }
 
@@ -971,8 +995,115 @@ class LiveRoomLinkTest {
         g.world.receive(peerState(0, 1, 0, List.of(), List.of(chat(1, "hi"))));
         g.serverTick();
         assertEquals(3, g.order.size());
-        session.sendResult(new RoomResult(1, 0, 0, RoomResult.NOBODY, RoomResult.NOBODY, 1, 0, 0));
+        session.sendResult(new RoomResult(1, 0, 0, RoomResult.NOBODY, RoomResult.NOBODY, 1, 0, 0, false, false));
         g.world.pass(10);
         assertEquals(1, g.world.transport.sent(LiveRoomWire.Result.class).size());
+    }
+
+    @Test
+    @DisplayName("a second lookup while a match is live sends no LOOK: the relay would end the room")
+    void noLookupDuringAMatch() {
+        World world = new World();
+        world.matched(0);
+        world.transport.clear();
+        world.nextLookId = LOOK_ID + 1;
+        Heard other = new Heard();
+        LiveRoomLookup second = world.link.lookup(new LiveRoomRequest("garden", "v1", StubRelay.FIT, LiveRoomStrength.carriage(1),
+            List.of(), TICKET, true, () -> true), other);
+        world.pass(2_000);
+        assertEquals(State.SOLO, second.state());
+        assertEquals(0, world.transport.sent(LiveRoomWire.Look.class).size());
+        assertEquals("live", world.link.stats().phase().toLowerCase());
+    }
+
+    @Test
+    @DisplayName("a look that opens with a player inside says so in its very first LOOK")
+    void insideFromTheFirstLook() {
+        World world = new World();
+        world.look(true);
+        assertTrue(world.transport.sent(LiveRoomWire.Look.class).get(0).inside());
+    }
+
+    @Test
+    @DisplayName("the relay says not Ranked: solo with the reason, the LOOKs stop, and the ticket is not called run out")
+    void refusedNotRanked() {
+        World world = new World();
+        LiveRoomLookup lookup = world.look();
+        world.receive(LiveRoomWire.refused(LOOK_ID, LiveRoomWire.REFUSED_NOT_RANKED));
+        assertEquals(State.SOLO, lookup.state());
+        assertTrue(lookup.reason().contains("not Ranked"), lookup.reason());
+        assertEquals(List.of(State.SOLO), world.heard.states);
+        assertFalse(world.link.ticketRanOut(lookup), "so no fresh ticket is fetched to ask again");
+        int looks = world.transport.sent(LiveRoomWire.Look.class).size();
+        world.pass(5_000);
+        assertEquals(looks, world.transport.sent(LiveRoomWire.Look.class).size());
+    }
+
+    @Test
+    @DisplayName("after PEER_GONE with a player still inside: a new look, new look id, inside, and the next match is hosted")
+    void lookAgainStillInside() {
+        World world = new World();
+        LiveRoomLookup first = world.matched(0);
+        world.receive(LiveRoomWire.peerGone(new LiveRoomWire.PeerGone(SESSION, LiveRoomWire.GONE_LEFT)));
+        assertEquals(State.PEER_GONE, first.state());
+        world.transport.clear();
+
+        world.nextLookId = LOOK_ID + 1;
+        LiveRoomLookup again = world.look(true);
+        LiveRoomWire.Look look = world.transport.sent(LiveRoomWire.Look.class).get(0);
+        assertEquals(LOOK_ID + 1, look.lookId(), "a fresh look id");
+        assertTrue(look.inside());
+        assertEquals(0, world.transport.sent(LiveRoomWire.Hello.class).size(), "the old room's grant is never shown again");
+
+        world.receive(matchedPacket(SESSION + 1, LOOK_ID + 1, 0, new byte[4], 0));
+        world.receive(LiveRoomWire.helloAck(new LiveRoomWire.HelloAck(SESSION + 1, 0, true)));
+        assertEquals(State.MATCHED_HOST, again.state());
+        assertTrue(again.session().host());
+        assertEquals(State.PEER_GONE, first.state(), "the ended lookup stays ended");
+    }
+
+    @Test
+    @DisplayName("a repeated MATCHED for a room that has already ended is ignored: its grant is spent")
+    void matchedAgainAfterTheRoomEnded() {
+        World world = new World();
+        world.matched(0);
+        world.receive(LiveRoomWire.peerGone(new LiveRoomWire.PeerGone(SESSION, LiveRoomWire.GONE_LEFT)));
+        world.transport.clear();
+        world.receive(matchedPacket(0, new byte[4], 0));
+        world.pass(1_000);
+        assertEquals(0, world.transport.sent.size(), "no HELLO, no LEAVE");
+
+        // Nor while the next look is out, under the same look id or another.
+        world.look(true);
+        world.transport.clear();
+        world.receive(matchedPacket(0, new byte[4], 0));
+        world.pass(100);
+        assertEquals(0, world.transport.sent(LiveRoomWire.Hello.class).size());
+        assertEquals("looking", world.link.stats().phase().toLowerCase());
+    }
+
+    @Test
+    @DisplayName("a grant is shown only to the relay the match names")
+    void grantOnlyToTheNamedRelay() {
+        World world = new World();
+        world.look();
+        world.transport.clear();
+        world.receive(matchedPacket(0, new byte[] {10, 0, 0, 7}, 47_200));
+        world.pass(1_000);
+        InetSocketAddress named = new InetSocketAddress("10.0.0.7", 47_200);
+        assertFalse(world.transport.sentTo(LiveRoomWire.Hello.class).isEmpty());
+        assertTrue(world.transport.sentTo(LiveRoomWire.Hello.class).stream().allMatch(named::equals));
+    }
+
+    @Test
+    @DisplayName("the gate ending a match leaves with the side key, so the relay takes it")
+    void gateClosedLeaveCarriesTheKey() {
+        World world = new World();
+        LiveRoomLookup lookup = world.matched(1);
+        world.transport.clear();
+        lookup.cancel();
+        world.pass(100);
+        assertEquals(List.of(new LiveRoomWire.Leave(SESSION, 1, sideKey()), new LiveRoomWire.Leave(SESSION, 1, sideKey()),
+            new LiveRoomWire.Leave(SESSION, 1, sideKey())), world.transport.sent(LiveRoomWire.Leave.class));
     }
 }

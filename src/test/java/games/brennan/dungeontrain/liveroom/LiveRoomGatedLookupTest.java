@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.liveroom;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import games.brennan.dungeontrain.liveroom.LiveRoomGates.Rider;
@@ -301,5 +302,90 @@ class LiveRoomGatedLookupTest {
         assertEquals(State.PEER_GONE, rig.gated.state());
         assertTrue(rig.gated.over());
         assertEquals(List.of(State.PEER_GONE), rig.heard);
+    }
+
+    /** A gated lookup over a hand-turned inner one, with a restart that counts its calls. */
+    private static final class AgainRig {
+        final List<LiveRoomLookup> restarted = new ArrayList<>();
+        final List<State> heard = new ArrayList<>();
+        Inner inner;
+        final LiveRoomGatedLookup gated = new LiveRoomGatedLookup("garden", () -> LiveRoomGates.Verdict.ALLOWED,
+            changed -> heard.add(changed.state()), () -> {
+                LiveRoomLookup next = new Inner(changed -> { });
+                restarted.add(next);
+                return next;
+            });
+
+        AgainRig() {
+            gated.start((allowed, to) -> inner = new Inner(to));
+        }
+
+        void becomes(State next) {
+            inner.state = next;
+            inner.listener.onLookup(inner);
+        }
+    }
+
+    @Test
+    @DisplayName("look again: only after PEER_GONE, once, and the same new lookup comes back each time")
+    void againAfterPeerGone() {
+        AgainRig rig = new AgainRig();
+        rig.becomes(State.MATCHED_HOST);
+        rig.becomes(State.PEER_GONE);
+        LiveRoomLookup next = rig.gated.again();
+        assertEquals(1, rig.restarted.size());
+        assertSame(rig.restarted.get(0), next);
+        assertSame(next, rig.gated.again(), "asked twice, the same one");
+        assertEquals(1, rig.restarted.size());
+        assertEquals(State.PEER_GONE, rig.gated.state(), "the ended lookup stays ended");
+    }
+
+    @Test
+    @DisplayName("look again does nothing while a lookup or a match is still open, or after any other ending")
+    void againOnlyAfterPeerGone() {
+        for (State open : List.of(State.LOOKING, State.NOBODY_YET, State.MATCHED_HOST, State.MATCHED_JOINER, State.SOLO)) {
+            AgainRig rig = new AgainRig();
+            if (open != State.LOOKING) rig.becomes(open);
+            assertSame(rig.gated, rig.gated.again(), "in " + open);
+            assertEquals(0, rig.restarted.size(), "nothing is opened in " + open);
+            assertFalse(rig.inner.cancelled, "and the open one is left alone in " + open);
+        }
+        AgainRig cancelled = new AgainRig();
+        cancelled.gated.cancel();
+        assertSame(cancelled.gated, cancelled.gated.again());
+        assertEquals(0, cancelled.restarted.size());
+
+        LiveRoomGates.Verdict[] verdict = {LiveRoomGates.Verdict.ALLOWED};
+        List<LiveRoomLookup> restarted = new ArrayList<>();
+        LiveRoomGatedLookup closed = new LiveRoomGatedLookup("garden", () -> verdict[0], changed -> { }, () -> {
+            restarted.add(null);
+            return null;
+        });
+        closed.start((allowed, to) -> new Inner(to));
+        verdict[0] = LiveRoomGates.Verdict.FREE_PLAY;
+        closed.tick();
+        assertEquals(State.GATE_CLOSED, closed.state());
+        assertSame(closed, closed.again(), "a world that may no longer share a room does not look again");
+        assertEquals(0, restarted.size());
+
+        LiveRoomGatedLookup noRestart = new LiveRoomGatedLookup("garden", () -> LiveRoomGates.Verdict.ALLOWED, changed -> { });
+        Inner[] inner = {null};
+        noRestart.start((allowed, to) -> inner[0] = new Inner(to));
+        inner[0].state = State.PEER_GONE;
+        assertSame(noRestart, noRestart.again(), "with no way to restart, it is itself");
+    }
+
+    @Test
+    @DisplayName("a lookup told a player is inside before it starts hands that on, and says so when asked")
+    void insideBeforeStart() {
+        LiveRoomGatedLookup gated = new LiveRoomGatedLookup("garden", () -> LiveRoomGates.Verdict.ALLOWED, changed -> { });
+        assertFalse(gated.isInside());
+        gated.inside(true);
+        boolean[] atOpen = {false};
+        gated.start((allowed, to) -> {
+            atOpen[0] = gated.isInside();
+            return new Inner(to);
+        });
+        assertTrue(atOpen[0], "the request made as it opens can already say inside");
     }
 }
