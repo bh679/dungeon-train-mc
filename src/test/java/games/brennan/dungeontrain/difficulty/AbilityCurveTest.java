@@ -1,0 +1,60 @@
+package games.brennan.dungeontrain.difficulty;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/** Tests for {@link AbilityCurve} and the start level of each ability on it. */
+final class AbilityCurveTest {
+
+    @Test
+    @DisplayName("10% at the first level, 5 points more every 50 levels, at most 50%")
+    void curve() {
+        assertEquals(0.0, AbilityCurve.share(199, 200));
+        assertEquals(0.10, AbilityCurve.share(200, 200), 1e-9);
+        assertEquals(0.125, AbilityCurve.share(225, 200), 1e-9);
+        assertEquals(0.15, AbilityCurve.share(250, 200), 1e-9);
+        assertEquals(0.30, AbilityCurve.share(400, 200), 1e-9);
+        assertEquals(0.50, AbilityCurve.share(600, 200), 1e-9);
+        assertEquals(0.50, AbilityCurve.share(5000, 200), 1e-9);
+    }
+
+    @Test
+    @DisplayName("build from 200, cobwebs from 300, exits from 400, pearls from 500")
+    void startLevels() {
+        assertShares(199, 0, 0, 0, 0);
+        assertShares(200, 0.10, 0, 0, 0);
+        assertShares(299, 0.199, 0, 0, 0);
+        assertShares(300, 0.20, 0.10, 0, 0);
+        assertShares(399, 0.299, 0.199, 0, 0);
+        assertShares(400, 0.30, 0.20, 0.10, 0);
+        assertShares(499, 0.399, 0.299, 0.199, 0);
+        assertShares(500, 0.40, 0.30, 0.20, 0.10);
+        assertShares(700, 0.50, 0.50, 0.40, 0.30);
+        assertShares(900, 0.50, 0.50, 0.50, 0.50);
+    }
+
+    private static void assertShares(int level, double build, double webs, double exits, double pearls) {
+        assertEquals(build, BlockPlacers.chance(level), 1e-9, "build at " + level);
+        assertEquals(webs, WebTrappers.chance(level), 1e-9, "webs at " + level);
+        // Rolled among the builders only, so the share of all mobs is the two chances together.
+        assertEquals(exits, BlockPlacers.chance(level) * BlockPlacers.exitChanceForBuilder(level), 1e-9, "exits at " + level);
+        assertEquals(pearls, PearlThrowers.chance(level), 1e-9, "pearls at " + level);
+    }
+
+    @Test
+    @DisplayName("supplies grow with the level, up to a limit")
+    void supplies() {
+        assertEquals(0, WebTrappers.maxWebs(299));
+        assertEquals(2, WebTrappers.maxWebs(300));
+        assertEquals(6, WebTrappers.maxWebs(500));
+        assertEquals(16, WebTrappers.maxWebs(1000));
+        assertEquals(16, WebTrappers.maxWebs(5000));
+        assertEquals(0, PearlThrowers.maxPearls(499));
+        assertEquals(2, PearlThrowers.maxPearls(500));
+        assertEquals(3, PearlThrowers.maxPearls(600));
+        assertEquals(8, PearlThrowers.maxPearls(1100));
+        assertEquals(8, PearlThrowers.maxPearls(5000));
+    }
+}
