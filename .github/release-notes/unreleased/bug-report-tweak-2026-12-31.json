@@ -1,0 +1,15 @@
+{
+  "id": "bug-report-tweak-2026-12-31",
+  "version": "0.3078.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Bug report tweak",
+  "summary": "A small change to bug reports.",
+  "highlights": [],
+  "date": "2026-12-31",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

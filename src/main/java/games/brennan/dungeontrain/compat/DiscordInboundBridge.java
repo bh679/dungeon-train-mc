@@ -59,6 +59,12 @@ public final class DiscordInboundBridge {
             DiscordCommandHooks.install((authorId, authorName, content, targetPlayerUuid, reply) ->
                 onCommand(authorId, content, targetPlayerUuid, null, reply));
         }
+        try {
+            // DP 0.78.0+.
+            EchoUploadBridge.install();
+        } catch (LinkageError older) {
+            // An older DP: its uploads go out as they always did.
+        }
     }
 
     /**
