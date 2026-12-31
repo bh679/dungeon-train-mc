@@ -1,0 +1,19 @@
+{
+  "id": "live-chat-emoji-replies",
+  "version": "0.3068.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Your train emoji get an answer",
+  "summary": "Send an emoji that puts something on the streamer's train, and a message only you can see tells you it's on its way, or that you need to wait.",
+  "highlights": [
+    "The Live chat now hears who left something ahead of the streamer, instead of seeing the emoji.",
+    "It works in the game and on the website."
+  ],
+  "date": "2026-12-31",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
