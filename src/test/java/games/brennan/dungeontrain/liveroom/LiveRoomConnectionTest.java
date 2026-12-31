@@ -43,12 +43,12 @@ class LiveRoomConnectionTest {
     }
 
     /** Each call is a different player: the relay never pairs a ticket with itself. */
-    private static LiveRoomRequest request(String room, boolean freePlay) {
-        return request(room, freePlay, "dtr1.player-" + UUID.randomUUID());
+    private static LiveRoomRequest request(String room, boolean allowed) {
+        return request(room, allowed, "dtr1.player-" + UUID.randomUUID());
     }
 
-    private static LiveRoomRequest request(String room, boolean freePlay, String ticket) {
-        return new LiveRoomRequest(room, "test-build", freePlay, 10, List.of(UUID.randomUUID()), ticket);
+    private static LiveRoomRequest request(String room, boolean allowed, String ticket) {
+        return new LiveRoomRequest(room, "test-build", LiveRoomStrength.carriage(10), List.of(UUID.randomUUID()), ticket, () -> allowed);
     }
 
     /** Drain both, as two server threads would each tick, until {@code done} or 10 s. */
@@ -70,10 +70,10 @@ class LiveRoomConnectionTest {
              LiveRoomConnection b = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()))) {
             Heard heardA = new Heard();
             Heard heardB = new Heard();
-            LiveRoomLookup first = a.lookup(request("garden", false), heardA);
+            LiveRoomLookup first = a.lookup(request("garden", true), heardA);
             assertTrue(until(() -> heardA.states.contains(State.NOBODY_YET), a),
                 "the first world is told nobody yet; link: " + a.status() + ", loopback " + InetAddress.getLoopbackAddress());
-            LiveRoomLookup second = b.lookup(request("garden", false), heardB);
+            LiveRoomLookup second = b.lookup(request("garden", true), heardB);
             assertTrue(until(() -> first.state().matched() && second.state().matched(), a, b), "both are matched");
             assertEquals(State.MATCHED_HOST, first.state(), "the one that waited is the host");
             assertEquals(State.MATCHED_JOINER, second.state());
@@ -116,7 +116,7 @@ class LiveRoomConnectionTest {
         try (StubRelay relay = new StubRelay();
              LiveRoomConnection connection = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()))) {
             Heard heard = new Heard();
-            LiveRoomLookup lookup = connection.lookup(request("garden", false, StubRelay.BAD_TICKET), heard);
+            LiveRoomLookup lookup = connection.lookup(request("garden", true, StubRelay.BAD_TICKET), heard);
             assertTrue(until(() -> lookup.state() == State.SOLO, connection));
             assertTrue(lookup.reason().contains("ticket"), lookup.reason());
         }
@@ -128,8 +128,8 @@ class LiveRoomConnectionTest {
         try (StubRelay relay = new StubRelay();
              LiveRoomConnection a = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()));
              LiveRoomConnection b = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()))) {
-            LiveRoomLookup one = a.lookup(request("garden", false, "dtr1.same"), new Heard());
-            LiveRoomLookup two = b.lookup(request("garden", false, "dtr1.same"), new Heard());
+            LiveRoomLookup one = a.lookup(request("garden", true, "dtr1.same"), new Heard());
+            LiveRoomLookup two = b.lookup(request("garden", true, "dtr1.same"), new Heard());
             assertTrue(until(() -> one.state() == State.NOBODY_YET && two.state() == State.NOBODY_YET, a, b));
             Thread.sleep(1_500);
             a.drain();
@@ -140,21 +140,22 @@ class LiveRoomConnectionTest {
     }
 
     @Test
-    @DisplayName("Ranked and Free Play worlds stamping the same room are not matched")
-    void modesNeverMeet() throws Exception {
+    @DisplayName("a world that may no longer look sends nothing, so a world at the same room is never matched with it")
+    void notAllowedNeverMeets() throws Exception {
         try (StubRelay relay = new StubRelay();
              LiveRoomConnection ranked = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()));
              LiveRoomConnection freePlay = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()))) {
             Heard heardRanked = new Heard();
             Heard heardFree = new Heard();
-            LiveRoomLookup one = ranked.lookup(request("garden", false), heardRanked);
-            LiveRoomLookup two = freePlay.lookup(request("garden", true), heardFree);
-            assertTrue(until(() -> one.state() == State.NOBODY_YET && two.state() == State.NOBODY_YET, ranked, freePlay));
+            LiveRoomLookup one = ranked.lookup(request("garden", true), heardRanked);
+            LiveRoomLookup two = freePlay.lookup(request("garden", false), heardFree);
+            assertTrue(until(() -> one.state() == State.NOBODY_YET, ranked, freePlay));
             Thread.sleep(1_500);
             ranked.drain();
             freePlay.drain();
             assertEquals(State.NOBODY_YET, one.state());
-            assertEquals(State.NOBODY_YET, two.state());
+            assertEquals(State.LOOKING, two.state(), "the relay never heard from it");
+            assertTrue(freePlay.status().contains("sent 0"), freePlay.status());
         }
     }
 
@@ -168,7 +169,7 @@ class LiveRoomConnectionTest {
         Heard heard = new Heard();
         long start = System.nanoTime();
         LiveRoomConnection connection = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", deadPort));
-        LiveRoomLookup lookup = connection.lookup(request("garden", false), heard);
+        LiveRoomLookup lookup = connection.lookup(request("garden", true), heard);
         long lookupMs = (System.nanoTime() - start) / 1_000_000;
         Thread.sleep(800);
         connection.drain();
@@ -188,7 +189,7 @@ class LiveRoomConnectionTest {
         try (StubRelay relay = new StubRelay();
              LiveRoomConnection connection = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()))) {
             List<State> seen = new CopyOnWriteArrayList<>();
-            LiveRoomLookup lookup = connection.lookup(request("garden", false), l -> {
+            LiveRoomLookup lookup = connection.lookup(request("garden", true), l -> {
                 seen.add(l.state());
                 throw new IllegalStateException("listener bug");
             });

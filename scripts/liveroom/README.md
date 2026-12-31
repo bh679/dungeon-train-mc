@@ -24,13 +24,16 @@ route in shape, signing with the relay's own ticket code), and two Java processe
 link code (`LiveRoomProbe`, in the test sources). Each world fetches its own ticket; the stub answers
 every player's first ask with a 503, so the retry is used. Passes when each world got one ticket on
 its second ask, one is matched as host, the other as joiner, each is told the other's name, and each
-prints the other's line. About 8 seconds. Pass two port numbers to use others.
+prints the other's line. Then a second pair at another room: world C looks, turns Free Play 3 seconds
+in, and world D arrives after; passes when C drops its look and D is matched with nobody. About 20
+seconds. Pass two port numbers to use others.
 
 CI has no relay checkout, so there the same exchange runs against a small Java stand-in
 (`StubRelay`, used by `LiveRoomConnectionTest`). `LiveRoomWireTest` pins the packets byte for byte
 to hex printed by the relay's own `src/wire.js`. The ticket call is covered by
 `LiveRoomTicketRouteTest` (every answer), `LiveRoomTicketFetcherTest` (retries, waits, giving up) and
-`LiveRoomTicketedLookupTest` (renewal, a ticket that runs out, cancel).
+`LiveRoomTicketedLookupTest` (renewal, a ticket that runs out, cancel). The gate over a whole lookup
+and match is covered by `LiveRoomGatedLookupTest` and the gated cases at the end of `LiveRoomLinkTest`.
 
 ## By hand, in a game
 
@@ -64,8 +67,17 @@ What the ticket call can answer, and what the world does:
 | 5xx, timeout, no answer | asks again after 1, 2 and 4 s, then solo |
 | anything else | solo |
 
-The gates (`LiveRoomGates`): a world never looks when it plays apart from live play (a dedicated
-server is a Server Test world today, so `runServer` always answers solo), when no relay is set, when
+The gate (`LiveRoomGates`, asked through `LiveRooms.gate`): shared rooms are for Ranked worlds only. A
+world never looks when it plays apart from live play (a dedicated server is a Server Test world
+today, so `runServer` always answers solo), when no relay is set, when a rider is in Free Play, when
 a rider is in Kid mode or has not said their mode, or when a rider has not allowed internet access.
-The same gates are asked before a ticket is fetched and again when it lands, so a gated world makes
-no call of either kind. A ticket is a secret while it lasts: it is never logged.
+It is asked when a lookup opens, on every server tick while a lookup or a match is open (the riders
+are read afresh, so one who joins or leaves the train is seen), before a ticket is renewed, whenever
+a ticket lands, and when a match arrives (`LiveRoomGatedLookup`). When it turns false a look is
+cancelled and no further call is made; a match is ended at once (`LiveRoomListener.onGateClosed`,
+then state `GATE_CLOSED`). A look carries no mode of its own: the mode byte is always 0.
+A ticket is a secret while it lasts: it is never logged.
+
+What a look sends as `carriage` comes from one place, `LiveRoomStrength` (today the train's depth at
+the room's door). The build two worlds must share is `PROTOCOL_VERSION`, which also covers every file
+in `liveroom/wire/` (`scripts/net/protocol-version.py`, `WIRE_DIRS`).

@@ -23,7 +23,12 @@ public interface LiveRoomLookup {
         /** The other side left, went silent or never arrived. The room is a normal one again. */
         PEER_GONE,
         /** {@link #cancel} was called. */
-        CANCELLED;
+        CANCELLED,
+        /**
+         * The world stopped being allowed to share a room ({@link LiveRoomGates}) while this lookup or its
+         * match was open. The look was dropped, or the match ended at once. The room is a normal one.
+         */
+        GATE_CLOSED;
 
         public boolean matched() {
             return this == MATCHED_HOST || this == MATCHED_JOINER;
@@ -32,7 +37,7 @@ public interface LiveRoomLookup {
 
     State state();
 
-    /** Why, in a few words, for {@link State#SOLO} and {@link State#PEER_GONE}; otherwise empty. For logs only. */
+    /** Why, in a few words, for {@link State#SOLO}, {@link State#PEER_GONE} and {@link State#GATE_CLOSED}; otherwise empty. For logs only. */
     String reason();
 
     /** The session while {@link State#matched()}, else null. */

@@ -1,22 +1,24 @@
 package games.brennan.dungeontrain.liveroom;
 
-import games.brennan.dungeontrain.liveroom.wire.LiveRoomWire;
-
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /**
  * What a world tells the relay when it starts looking for someone to share a room with.
  *
  * @param room            the room's name: only worlds stamping the same room are paired
  * @param protocolVersion {@code DungeonTrainNet.PROTOCOL_VERSION}: only the same packet code is paired
- * @param freePlay        Free Play worlds meet only Free Play, Ranked only Ranked
- * @param carriage        how deep the train is at the room's door
+ * @param strength        the number this world is paired on, the only source of the look's {@code carriage}
  * @param players         everyone with the train, in the order their poses will be sent (slot 0 first)
  * @param ticket          the lead player's signed room ticket. Never logged.
+ * @param allowed         may this world still look? Read on the link's own thread before every look and
+ *                        when a match arrives, so it must be safe from any thread
+ *                        ({@link LiveRoomGatedLookup#allowed}). Only Ranked worlds look, so a look
+ *                        carries no mode of its own.
  */
-public record LiveRoomRequest(String room, String protocolVersion, boolean freePlay, int carriage, List<UUID> players,
-                              String ticket) {
+public record LiveRoomRequest(String room, String protocolVersion, LiveRoomStrength strength, List<UUID> players,
+                              String ticket, BooleanSupplier allowed) {
 
     public LiveRoomRequest {
         players = List.copyOf(players);
@@ -44,14 +46,8 @@ public record LiveRoomRequest(String room, String protocolVersion, boolean freeP
         return room.hashCode();
     }
 
-    /** {@link LiveRoomWire#MODE_RANKED} or {@link LiveRoomWire#MODE_FREE_PLAY}: the relay never pairs the two. */
-    public int mode() {
-        return freePlay ? LiveRoomWire.MODE_FREE_PLAY : LiveRoomWire.MODE_RANKED;
-    }
-
     /** Without the ticket: it must never reach a log. */
     @Override public String toString() {
-        return "LiveRoomRequest[room=" + room + ", freePlay=" + freePlay + ", carriage=" + carriage
-            + ", players=" + players.size() + "]";
+        return "LiveRoomRequest[room=" + room + ", players=" + players.size() + "]";
     }
 }

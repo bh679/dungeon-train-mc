@@ -18,6 +18,9 @@ import java.util.function.Supplier;
  * ticket is fetched meanwhile, and the real lookup starts when it lands. If no ticket comes, it ends
  * {@link State#SOLO} and the room is a normal one.
  *
+ * <p>The world's rules are asked again ({@code refusal}) before a ticket is renewed and before any
+ * ticket, first or renewed, is used: a world that may no longer look fetches nothing and sends nothing.</p>
+ *
  * <p>While the lookup is open and unmatched it also keeps the ticket fresh: a new one is fetched a
  * minute before the old one runs out. If the relay still says the ticket ran out, one fresh ticket is
  * fetched and the look starts once more; a second time ends it solo.</p>
@@ -70,7 +73,8 @@ public final class LiveRoomTicketedLookup implements LiveRoomLookup {
     /**
      * @param room     the room's name, for logs
      * @param fetch    start fetching a ticket; it is handed a "still wanted?" question to stop its retries
-     * @param refusal  asked again when the ticket lands: a few words when the world may no longer look, else null
+     * @param refusal  asked before a renewal and whenever a ticket lands: a few words when the world may no
+     *                 longer look, else null
      * @param toServer run this on the server thread, soon
      * @param clockMs  the wall clock (unix ms): a ticket's end is a date
      */
@@ -105,7 +109,7 @@ public final class LiveRoomTicketedLookup implements LiveRoomLookup {
             }
             return;
         }
-        if (inner != null && now >= renewAt && !inner.state().matched()) beginFetch();
+        if (inner != null && now >= renewAt && !inner.state().matched() && stillAllowed()) beginFetch();
     }
 
     /** True once this lookup can never be answered: the caller may look again. */
@@ -168,11 +172,7 @@ public final class LiveRoomTicketedLookup implements LiveRoomLookup {
             solo(outcome.why());
             return;
         }
-        String no = refusal.get();
-        if (no != null) {
-            solo(no);
-            return;
-        }
+        if (!stillAllowed()) return;
         renewAt = clockMs.getAsLong() + LiveRoomTicketRoute.renewAfterMs(clockMs.getAsLong(), outcome.ticket().expiresAtMs());
         inner = link.open(outcome.ticket().text(), forwarding);
         inner.inside(inside);
@@ -185,8 +185,26 @@ public final class LiveRoomTicketedLookup implements LiveRoomLookup {
             LOGGER.info("[DungeonTrain] Live room: could not renew the room ticket for room '{}', {}", room, outcome.why());
             return;
         }
+        if (!stillAllowed()) return;
         renewAt = clockMs.getAsLong() + LiveRoomTicketRoute.renewAfterMs(clockMs.getAsLong(), outcome.ticket().expiresAtMs());
         link.renew(inner, outcome.ticket().text());
+    }
+
+    /**
+     * Ask the world's rules again. On a no the lookup is over: the open look, if any, is cancelled, no
+     * ticket is fetched or used, and it ends solo with the rule's words.
+     */
+    private boolean stillAllowed() {
+        String no = refusal.get();
+        if (no == null) return true;
+        if (cancelled) return false;   // whoever said no has already stopped this lookup
+        if (inner != null) {
+            inner.cancel();
+            inner = null;
+        }
+        renewAt = NEVER;
+        solo(no);
+        return false;
     }
 
     private void solo(String why) {

@@ -109,7 +109,7 @@ final class StubRelay implements AutoCloseable {
             send(from, LiveRoomWire.refused(look.lookId(), LiveRoomWire.REFUSED_BAD_TICKET));
             return;
         }
-        String key = look.build() + ":" + look.room() + ":" + look.mode();
+        String key = look.build() + ":" + look.room();
         Looking other = lobby.get(key);
         if (other == null || other.from().equals(from) || other.ticket().equals(look.ticket())) {
             lobby.put(key, new Looking(from, look.lookId(), look.ticket()));

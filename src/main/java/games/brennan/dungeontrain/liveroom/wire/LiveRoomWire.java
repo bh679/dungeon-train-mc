@@ -59,8 +59,11 @@ public final class LiveRoomWire {
     public static final int TYPE_HELLO = 14;
     public static final int TYPE_HELLO_ACK = 15;
 
+    /**
+     * What every look carries in its mode byte. Shared rooms are for Ranked worlds only, and a world
+     * that is not Ranked never sends a look at all, so there is no other value.
+     */
     public static final int MODE_RANKED = 0;
-    public static final int MODE_FREE_PLAY = 1;
 
     /** The host's room is the one the other joins: it may already be inside. */
     public static final int ROLE_HOST = 0;
@@ -102,15 +105,14 @@ public final class LiveRoomWire {
      * @param lookId  one per room visit, picked by the world
      * @param build   both sides must match: the packet code version's low 32 bits
      * @param room    both sides must match: a hash of the room's name
-     * @param mode    {@link #MODE_RANKED} or {@link #MODE_FREE_PLAY}; the two never meet
      * @param inside  a player is already in the room
      * @param players players on this side
      * @param ticket  proof of who is asking, signed elsewhere. Never log it.
      */
-    public record Look(int lookId, int build, int room, int mode, boolean inside, int carriage, int players,
+    public record Look(int lookId, int build, int room, boolean inside, int carriage, int players,
                        List<RegionPing> pings, String ticket) implements Message {
         @Override public String toString() {
-            return "Look[lookId=" + lookId + ", room=" + room + ", mode=" + mode + ", inside=" + inside + "]";
+            return "Look[lookId=" + lookId + ", room=" + room + ", inside=" + inside + "]";
         }
     }
 
@@ -199,7 +201,7 @@ public final class LiveRoomWire {
         }
         ByteBuffer out = header(TYPE_LOOK, 0, 0, 0, body);
         out.putInt(look.lookId()).putInt(look.build()).putInt(look.room());
-        out.put((byte) look.mode());
+        out.put((byte) MODE_RANKED);
         WireBytes.putFlag(out, look.inside());
         out.putShort((short) WireBytes.clampU16(look.carriage()));
         out.put((byte) Math.max(1, Math.min(255, look.players())));
@@ -353,7 +355,7 @@ public final class LiveRoomWire {
         int lookId = in.getInt();
         int build = in.getInt();
         int room = in.getInt();
-        int mode = WireBytes.u8(in);
+        if (WireBytes.u8(in) != MODE_RANKED) return null;   // no other mode exists
         boolean inside = WireBytes.u8(in) == 1;
         int carriage = WireBytes.u16(in);
         int players = WireBytes.u8(in);
@@ -363,7 +365,7 @@ public final class LiveRoomWire {
             pings.add(new RegionPing(WireBytes.u8(in), WireBytes.u16(in)));
         }
         String ticket = new String(bytes(in, WireBytes.u16(in)), StandardCharsets.ISO_8859_1);
-        return new Look(lookId, build, room, mode, inside, carriage, players, List.copyOf(pings), ticket);
+        return new Look(lookId, build, room, inside, carriage, players, List.copyOf(pings), ticket);
     }
 
     private static Matched readMatched(ByteBuffer in, long session) {
