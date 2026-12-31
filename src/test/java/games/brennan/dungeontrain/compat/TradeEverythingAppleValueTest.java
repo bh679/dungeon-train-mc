@@ -18,9 +18,9 @@ final class TradeEverythingAppleValueTest {
 
     private static final int EMERALD = 256;
 
-    /** Emeralds one item pays out after the margin, floored as TE does. */
+    /** Emeralds one item pays out after the villager's whole cut, floored as TE does. */
     private static int payout(int value256ths) {
-        return (int) Math.floor(value256ths * TradeEverythingBridge.PAYOUT_MARGIN / EMERALD);
+        return (int) Math.floor(VillagerFee.countedUnits(value256ths) * TradeEverythingBridge.PAYOUT_MARGIN / EMERALD);
     }
 
     @ParameterizedTest(name = "{0} ({1} points) → {2} emeralds")

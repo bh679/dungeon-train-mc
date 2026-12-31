@@ -75,6 +75,7 @@ public final class DungeonTrainWorldData extends SavedData {
     private static final String TAG_TRIBUTE_ROOM_OWNERS = "tributeRoomOwners";
     private static final String TAG_AUTHOR_ROOM_PICKS = "authorRoomPicks";
     private static final String TAG_VISIT_RULED_PICKS = "visitRuledRoomPicks";
+    private static final String TAG_TURNED_COPY_PAIRS = "turnedCopyPairs";
     private static final String TAG_BUILDER_MODE = "builderMode";
     private static final String TAG_BUILDER_VARIANT = "builderVariant";
     private static final String TAG_BUILDER_STAGE = "builderStage";
@@ -500,6 +501,14 @@ public final class DungeonTrainWorldData extends SavedData {
     private final java.util.LinkedHashMap<Integer, String> visitRuledPicks = new java.util.LinkedHashMap<>();
 
     /**
+     * Pair key to {@code "<room>|<settings tag>"} for pairs that stand another world's room, turned,
+     * in place of one of their own ({@code PortalTurnedCopies}). Such a pair never rolled a room, so
+     * nothing else says what it stands after a restart. Bounded by {@link #MAX_AUTHOR_ROOM_PICKS},
+     * oldest first out.
+     */
+    private final java.util.LinkedHashMap<Integer, String> turnedCopyPairs = new java.util.LinkedHashMap<>();
+
+    /**
      * Pair key → {@code "<room>|<share>"} for pairs that landed on an author room. The room was fitted
      * to an author or a self count fetched from the relay, neither of which is guaranteed to read the
      * same after a restart, so the answer is kept rather than re-derived. Oldest dropped past
@@ -730,6 +739,15 @@ public final class DungeonTrainWorldData extends SavedData {
             }
         }
         // Absent on every world saved before ordered sub-variants → nothing remembered.
+        // Absent on every world saved before a pair could stand another world's room.
+        net.minecraft.nbt.CompoundTag turnedCopies = tag.getCompound(TAG_TURNED_COPY_PAIRS);
+        for (String key : turnedCopies.getAllKeys()) {
+            try {
+                data.turnedCopyPairs.put(Integer.parseInt(key), turnedCopies.getString(key));
+            } catch (NumberFormatException ignored) {
+                // A hand-edited key that is not a pair key names no pair; skip it.
+            }
+        }
         net.minecraft.nbt.CompoundTag ruled = tag.getCompound(TAG_VISIT_RULED_PICKS);
         for (String key : ruled.getAllKeys()) {
             try {
@@ -900,6 +918,11 @@ public final class DungeonTrainWorldData extends SavedData {
             net.minecraft.nbt.CompoundTag picks = new net.minecraft.nbt.CompoundTag();
             authorRoomPicks.forEach((pairKey, pick) -> picks.putString(Integer.toString(pairKey), pick));
             tag.put(TAG_AUTHOR_ROOM_PICKS, picks);
+        }
+        if (!turnedCopyPairs.isEmpty()) {
+            net.minecraft.nbt.CompoundTag turnedCopies = new net.minecraft.nbt.CompoundTag();
+            turnedCopyPairs.forEach((pairKey, copy) -> turnedCopies.putString(Integer.toString(pairKey), copy));
+            tag.put(TAG_TURNED_COPY_PAIRS, turnedCopies);
         }
         if (!visitRuledPicks.isEmpty()) {
             net.minecraft.nbt.CompoundTag ruled = new net.minecraft.nbt.CompoundTag();
@@ -1799,6 +1822,27 @@ public final class DungeonTrainWorldData extends SavedData {
     /** {@code pairKey} draws its tribute room afresh next time. */
     public void forgetTributeRoomPick(int pairKey) {
         if (tributeRoomPicks.remove(pairKey) != null) setDirty();
+    }
+
+    /** {@code "<room>|<settings tag>"} of the turned copy {@code pairKey} stands, or null. */
+    public String turnedCopyPair(int pairKey) {
+        return turnedCopyPairs.get(pairKey);
+    }
+
+    /** Remember that {@code pairKey} stands a turned copy, as {@code "<room>|<settings tag>"}. */
+    public void rememberTurnedCopyPair(int pairKey, String copy) {
+        if (copy == null || copy.equals(turnedCopyPairs.get(pairKey))) return;
+        turnedCopyPairs.remove(pairKey);
+        turnedCopyPairs.put(pairKey, copy);
+        while (turnedCopyPairs.size() > MAX_AUTHOR_ROOM_PICKS) {
+            turnedCopyPairs.remove(turnedCopyPairs.keySet().iterator().next());
+        }
+        setDirty();
+    }
+
+    /** {@code pairKey} no longer stands a turned copy. */
+    public void forgetTurnedCopyPair(int pairKey) {
+        if (turnedCopyPairs.remove(pairKey) != null) setDirty();
     }
 
     /** The room {@code pairKey} rolled through a group's visit rules, or null. */
