@@ -1,6 +1,6 @@
 {
   "id": "groundwork-room-flag",
-  "version": "0.3074.0",
+  "version": "0.3075.0",
   "type": "chore",
   "tags": [
     "internal"
@@ -8,6 +8,7 @@
   "title": "Groundwork for a later feature",
   "summary": "Behind-the-scenes work for something coming later. Nothing changes in play yet.",
   "highlights": [],
+  "pr": 4005,
   "date": "2026-12-31",
   "released": false,
   "released_in": null,
