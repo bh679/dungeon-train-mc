@@ -23,6 +23,9 @@ final class CarriageExits {
         }
     }
 
+    private static final double WALK_SAMPLE = 0.4;
+    private static final double HALF_WIDTH = 0.3;
+
     private CarriageExits() {}
 
     /** Which carriage of a group {@code x} is in, counted from 0, or -1 over the open pads or past the ends. */
@@ -84,6 +87,20 @@ final class CarriageExits {
 
     private static boolean hasWalls(BlockPos door, Predicate<BlockPos> solid) {
         return shut(door.north(), solid) && shut(door.south(), solid);
+    }
+
+    /** Whether a mob can walk in a straight line from {@code from} to {@code to}: level floor, room for two blocks. */
+    static boolean clearWalk(Vec3 from, BlockPos to, Predicate<BlockPos> solid) {
+        double dx = to.getX() + 0.5 - from.x, dz = to.getZ() + 0.5 - from.z;
+        int steps = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dz * dz) / WALK_SAMPLE));
+        for (int i = 0; i <= steps; i++) {
+            double x = from.x + dx * i / steps, z = from.z + dz * i / steps;
+            for (double side : new double[]{-HALF_WIDTH, HALF_WIDTH}) {
+                BlockPos cell = BlockPos.containing(x + side, to.getY(), z + side);
+                if (solid.test(cell) || solid.test(cell.above()) || !solid.test(cell.below())) return false;
+            }
+        }
+        return true;
     }
 
     /** Whether somebody at {@code x} would be shut out by filling {@code column}, or stands in it. */

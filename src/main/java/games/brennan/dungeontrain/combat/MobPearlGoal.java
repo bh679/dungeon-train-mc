@@ -5,9 +5,8 @@ import games.brennan.dungeontrain.difficulty.PearlThrowers;
 import games.brennan.dungeontrain.event.PortalCarriageEvents;
 import games.brennan.dungeontrain.portal.PortalCarriageSelection;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry;
-import games.brennan.dungeontrain.ship.CarriageDeck;
+import games.brennan.dungeontrain.ship.ManagedShip;
 import games.brennan.dungeontrain.ship.sable.SableManagedShip;
-import games.brennan.dungeontrain.train.DeckLandingCell;
 import games.brennan.dungeontrain.train.NearbyCarriages;
 import games.brennan.dungeontrain.train.Trains;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
@@ -16,28 +15,29 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.projectile.ThrownEnderpearl;
-import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.Shapes;
+import org.joml.Vector3dc;
+import org.joml.primitives.AABBdc;
 import org.slf4j.Logger;
 
-import java.util.Optional;
-
 /**
- * A mob that rolled ender pearls ({@link PearlThrowers}) throws one at a player it can see but is too far from to
- * hit. The pearl is vanilla's own, which already moves its thrower to where it lands, unhurt. Works from beside
- * the train too, so a mob that fell off can come back.
+ * A mob that rolled ender pearls ({@link PearlThrowers}) throws them ({@link MobPearl}) for two things:
+ * <ul>
+ *   <li><b>To close in:</b> a mob that fights hand to hand and has no Speed, at a player it can see but is too far
+ *       from to hit. With Speed it gets there on foot.</li>
+ *   <li><b>To get back on:</b> any mob knocked off the train, up onto the nearest carriage.</li>
+ * </ul>
  *
- * <p>It claims neither movement nor aim: the mob keeps coming while the pearl flies. Once it has landed, a mob
- * left inside a block is moved to the nearest clear spot. Only for mobs that fight hand to hand, never into a
- * tribute room, and never into or out of a dimensional carriage.</p>
+ * <p>It claims neither movement nor aim: the mob keeps coming while the pearl flies. Never into a tribute room, and
+ * never into or out of a dimensional carriage. Where it aims is {@link PearlAim}.</p>
  */
 public final class MobPearlGoal extends Goal {
 
@@ -49,26 +49,29 @@ public final class MobPearlGoal extends Goal {
     /** How long a player must stay in range and in sight before the first throw. */
     static final int AIM_TICKS = 40;
     static final int COOLDOWN_TICKS = 200;
+    /** Sooner after a throw back to the train: it is driving away. */
+    static final int RETURN_COOLDOWN_TICKS = 60;
+    /** How far from the train a mob still throws itself back. */
+    static final double RETURN_RANGE = 24.0;
+    /** Looks in a row off the train before it counts as knocked off, not jumping. */
+    private static final int LOOKS_OFF = 2;
+    private static final double ABOARD_MARGIN = 0.5;
+    /** Keeps the landing clear of a carriage group's ends. */
+    private static final double END_MARGIN = 3.0;
+    /** How far below a carriage group's top to look for somewhere to stand. */
+    private static final int LANDING_SCAN = 12;
     /** How far short of the player it aims: beside them, not on top of them. */
     private static final double SHORT_OF_TARGET = 1.5;
-    /** A player's own throwing strength. */
-    static final float THROW_SPEED = 1.5F;
     private static final float INACCURACY = 1.0F;
-    /** Vanilla's pull and drag on a thrown pearl, each tick. */
-    static final double GRAVITY = 0.03;
-    static final double DRAG = 0.99;
-    /** Longest a pearl is followed. */
-    private static final int MAX_FLIGHT_TICKS = 100;
     private static final int LOOK_EVERY_TICKS = 10;
-    private static final double STEEPEST = Math.toRadians(45);
-    private static final double PITCH_STEP = Math.toRadians(0.5);
+    private static final double TICKS_PER_SECOND = 20.0;
 
     private final Mob mob;
     private int nextLookTick;
     private int nextThrowTick;
     private int inSightSince = -1;
-    private ThrownEnderpearl pearl;
-    private int flightTicks;
+    private boolean wasAboard;
+    private int looksOff;
 
     private MobPearlGoal(Mob mob) {
         this.mob = mob;
@@ -81,30 +84,108 @@ public final class MobPearlGoal extends Goal {
     }
 
     @Override
-    public boolean requiresUpdateEveryTick() {
-        return true;
-    }
-
-    // ---- throwing ----
-
-    @Override
     public boolean canUse() {
         if (mob.tickCount < nextLookTick || PearlThrowers.pearlsLeft(mob) <= 0) return false;
         nextLookTick = mob.tickCount + LOOK_EVERY_TICKS;
+        ServerLevel level = (ServerLevel) mob.level();
+        noteWhetherAboard(level);
+        if (mob.isPassenger()) return false;
+        return knockedOff() ? throwBackAboard(level) : closeIn(level);
+    }
+
+    /** All of it happens in {@link #canUse}: the pearl does the rest by itself. */
+    @Override
+    public boolean canContinueToUse() {
+        return false;
+    }
+
+    // ---- closing in ----
+
+    private boolean closeIn(ServerLevel level) {
         ServerPlayer player = PlayerPrey.of(mob);
-        if (player == null || !worthAThrow(mob.distanceTo(player)) || MobBuildGoal.fightsFromRange(mob)
-                || mob.isPassenger() || !mob.getSensing().hasLineOfSight(player)) {
+        if (player == null || !worthAThrow(mob.distanceTo(player)) || mob.hasEffect(MobEffects.MOVEMENT_SPEED)
+                || MobBuildGoal.fightsFromRange(mob) || !mob.getSensing().hasLineOfSight(player)) {
             inSightSince = -1;
             return false;
         }
         if (inSightSince < 0) inSightSince = mob.tickCount;
-        return mob.tickCount - inSightSince >= AIM_TICKS && mob.tickCount >= nextThrowTick
-                && sameSide((ServerLevel) mob.level(), player);
+        if (mob.tickCount - inSightSince < AIM_TICKS || mob.tickCount < nextThrowTick || !sameSide(level, player)) return false;
+        Vec3 drift = trainStep(NearbyCarriages.at(level, player.getX(), player.getY(), player.getZ(), ABOARD_MARGIN));
+        Vec3 beside = player.position().subtract(mob.position()).multiply(1, 0, 1).normalize().scale(SHORT_OF_TARGET);
+        return throwAt(level, PearlAim.direct(MobPearl.startOf(mob), player.position().subtract(beside), drift), COOLDOWN_TICKS);
     }
 
     static boolean worthAThrow(double distance) {
         return distance >= MIN_RANGE && distance <= MAX_RANGE;
     }
+
+    // ---- getting back on ----
+
+    private void noteWhetherAboard(ServerLevel level) {
+        boolean aboard = NearbyCarriages.at(level, mob.getX(), mob.getY(), mob.getZ(), ABOARD_MARGIN) != null;
+        if (aboard) wasAboard = true;
+        looksOff = aboard ? 0 : looksOff + 1;
+    }
+
+    private boolean knockedOff() {
+        return wasAboard && looksOff >= LOOKS_OFF;
+    }
+
+    private boolean throwBackAboard(ServerLevel level) {
+        if (mob.tickCount < nextThrowTick || keepsPearlsOut(level, mob) || inRoom(level, mob)) return false;
+        LivingEntity target = mob.getTarget();
+        // Its target is off the train too: the fight is down here.
+        if (target != null && NearbyCarriages.at(level, target.getX(), target.getY(), target.getZ(), ABOARD_MARGIN) == null) return false;
+        for (ManagedShip near : NearbyCarriages.nearestTwo(level, mob.getX(), mob.getY(), mob.getZ(), RETURN_RANGE)) {
+            Vec3 landing = near instanceof SableManagedShip ship ? landingOn(new BuildFrame(level, ship)) : null;
+            if (landing == null) continue;
+            Trains.Carriage group = NearbyCarriages.at(level, landing.x, landing.y, landing.z, ABOARD_MARGIN);
+            if (group == null || PortalCarriageSelection.isPortalGroup(level, group.provider().getPIdx())) continue;
+            if (throwAt(level, PearlAim.lob(MobPearl.startOf(mob), landing, trainStep(group)), RETURN_COOLDOWN_TICKS)) return true;
+        }
+        return false;
+    }
+
+    /** The highest spot to stand on, on the middle line of the carriages, level with the mob; null if there is none. */
+    private Vec3 landingOn(BuildFrame frame) {
+        if (frame.gone()) return null;
+        AABBdc box = frame.ship().worldAABB();
+        if (box.maxX() - box.minX() < 2 * END_MARGIN) return null;
+        double x = Mth.clamp(mob.getX(), box.minX() + END_MARGIN, box.maxX() - END_MARGIN);
+        BlockPos top = BlockPos.containing(frame.toFrame(new Vec3(x, box.maxY() + 1.0, (box.minZ() + box.maxZ()) / 2.0)));
+        for (int down = 0; down <= LANDING_SCAN; down++) {
+            BlockPos floor = top.below(down);
+            if (frame.solid(floor)) return frame.toWorld(Vec3.atBottomCenterOf(floor.above()));
+        }
+        return null;
+    }
+
+    // ---- throwing ----
+
+    /** How far {@code group} moves each tick; nothing for no train. */
+    private static Vec3 trainStep(Trains.Carriage group) {
+        if (group == null) return Vec3.ZERO;
+        Vector3dc speed = group.provider().getTargetVelocity();
+        return new Vec3(speed.x(), speed.y(), speed.z()).scale(1.0 / TICKS_PER_SECOND);
+    }
+
+    private boolean throwAt(ServerLevel level, Vec3 direction, int cooldown) {
+        if (direction == null) return false;
+        nextThrowTick = mob.tickCount + cooldown;
+        MobPearl thrown = new MobPearl(level, mob);
+        thrown.shoot(direction.x, direction.y, direction.z, PearlAim.THROW_SPEED, INACCURACY);
+        if (!level.addFreshEntity(thrown)) return false;
+        PearlThrowers.usePearl(mob);
+        mob.getLookControl().setLookAt(mob.getEyePosition().add(direction));
+        mob.swing(InteractionHand.MAIN_HAND);
+        level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.HOSTILE,
+                0.5F, 0.4F / (mob.getRandom().nextFloat() * 0.4F + 0.8F));
+        LOGGER.debug("[DungeonTrain] {} threw an ender pearl from {}, back aboard={}, {} left", mob.getUUID(),
+                mob.position(), knockedOff(), PearlThrowers.pearlsLeft(mob));
+        return true;
+    }
+
+    // ---- where pearls may go ----
 
     /** Neither is in a tribute room or a hallway carriage, and both or neither are in a dimensional carriage. */
     private boolean sameSide(ServerLevel level, ServerPlayer player) {
@@ -123,116 +204,5 @@ public final class MobPearlGoal extends Goal {
         return level.dimension().equals(Level.OVERWORLD)
                 && PortalCarriageEvents.isInsidePortalStructure(DungeonTrainWorldData.get(level).dims(),
                         at.getX(), at.getY(), at.getZ());
-    }
-
-    @Override
-    public void start() {
-        flightTicks = 0;
-        ServerPlayer player = PlayerPrey.of(mob);
-        if (player == null) return;
-        ServerLevel level = (ServerLevel) mob.level();
-        nextThrowTick = mob.tickCount + COOLDOWN_TICKS;
-        ThrownEnderpearl thrown = new ThrownEnderpearl(level, mob);
-        Vec3 toward = player.position().subtract(thrown.position());
-        double flat = Math.max(toward.horizontalDistance(), 1.0e-3);
-        double pitch = pitchFor(flat - SHORT_OF_TARGET, toward.y);
-        thrown.shoot(toward.x / flat * Math.cos(pitch), Math.sin(pitch), toward.z / flat * Math.cos(pitch),
-                THROW_SPEED, INACCURACY);
-        if (!level.addFreshEntity(thrown)) return;
-        pearl = thrown;
-        PearlThrowers.usePearl(mob);
-        mob.getLookControl().setLookAt(player, 30.0F, 30.0F);
-        mob.swing(InteractionHand.MAIN_HAND);
-        level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.HOSTILE,
-                0.5F, 0.4F / (mob.getRandom().nextFloat() * 0.4F + 0.8F));
-        LOGGER.debug("[DungeonTrain] {} threw an ender pearl at {} from {}, {} left", mob.getUUID(),
-                player.getGameProfile().getName(), mob.position(), PearlThrowers.pearlsLeft(mob));
-    }
-
-    /**
-     * The angle (radians, up is positive) that brings a pearl nearest to {@code rise} above its start after
-     * {@code flat} blocks: the lowest such throw, to stay under a carriage roof.
-     */
-    static double pitchFor(double flat, double rise) {
-        double best = 0.0;
-        double bestMiss = Double.MAX_VALUE;
-        for (double pitch = -STEEPEST; pitch <= STEEPEST; pitch += PITCH_STEP) {
-            double miss = Math.abs(riseAfter(flat, pitch) - rise);
-            if (miss < bestMiss - 1.0e-9) {
-                best = pitch;
-                bestMiss = miss;
-            }
-        }
-        return best;
-    }
-
-    /** How far above its start a pearl thrown at {@code pitch} is once it has covered {@code flat} blocks. */
-    static double riseAfter(double flat, double pitch) {
-        double along = Math.cos(pitch) * THROW_SPEED, up = Math.sin(pitch) * THROW_SPEED;
-        double x = 0.0, y = 0.0;
-        for (int tick = 0; tick < MAX_FLIGHT_TICKS; tick++) {
-            if (x + along >= flat) return y + up * Math.max(0.0, flat - x) / along;
-            x += along;
-            y += up;
-            along *= DRAG;
-            up = up * DRAG - GRAVITY;
-        }
-        return y;
-    }
-
-    // ---- landing ----
-
-    @Override
-    public boolean canContinueToUse() {
-        return pearl != null && !pearl.isRemoved() && ++flightTicks < MAX_FLIGHT_TICKS;
-    }
-
-    @Override
-    public void stop() {
-        boolean landed = pearl != null && pearl.isRemoved();
-        pearl = null;
-        if (landed && mob.isAlive() && mob.level() instanceof ServerLevel level) settle(level);
-    }
-
-    /** Out of any block the landing left it in: a pearl fits where a mob does not. */
-    private void settle(ServerLevel level) {
-        mob.getNavigation().stop();
-        Trains.Carriage group = NearbyCarriages.at(level, mob.getX(), mob.getY(), mob.getZ(), CarriageDeck.HORIZONTAL_PADDING);
-        if (group != null && group.ship() instanceof SableManagedShip ship) {
-            BuildFrame frame = new BuildFrame(level, ship);
-            if (!frame.gone() && wedged(frame)) {
-                clearCell(frame).ifPresent(cell -> moveTo(frame.toWorld(Vec3.atBottomCenterOf(cell))));
-            }
-            return;
-        }
-        if (level.noCollision(mob)) return;
-        level.findFreePosition(mob, Shapes.create(mob.getBoundingBox().inflate(1.0)),
-                mob.getBoundingBox().getCenter(), mob.getBbWidth(), mob.getBbHeight(), mob.getBbWidth())
-                .ifPresent(centre -> moveTo(centre.subtract(0.0, mob.getBbHeight() / 2.0, 0.0)));
-    }
-
-    private void moveTo(Vec3 to) {
-        mob.teleportTo(to.x, to.y, to.z);
-        mob.resetFallDistance();
-    }
-
-    private boolean wedged(BuildFrame frame) {
-        AABB world = mob.getBoundingBox().deflate(1.0e-3);
-        AABB box = new AABB(frame.toFrame(world.getMinPosition()), frame.toFrame(world.getMaxPosition()));
-        return BlockPos.betweenClosedStream(box).anyMatch(cell -> frame.state(cell)
-                .getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs().stream()
-                .anyMatch(part -> part.move(cell).intersects(box)));
-    }
-
-    private Optional<BlockPos> clearCell(BuildFrame frame) {
-        BlockPos at = frame.feetCell(mob);
-        int tall = (int) Math.ceil(mob.getBbHeight());
-        return DeckLandingCell.find(at, at.getY() - 3, at.getY() + 3, at.getY(), cell -> {
-            if (!frame.solid(cell.below())) return false;
-            for (int up = 0; up < tall; up++) {
-                if (frame.solid(cell.above(up)) || !frame.state(cell.above(up)).getFluidState().isEmpty()) return false;
-            }
-            return true;
-        });
     }
 }

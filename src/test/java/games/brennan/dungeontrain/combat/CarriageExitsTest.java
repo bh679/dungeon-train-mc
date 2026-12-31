@@ -105,6 +105,24 @@ final class CarriageExitsTest {
     }
 
     @Test
+    @DisplayName("a straight walk needs a floor all the way and nothing in it")
+    void clearWalk() {
+        Set<BlockPos> floor = new HashSet<>();
+        for (int x = 100; x <= 108; x++) for (int z = 20; z <= 26; z++) floor.add(new BlockPos(x, 50, z));
+        Vec3 from = new Vec3(106.5, 51, 24.5);
+        BlockPos to = LOW.offset(2, 0, 0);
+        assertTrue(CarriageExits.clearWalk(from, to, floor::contains));
+        Set<BlockPos> hole = new HashSet<>(floor);
+        hole.remove(new BlockPos(104, 50, 24));
+        hole.remove(new BlockPos(104, 50, 23));
+        assertFalse(CarriageExits.clearWalk(from, to, hole::contains));
+        Set<BlockPos> table = new HashSet<>(floor);
+        table.add(new BlockPos(104, 51, 24));
+        table.add(new BlockPos(104, 51, 23));
+        assertFalse(CarriageExits.clearWalk(from, to, table::contains));
+    }
+
+    @Test
     @DisplayName("past an exit or standing in it counts as shut out; inside does not")
     void beyond() {
         assertTrue(CarriageExits.beyond(99.5, LOW, 1));

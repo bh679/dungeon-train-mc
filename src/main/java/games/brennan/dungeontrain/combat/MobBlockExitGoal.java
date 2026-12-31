@@ -161,14 +161,26 @@ public final class MobBlockExitGoal extends Goal {
     }
 
     private boolean canGetTo(BuildFrame in, Vec3 me, BlockPos cells, int into) {
-        if (distanceTo(me, cells) <= REACH) return true;
+        if (distanceTo(me, cells) <= REACH || canWalkStraight(in, cells, into)) return true;
         Path path = mob.getNavigation().createPath(BlockPos.containing(standAt(in, cells, into)), 1);
         return path != null && path.canReach();
     }
 
+    /**
+     * Whether nothing stands between the mob and the exit. Asked before the path finder, which finds no way to a
+     * bare spot on a moving carriage.
+     */
+    private boolean canWalkStraight(BuildFrame in, BlockPos cells, int into) {
+        return CarriageExits.clearWalk(in.toFrame(mob.position()), standCell(cells, into), in::solid);
+    }
+
     /** Two cells inside the exit: near enough to fill it, and out of its way. */
+    private static BlockPos standCell(BlockPos cells, int into) {
+        return cells.offset(2 * into, 0, 0);
+    }
+
     private static Vec3 standAt(BuildFrame in, BlockPos cells, int into) {
-        return in.toWorld(Vec3.atBottomCenterOf(cells.offset(2 * into, 0, 0)).add(0, BuildFrame.FEET_PROBE, 0));
+        return in.toWorld(Vec3.atBottomCenterOf(standCell(cells, into)).add(0, BuildFrame.FEET_PROBE, 0));
     }
 
     @Override
@@ -203,7 +215,7 @@ public final class MobBlockExitGoal extends Goal {
         boolean inTheWay = CarriageExits.beyond(me.x - inward * mob.getBbWidth() / 2.0, column, inward);
         if (distanceTo(me, column) > REACH || inTheWay) {
             Vec3 stand = standAt(frame, column, inward);
-            if (inTheWay) mob.getMoveControl().setWantedPosition(stand.x, stand.y, stand.z, SPEED);
+            if (inTheWay || canWalkStraight(frame, column, inward)) mob.getMoveControl().setWantedPosition(stand.x, stand.y, stand.z, SPEED);
             else if (ticks % REPATH_TICKS == 1) mob.getNavigation().moveTo(stand.x, stand.y, stand.z, SPEED);
             // Piglins and other brain mobs walk to this memory, which their fighting keeps pointing at the target.
             if (mob.getBrain().checkMemory(MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED)) {

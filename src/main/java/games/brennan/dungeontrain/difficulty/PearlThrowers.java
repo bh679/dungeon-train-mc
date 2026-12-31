@@ -3,7 +3,7 @@ package games.brennan.dungeontrain.difficulty;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Mob;
 
-/** Which deep-run mobs throw ender pearls to reach a player ({@code combat.MobPearlGoal}), and how many they have. */
+/** Which deep-run mobs throw ender pearls, to reach a player or get back on the train ({@code combat.MobPearlGoal}), and how many they have. */
 public final class PearlThrowers {
 
     /** First Diff-Level at which a mob may have pearls. */

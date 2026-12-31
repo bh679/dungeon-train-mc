@@ -206,12 +206,12 @@ public final class DifficultyApplier {
             List<EquipmentSlot> emptySlots = emptySlots(mob);
             applyArmor(mob, armorLevel(tierIndex, mob.isBaby()), statScaling, registries, rng, lucky);
             applyWeaponSlot(mob, SpearUsers.weaponsFor(mob, tier.weapon().mainhand(), tierIndex), tier.weapon().chance(), tier.enchant(), registries, rng, statScalingTier, heldBowStatTier, tierIndex, lucky);
-            applyToolSlot(mob, tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
-            // After the tool, which has first call on the off-hand.
+            // Before the tool: nearly every deep mob gets one, and with a weapon in the main hand it takes the off-hand.
             if (applyEffects && canTrap(mob)) {
                 WebTrappers.roll(mob, tierIndex, rng, DIFFICULTY_DROP_CHANCE);
                 PearlThrowers.roll(mob, tierIndex, rng);
             }
+            applyToolSlot(mob, tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
             MobTrickGoals.attach(mob);
             // Only the pieces rolled above: an echo's own gear keeps the wear its player died with.
             if (mob instanceof PlayerMobEntity) {
