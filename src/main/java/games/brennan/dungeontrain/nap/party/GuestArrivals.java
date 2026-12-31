@@ -62,12 +62,19 @@ public final class GuestArrivals {
         return HeldRun.safe(offered, "");
     }
 
+    /** Kept in the world as well as in the host's save, so it survives a crash. */
+    private static void rememberPort(MinecraftServer server, PartyRunData data) {
+        int port = server.isPublished() ? Math.max(0, server.getPort()) : 0;
+        if (port > 0 && data.host().port() != port) data.update(host -> host.withPort(port));
+    }
+
     /** {@code player} is about to log in, offering {@code offered} (null for nothing). Before their player exists. */
     public static void prepare(MinecraftServer server, UUID player, @Nullable NapSnapshot offered) {
         READY.remove(player);
         ALREADY_WOKE.remove(player);
         PartyRunData data = PartyRunData.get(server);
         data.markShared();
+        rememberPort(server, data);
         NapParty.Host host = data.host();
         Verdict verdict = judge(host, player, offered);
         if (verdict == Verdict.ALREADY_WOKE) ALREADY_WOKE.put(player, offered.napId());
