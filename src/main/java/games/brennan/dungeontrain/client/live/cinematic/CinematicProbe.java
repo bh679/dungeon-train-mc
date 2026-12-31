@@ -77,7 +77,7 @@ public final class CinematicProbe {
     /** Only Auto, standing still, for three minutes: logs the share of the time viewers saw an outside shot. */
     private static final boolean RHYTHM = "rhythm".equals(System.getProperty(PROPERTY));
     private static final int RHYTHM_TICKS = 3600;
-    /** Only shots that start early: walk out of a closed carriage, stop short, stop short again, open a menu. */
+    /** Only shots that start early: walk out of a closed carriage, stop short, stop short again, open a menu, mobs ahead. */
     private static final boolean APPROACH = "approach".equals(System.getProperty(PROPERTY));
     /** Only one shot, standing still and then pacing: logs what tilts or moves the outside picture. */
     private static final boolean SHAKE = "shake".equals(System.getProperty(PROPERTY));
@@ -90,6 +90,7 @@ public final class CinematicProbe {
     private static org.joml.Vector3d insideLocal;
     private static float outYaw = 90f;
     private static boolean walkingOut;
+    private static final String PROBE_MOB = "dt_cinematic_probe";
     private static final boolean VARIETY = "variety".equals(System.getProperty(PROPERTY));
     private static final double[] VARIETY_DISTANCES = {11, 22, 33, 44, 60};
     private static final boolean FIRST_BOOT_WEAK = System.getProperty("dungeontrain.cinematicPretendWeak") != null;
@@ -344,10 +345,68 @@ public final class CinematicProbe {
             backInside();
             mc.setScreen(new InventoryScreen(mc.player));
         }, () -> !CinematicShotDirector.shooting(), CinematicShotRules.MIN_SHOT + 20));
+        addBlockedApproach(s);
         s.add(new Step("done", () -> {
             mc.options.keyShift.setDown(false);
             mc.setScreen(null);
         }, () -> true, 20));
+    }
+
+    /** The same walk out with something ahead: villagers across the way, a hostile mob, and one that turns up late. */
+    private static void addBlockedApproach(List<Step> s) {
+        Minecraft mc = Minecraft.getInstance();
+        s.add(new Step("villagers-stand-across", () -> {
+            mc.setScreen(null);
+            keepMobs = true;
+            backInside();
+            for (int across = -3; across <= 3; across++) summonAhead("villager", 3, across);
+        }, () -> timer > 330, 350));
+        addNoEarlyShot(s, "villagers-no-early-shot");
+        s.add(new Step("hostile-stands-ahead", () -> {
+            backInside();
+            command("kill @e[tag=" + PROBE_MOB + "]");
+            summonAhead("husk", 13, 0);
+        }, () -> timer > 120, 140));
+        addNoEarlyShot(s, "hostile-no-early-shot");
+        s.add(new Step("clear-again", () -> {
+            backInside();
+            command("kill @e[tag=" + PROBE_MOB + "]");
+        }, () -> timer > 330, 350));
+        s.add(new Step("early-starts-before-hostile", CinematicProbe::walkOut,
+            () -> CinematicShotDirector.status().startsWith("early shot"), 150));
+        s.add(new Step("hostile-cuts-the-wait", () -> {
+            backInside();
+            summonAhead("husk", 12, 0);
+        }, () -> CinematicShotDirector.status().equals("waiting: after COMBAT"), 60));
+        s.add(new Step("hostile-gone", () -> command("kill @e[tag=" + PROBE_MOB + "]"), () -> true, 20));
+    }
+
+    /** Walk out for as long as the clear walk needs to start one: no early shot may start, and the log says why. */
+    private static void addNoEarlyShot(List<Step> s, String name) {
+        boolean[] early = {false};
+        java.util.Set<CinematicApproach.End> ends = new java.util.TreeSet<>();
+        s.add(new Step(name, () -> {
+            early[0] = false;
+            ends.clear();
+            walkOut();
+        }, () -> {
+            early[0] |= CinematicShotDirector.status().startsWith("early shot");
+            if (CinematicApproach.lastEnd() != null && Math.abs(CinematicApproach.speed()) >= CinematicApproach.MIN_SPEED) {
+                ends.add(CinematicApproach.lastEnd());
+            }
+            if (timer < 60) return false;
+            if (timer == 60) LOGGER.info("[DungeonTrain] CINEMATIC PROBE {}: early={} way ended by {}", name, early[0], ends);
+            return !early[0];
+        }, 62));
+    }
+
+    /** A mob that stands still, so many blocks from the inside spot towards the way out. */
+    private static void summonAhead(String mob, double ahead, double across) {
+        if (insideCarriage == null || insideLocal == null || insideCarriage.isRemoved()) return;
+        net.minecraft.world.phys.Vec3 at = CinematicShotFinder.toWorld(insideCarriage,
+            new org.joml.Vector3d(insideLocal.x + ahead, insideLocal.y, insideLocal.z + across));
+        command("summon minecraft:" + mob + " " + at.x + " " + (at.y + 0.1) + " " + at.z
+            + " {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Tags:[\"" + PROBE_MOB + "\"]}");
     }
 
     private static void walkOut() {
