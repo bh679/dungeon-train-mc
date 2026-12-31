@@ -1,0 +1,24 @@
+{
+  "id": "lan-bed-saves",
+  "version": "0.3081.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "multiplayer",
+    "ui"
+  ],
+  "title": "Save your run on LAN, together",
+  "summary": "Beds now save your run in a friend's LAN world. Reboard later and carry on together, each with your own gear.",
+  "highlights": [
+    "Guests can save and leave whenever they reach a bed, and the host plays on",
+    "The host sees who is ready to save, and can ask everyone to get to a bed",
+    "Host leaving while someone isn't ready? They get two minutes to get safe or say no, or they die",
+    "Reboard brings the host's world back on LAN and takes you straight to it",
+    "Friend's world gone? Move your run to singleplayer and finish it there"
+  ],
+  "pr": 4013,
+  "date": "2026-12-31",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
