@@ -3,30 +3,36 @@ package games.brennan.dungeontrain.portal;
 import java.util.Locale;
 
 /**
- * Whether a dimensional room is one where a player can meet a live player from another world.
+ * Whether a dimensional room may be offered to a player from another world: its Multiplayer flag.
  *
- * <p>Both worlds stamp the same room and each draws the other's player as a stand-in, seen turned
- * half a circle ({@link PortalLiveTurn}). So a live room has to be the same room in both, and the
- * same room after that turn: {@link PortalLiveRoomCheck} says what that takes, and a room that fails
- * it behaves as an ordinary room. Only a {@link PortalRoomMode#BEDROCK} room can be live, whatever
- * this says. Read {@link PortalRoomSettings#isLive} rather than this value.</p>
+ * <p>The first player inside a room is its host, and their world runs it. A room offered to another
+ * world is downloaded by that world and stamped turned half a circle ({@link PortalLiveTurn}), so any
+ * room can be one, whatever it is built of. This says only whether its author allows it.</p>
+ *
+ * <p>Three stored values, two answers. {@link #AUTO} is "whatever this room's walls default to":
+ * on, except for a room that repeats ({@link PortalRoomMode#tiles}), which is off.
+ * {@link #ON} and {@link #OFF} are an author's own choice and hold whatever the walls become.
+ * Read {@link PortalRoomSettings#isLive} for the answer rather than this value.</p>
  *
  * <p>Stored as the nineteenth segment of the room's {@code mode} tag. See {@link PortalRoomSettings},
- * which owns the encoding. Off is never written, so every tag from before the setting existed reads
- * back as an ordinary room.</p>
+ * which owns the encoding. Auto is never written, so every tag from before the flag existed reads
+ * back as its walls' default.</p>
  *
  * <p>No Minecraft types, so it unit-tests without a NeoForge bootstrap.</p>
  */
 public enum PortalRoomLive {
 
-    /** An ordinary room. The default. */
+    /** Follow the walls: on, off for a room that repeats. The default, and never written. */
+    AUTO("auto", "Auto"),
+
+    /** Never offered, whatever the walls. */
     OFF("off", "Off"),
 
-    /** A room two worlds can share. */
+    /** Offered, whatever the walls. */
     ON("on", "On");
 
-    /** What a room with no live segment, or an unreadable one, behaves as. */
-    public static final PortalRoomLive DEFAULT = OFF;
+    /** What a room with no segment, or an unreadable one, is stored as. */
+    public static final PortalRoomLive DEFAULT = AUTO;
 
     private final String id;
     private final String displayName;
@@ -46,7 +52,12 @@ public enum PortalRoomLive {
         return displayName;
     }
 
-    /** The setting named by {@code segment}, or {@link #DEFAULT} when it is null, blank or unrecognised. */
+    /** The explicit value for an answer: {@link #ON} or {@link #OFF}. */
+    public static PortalRoomLive of(boolean on) {
+        return on ? ON : OFF;
+    }
+
+    /** The value named by {@code segment}, or {@link #DEFAULT} when it is null, blank or unrecognised. */
     public static PortalRoomLive parse(String segment) {
         if (segment == null) return DEFAULT;
         String key = segment.trim().toLowerCase(Locale.ROOT);
@@ -54,11 +65,5 @@ public enum PortalRoomLive {
             if (live.id.equals(key)) return live;
         }
         return DEFAULT;
-    }
-
-    /** The setting after this one, wrapping. */
-    public PortalRoomLive next() {
-        PortalRoomLive[] all = values();
-        return all[(ordinal() + 1) % all.length];
     }
 }

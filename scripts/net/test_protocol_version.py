@@ -681,6 +681,29 @@ class RealTreeTest(unittest.TestCase):
     def test_file_and_audio_buffers_are_not(self):
         self.assertNotIn(DT + "client/live/LiveEncoder.java", self.files)
 
+    def test_every_live_room_message_file_is_part_of_the_version(self):
+        """Two worlds are paired through the live room relay only on the same version, so every
+        layout they trade must move it. Those files use java.nio buffers, which the marker skips."""
+        for folder in pv.WIRE_DIRS:
+            on_disk = sorted(
+                path.relative_to(pv.REPO).as_posix() for path in (pv.REPO / folder).glob("**/*.java")
+            )
+            self.assertGreater(len(on_disk), 3, f"{folder} is gone or empty: point WIRE_DIRS at the live room messages")
+            self.assertEqual([], [rel for rel in on_disk if rel not in self.files])
+
+    def test_a_live_room_layout_change_moves_the_real_version(self):
+        base = pv.version_of(self.files)
+        prints = pv.fingerprints(self.files)
+        for folder in pv.WIRE_DIRS:
+            for rel in [rel for rel in self.files if rel.startswith(folder)]:
+                name = rel[len(pv.JAVA_ROOT):].replace(".java", "")
+                self.assertIn(name, prints)
+                last = self.files[rel].rindex("}")
+                edited = self.files[rel][:last] + "    static final int ADDED_FIELD_BYTES = 4;\n}" + self.files[rel][last + 1:]
+                self.assertNotEqual(base, pv.version_of({**self.files, rel: edited}), rel)
+                commented = self.files[rel][:last] + "    // a note\n}" + self.files[rel][last + 1:]
+                self.assertEqual(base, pv.version_of({**self.files, rel: commented}), rel)
+
     def test_many_payloads_found(self):
         self.assertGreater(len(pv.registered_classes(self.files[pv.REGISTRAR])), 200)
 
@@ -703,6 +726,51 @@ class RealTreeTest(unittest.TestCase):
             if typed != len(pv.handler_bodies(masked)):
                 missed.append(rel)
         self.assertEqual([], missed)
+
+
+LIVE_WIRE_PATH = pv.WIRE_DIRS[0] + "LiveRoomWire.java"
+LIVE_WIRE_SOURCE = """package games.brennan.dungeontrain.liveroom.wire;
+import java.nio.ByteBuffer;
+public final class LiveRoomWire {
+    // what a look carries
+    public record Look(int lookId, int build) {}
+    public static ByteBuffer look(Look look) {
+        ByteBuffer out = ByteBuffer.allocate(8);
+        out.putInt(look.lookId()).putInt(look.build());
+        return out.flip();
+    }
+}
+"""
+
+
+class LiveRoomWireFolderTest(unittest.TestCase):
+    """Files in the live room message folder are hashed though they use java.nio buffers."""
+
+    def setUp(self):
+        self.base = pv.version_of(pv.tracked({**base_files(), LIVE_WIRE_PATH: LIVE_WIRE_SOURCE}))
+
+    def moved(self, source: str, path: str = LIVE_WIRE_PATH) -> bool:
+        return self.base != pv.version_of(pv.tracked({**base_files(), path: source}))
+
+    def test_it_is_tracked(self):
+        self.assertIn(LIVE_WIRE_PATH, pv.tracked({**base_files(), LIVE_WIRE_PATH: LIVE_WIRE_SOURCE}))
+        self.assertTrue(pv.is_wire_file(LIVE_WIRE_PATH, "class A {}"))
+
+    def test_the_same_code_elsewhere_is_not(self):
+        other = pv.JAVA_ROOT + "liveroom/LiveRoomLink.java"
+        self.assertNotIn(other, pv.tracked({**base_files(), other: LIVE_WIRE_SOURCE}))
+
+    def test_field_added_to_a_message(self):
+        self.assertTrue(self.moved(LIVE_WIRE_SOURCE.replace("int build)", "int build, int room)")))
+
+    def test_bytes_written_change(self):
+        self.assertTrue(self.moved(LIVE_WIRE_SOURCE.replace(".putInt(look.build())", ".putShort((short) look.build())")))
+
+    def test_comment_edit(self):
+        self.assertFalse(self.moved(LIVE_WIRE_SOURCE.replace("// what a look carries", "// the look")))
+
+    def test_file_removed(self):
+        self.assertNotEqual(self.base, pv.version_of(pv.tracked(base_files())))
 
 
 if __name__ == "__main__":

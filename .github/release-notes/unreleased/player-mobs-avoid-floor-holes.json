@@ -1,0 +1,22 @@
+{
+  "id": "player-mobs-avoid-floor-holes",
+  "version": "0.3077.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Player mobs stop falling into floor holes",
+  "summary": "Player mobs now deal with holes in the train floor instead of walking into them.",
+  "highlights": [
+    "They walk round a hole, jump it, or build a bridge with their own blocks",
+    "Mobs short of blocks go and get some, wood first",
+    "Mobs that fall off together are much better at climbing back on",
+    "Boats and minecarts no longer pick player mobs up"
+  ],
+  "pr": 4000,
+  "date": "2026-12-31",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

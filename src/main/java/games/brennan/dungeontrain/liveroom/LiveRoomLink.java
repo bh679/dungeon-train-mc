@@ -14,6 +14,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -59,6 +60,8 @@ final class LiveRoomLink {
     static final long RESULT_EVERY_MS = 200;
     /** A result is offered for three seconds, then dropped: the relay keeps an ended room for 30 s. */
     static final int RESULT_TRIES = 15;
+    /** Rooms that are over, remembered so a late repeat of their MATCHED is not answered with their grant again. */
+    static final int ENDED_REMEMBERED = 16;
 
     /** Where results go, to be run later on the server thread. */
     interface Deliveries {
@@ -67,7 +70,7 @@ final class LiveRoomLink {
     }
 
     /** What the link has done, for the debug command and tests. */
-    record Stats(String phase, long sent, long received, long malformed, int eventsWaiting) {}
+    record Stats(String phase, long sent, long received, long malformed, int eventsWaiting, long resultsTaken) {}
 
     private enum Phase { IDLE, LOOKING, ARRIVING, LIVE }
 
@@ -82,6 +85,8 @@ final class LiveRoomLink {
     private final LiveRoomBackoff lookBackoff = new LiveRoomBackoff(2 * LOOK_EVERY_MS, LiveRoomBackoff.MOST_MS);
     private final List<Repeat> repeats = new ArrayList<>();
     private final List<PendingResult> results = new ArrayList<>();
+    /** Session ids of rooms this link has finished with, oldest first. */
+    private final ArrayDeque<Long> ended = new ArrayDeque<>();
 
     private Phase phase = Phase.IDLE;
     private Lookup lookup;
@@ -107,6 +112,7 @@ final class LiveRoomLink {
     private volatile long malformed;
     private volatile String phaseName = Phase.IDLE.name();
     private volatile int eventsWaiting;
+    private volatile long resultsTaken;
 
     /**
      * @param worker  runs work on the one thread that owns this link
@@ -146,7 +152,7 @@ final class LiveRoomLink {
     }
 
     Stats stats() {
-        return new Stats(phaseName, sent, received, malformed, eventsWaiting);
+        return new Stats(phaseName, sent, received, malformed, eventsWaiting, resultsTaken);
     }
 
     // ---- worker thread ----
@@ -185,7 +191,11 @@ final class LiveRoomLink {
         repeatResults(now);
         switch (phase) {
             case LOOKING -> {
-                if (ensureOpen(now) && now >= nextLookAt) sendLook(now);
+                if (ensureOpen(now) && now >= nextLookAt) {
+                    // A world that may no longer look sends nothing; the server thread cancels this lookup on its next tick.
+                    if (lookup.request.allowed().getAsBoolean()) sendLook(now);
+                    else nextLookAt = now + LOOK_EVERY_MS;
+                }
             }
             case ARRIVING -> {
                 if (!transport.isOpen()) {
@@ -242,7 +252,7 @@ final class LiveRoomLink {
         ByteBuffer packet;
         try {
             packet = LiveRoomWire.look(new LiveRoomWire.Look(lookup.id, request.buildKey(), request.roomKey(),
-                request.mode(), lookup.inside, request.carriage(), request.partySize(), List.of(), lookup.ticket));
+                lookup.inside, lookup.carriage, request.partySize(), List.of(), lookup.ticket));
         } catch (IllegalArgumentException tooBig) {
             stopLooking("the room ticket is too long to send");
             return;
@@ -315,7 +325,9 @@ final class LiveRoomLink {
             case LiveRoomWire.PeerGone gone -> {
                 if (session != null && gone.session() == session.id) peerGone(goneReason(gone.reason()), false);
             }
-            case LiveRoomWire.ResultAck ack -> results.removeIf(pending -> pending.session == ack.session());
+            case LiveRoomWire.ResultAck ack -> {
+                if (results.removeIf(pending -> pending.session == ack.session())) resultsTaken++;
+            }
             default -> { }   // packets only a relay acts on
         }
     }
@@ -334,13 +346,17 @@ final class LiveRoomLink {
 
     private void onMatched(LiveRoomWire.Matched matched, long now) {
         if (session != null && matched.session() == session.id) return;   // a repeat
+        // A repeat for a room that is already over: its grant is spent, and the relay must not see it again.
+        if (ended.contains(matched.session())) return;
         InetSocketAddress relay = relayOf(matched);
-        if (phase != Phase.LOOKING || matched.lookId() != lookup.id) {
-            // A match for a lookup that was cancelled, or an older one: nobody here is coming, so say so.
+        if (phase != Phase.LOOKING || matched.lookId() != lookup.id || !lookup.request.allowed().getAsBoolean()) {
+            // A match for a lookup that was cancelled, an older one, or a world that may no longer share
+            // a room: nobody here is coming, so say so.
             if (relay != null) {
                 repeat(matched.session(), relay, LEAVE_REPEATS, List.of(
                     LiveRoomWire.hello(new LiveRoomWire.Hello(matched.session(), matched.side(), matched.grant())),
-                    LiveRoomWire.leave(new LiveRoomWire.Leave(matched.session(), matched.side()))));
+                    LiveRoomWire.leave(new LiveRoomWire.Leave(matched.session(), matched.side(), matched.sideKey()))));
+                remember(matched.session());
             }
             return;
         }
@@ -428,17 +444,24 @@ final class LiveRoomLink {
         if (session == null) return;
         session.open = false;
         if (sayLeave) {
-            ByteBuffer leave = LiveRoomWire.leave(new LiveRoomWire.Leave(session.id, session.side));
+            ByteBuffer leave = LiveRoomWire.leave(new LiveRoomWire.Leave(session.id, session.side, session.key));
             // The relay hears LEAVE only from a world that has said hello, and ours may not have landed yet.
             repeat(session.id, session.relay, LEAVE_REPEATS,
                 phase == Phase.ARRIVING ? List.of(session.hello(), leave) : List.of(leave));
         }
+        remember(session.id);
         session = null;
         outbox = null;
         inbox = null;
         eventsWaiting = 0;
         lookup = null;
         setPhase(Phase.IDLE);
+    }
+
+    private void remember(long sessionId) {
+        if (ended.contains(sessionId)) return;
+        if (ended.size() >= ENDED_REMEMBERED) ended.removeFirst();
+        ended.addLast(sessionId);
     }
 
     /**
@@ -474,7 +497,7 @@ final class LiveRoomLink {
     private void offerResult(Session of, RoomResult result) {
         results.removeIf(pending -> pending.session == of.id);
         PendingResult pending = new PendingResult(of.id, of.relay,
-            LiveRoomWire.result(new LiveRoomWire.Result(of.id, of.side, result)));
+            LiveRoomWire.result(new LiveRoomWire.Result(of.id, of.side, result, of.key)));
         results.add(pending);
         repeatResults(clockMs.getAsLong());
     }
@@ -552,6 +575,7 @@ final class LiveRoomLink {
             case LiveRoomWire.REFUSED_EXPIRED_TICKET -> "the room ticket has run out";
             case LiveRoomWire.REFUSED_MALFORMED -> "the relay could not read the request";
             case LiveRoomWire.REFUSED_LOBBY_FULL -> "the relay is full";
+            case LiveRoomWire.REFUSED_NOT_RANKED -> "the relay says this world is not Ranked";
             default -> "the relay refused (reason " + reason + ")";
         };
     }
@@ -605,6 +629,8 @@ final class LiveRoomLink {
         final int seed;
         final InetSocketAddress relay;
         final byte[] grant;
+        /** Ends this side's LEAVE and RESULT. */
+        final byte[] key;
         final List<LiveRoomWire.Peer> peers;
         final AtomicReference<List<Pose>> poses = new AtomicReference<>(List.of());
         final ConcurrentLinkedQueue<Out> outgoing = new ConcurrentLinkedQueue<>();
@@ -621,6 +647,7 @@ final class LiveRoomLink {
             this.seed = matched.seed();
             this.relay = relay;
             this.grant = matched.grant();
+            this.key = matched.sideKey();
             this.peers = matched.players();
         }
 
@@ -675,6 +702,9 @@ final class LiveRoomLink {
         final LiveRoomRequest request;
         final LiveRoomListener listener;
         final int id;
+        /** The look's {@code carriage}: {@link LiveRoomStrength}, read once, by the thread that opened the lookup. */
+        final int carriage;
+        /** Starts as the request says, so the very first look is already right. */
         volatile boolean inside;
         volatile State state = State.LOOKING;
         volatile String reason = "";
@@ -691,6 +721,8 @@ final class LiveRoomLink {
             this.request = request;
             this.listener = listener;
             this.id = id;
+            this.carriage = request.strength().now();
+            this.inside = request.inside();
             this.ticket = request.ticket();
         }
 

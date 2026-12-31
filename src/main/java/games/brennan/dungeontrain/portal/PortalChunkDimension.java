@@ -568,7 +568,9 @@ public final class PortalChunkDimension {
         // frame that fits it; frameFor then picks among the frames sized for this room.
         java.util.Optional<ChunkFramePlacer.Picked> frame = java.util.Optional.empty();
         int rollIndex = 0;
-        if (ChunkFrame.validSize(ChunkFrame.sizeFor(structure.roomSize()))) {
+        // A box copied from another world with no skin round it takes nothing from a frame here.
+        boolean unframed = frameLayers(level, structure, pairKey) == null;
+        if (!unframed && ChunkFrame.validSize(ChunkFrame.sizeFor(structure.roomSize()))) {
             // The frame's own roll, salted apart from the room's so a test can re-roll either alone;
             // unsalted it is a pure function of the pair, as in play.
             rollIndex = ChunkFramePlacer.rollIndex(structure.roomName(), pairKey);
@@ -599,7 +601,7 @@ public final class PortalChunkDimension {
         // Under a frame's Void or World Border there is no skin, so the frame's shell is left out too.
         return ChunkFramePlacer.place(level, frame, structure.roomOrigin(dims, layout),
             PortalCarriageBuilder.corridorMask(structure, dims, /*withSeals*/ false), rollIndex, yFrom, yTo,
-            /*skipShell*/ !structure.mode().sealsRoomBox(),
+            frameLayers(level, structure, pairKey),
             seaTopY(structure, dims, pairKey, structure.roomOrigin(dims, layout)));
     }
 
@@ -610,7 +612,24 @@ public final class PortalChunkDimension {
         BlockPos origin = structure.roomOrigin(dims, layout);
         return ChunkFramePlacer.placeRows(level, frame, origin,
             PortalCarriageBuilder.corridorMask(structure, dims, /*withSeals*/ false), rollIndex, rowFrom, deadline,
-            /*skipShell*/ !structure.mode().sealsRoomBox(), seaTopY(structure, dims, pairKey, origin));
+            frameLayers(level, structure, pairKey), seaTopY(structure, dims, pairKey, origin));
+    }
+
+    /**
+     * Which of its frame's cells this room takes, or null for none.
+     *
+     * <p>Under a frame's Void or World Border there is no skin, so the frame's shell is left out. A
+     * room standing a copy from another world ({@link PortalTurnedCopies}) is the other way about:
+     * its box is that world's, frame and doorways as they stood, so only the shell that dresses this
+     * world's skin is written, and nothing at all where there is no skin.</p>
+     */
+    @javax.annotation.Nullable
+    private static ChunkFramePlacer.Layers frameLayers(ServerLevel level, PortalStructure structure, int pairKey) {
+        boolean skinned = structure.mode().sealsRoomBox();
+        if (PortalTurnedCopies.standsCopy(level, pairKey, structure)) {
+            return skinned ? ChunkFramePlacer.Layers.SHELL_ONLY : null;
+        }
+        return skinned ? ChunkFramePlacer.Layers.ALL : ChunkFramePlacer.Layers.NO_SHELL;
     }
 
     /**

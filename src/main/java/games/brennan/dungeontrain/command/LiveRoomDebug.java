@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.liveroom.LiveRoomListener;
 import games.brennan.dungeontrain.liveroom.LiveRoomLookup;
 import games.brennan.dungeontrain.liveroom.LiveRoomSession;
+import games.brennan.dungeontrain.liveroom.LiveRoomStrength;
 import games.brennan.dungeontrain.liveroom.LiveRooms;
 import games.brennan.dungeontrain.liveroom.wire.LiveRoomEvent;
 import net.minecraft.commands.CommandSourceStack;
@@ -49,8 +50,8 @@ final class LiveRoomDebug {
     private static int look(CommandSourceStack src, String room) {
         if (lookup != null) lookup.cancel();
         MinecraftServer server = src.getServer();
-        List<ServerPlayer> riders = List.copyOf(server.getPlayerList().getPlayers());
-        lookup = LiveRooms.lookup(room, riders, 0, new Echo(server));
+        lookup = LiveRooms.lookup(room, () -> List.copyOf(server.getPlayerList().getPlayers()),
+            LiveRoomStrength.carriage(0), new Echo(server));
         return reply(src, "live room '" + room + "': " + describe(lookup));
     }
 

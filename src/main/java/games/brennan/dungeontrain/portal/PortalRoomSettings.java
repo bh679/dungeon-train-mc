@@ -70,8 +70,8 @@ import games.brennan.dungeontrain.train.CarriageDims;
  *                     {@link PortalRoomDoorDistance}; read only under a mode with open walls
  * @param graves whether the room's signs name recently dead players — see {@link PortalRoomGraves};
  *               read only under Endless Repetition
- * @param live whether two worlds can share the room, each drawing the other's player. See
- *             {@link PortalRoomLive}; read only under Bedrock, and through {@link #isLive}
+ * @param live whether the room may be offered to a player from another world: its Multiplayer flag.
+ *             See {@link PortalRoomLive}; read under every mode, and through {@link #isLive}
  */
 public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
                                  PortalRoomContents contents, PortalRoomExits exits,
@@ -381,10 +381,11 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         PortalRoomDoorWall storedDoorWall =
             doorWall == PortalRoomDoorWall.OPEN ? PortalRoomDoorWall.OPEN : effectiveDoorWall;
         PortalRoomLock effectiveLock = effectiveLock();
-        if (isLive()) {
-            // The longest tag this class writes. Off is never written: it is what every tag from
-            // before the setting existed already means. Only a Bedrock room grows it, and such a
-            // room never marks graves, so that segment goes out as its Off placeholder.
+        if (live != PortalRoomLive.AUTO) {
+            // The longest tag this class writes. Auto is never written: it is what every tag from
+            // before the flag existed already means. An author's own On or Off always is, even
+            // where it says what the walls would, so it holds when the walls change. A room that
+            // marks no graves sends that segment out as its Off placeholder.
             return mode.id() + SEPARATOR + effectiveCopies.id() + SEPARATOR + contents.id()
                 + SEPARATOR + effectiveExits.id() + SEPARATOR + books.id() + SEPARATOR + sky.id()
                 + SEPARATOR + storedDoorWall.id() + SEPARATOR + doorOffset.id()
@@ -955,19 +956,20 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
         return withGraves(graves.next());
     }
 
-    /** True when the Live control applies at all: {@link PortalRoomMode#BEDROCK} alone, a sealed built room. */
-    public boolean liveApplies() {
-        return mode == PortalRoomMode.BEDROCK;
+    /**
+     * What the Multiplayer flag is where its author never chose: on, except for a room that repeats
+     * ({@link PortalRoomMode#tiles}), which is off.
+     */
+    public boolean defaultLive() {
+        return !mode.tiles();
     }
 
     /**
-     * True when this room is marked as one two worlds can share. Read this rather than {@link #live}.
-     *
-     * <p>A mark, not a verdict: whether the room is fit to be shared is {@link PortalLiveRoomCheck}'s
-     * call, and {@link PortalLiveRooms#isLive} is what asks both.</p>
+     * True when this room may be offered to a player from another world. Read this rather than
+     * {@link #live}: an author's own choice where there is one, the walls' default where not.
      */
     public boolean isLive() {
-        return liveApplies() && live == PortalRoomLive.ON;
+        return live == PortalRoomLive.AUTO ? defaultLive() : live == PortalRoomLive.ON;
     }
 
     public PortalRoomSettings withLive(PortalRoomLive newLive) {
@@ -976,8 +978,13 @@ public record PortalRoomSettings(PortalRoomMode mode, PortalRoomCopies copies,
             doorDistance, graves, newLive);
     }
 
-    /** The same settings at the next Live value. */
+    /**
+     * The same settings with the Multiplayer flag switched: what the editor's one button steps to.
+     * Back on the walls' default it is stored as {@link PortalRoomLive#AUTO}, so the tag is the one
+     * the room had before anyone touched the flag.
+     */
     public PortalRoomSettings nextLive() {
-        return withLive(live.next());
+        boolean wanted = !isLive();
+        return withLive(wanted == defaultLive() ? PortalRoomLive.AUTO : PortalRoomLive.of(wanted));
     }
 }
