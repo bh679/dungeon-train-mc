@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.backup.NapBackupUpload;
 import games.brennan.dungeontrain.client.NextRunNap;
 import games.brennan.dungeontrain.client.snapshot.NapRideSnapshots;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
+import games.brennan.dungeontrain.mixin.client.DisconnectedScreenAccessor;
 import games.brennan.dungeontrain.nap.NapSlot;
 import games.brennan.dungeontrain.nap.NapSnapshot;
 import games.brennan.dungeontrain.nap.NapStore;
@@ -226,6 +227,11 @@ public final class GuestRunClient {
         }
     }
 
+    @SubscribeEvent
+    public static void onLoggedIn(ClientPlayerNetworkEvent.LoggingIn event) {
+        FriendReboard.arrivedOrGaveUp();
+    }
+
     /** The "disconnected" screen that ends a save, a death or a join that can't be is ours. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onScreenOpening(ScreenEvent.Opening event) {
@@ -234,8 +240,14 @@ public final class GuestRunClient {
             card = null;
             FriendReboard.arrivedOrGaveUp();
         }
+        if (!(next instanceof DisconnectedScreen ended)) return;
         Card shown = card;
-        if (shown == null || !(next instanceof DisconnectedScreen)) return;
+        if (shown == null) {
+            Screen neverReached = FriendReboard.neverReached(ended.getTitle(),
+                ((DisconnectedScreenAccessor) ended).dungeontrain$details().reason());
+            if (neverReached != null) event.setNewScreen(neverReached);
+            return;
+        }
         card = null;
         event.setNewScreen(screenFor(shown));
     }

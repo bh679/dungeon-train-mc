@@ -1,6 +1,8 @@
 package games.brennan.dungeontrain.client.nap.party;
 
+import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.server.LanServerPinger;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -63,6 +65,24 @@ class LanRunFinderTest {
             }
         }
         assertTrue(found.get(6, TimeUnit.SECONDS).endsWith(":5000"), "found " + found.getNow(null));
+    }
+
+    @Test
+    void anEssentialWorldIsJoinedWithoutTestingItsAddress() throws Exception {
+        String friend = UUID.randomUUID() + ".essential-sps";
+        CompletableFuture<String> found = new CompletableFuture<>();
+        LanRunFinder.search(UUID.randomUUID(), friend, new AtomicBoolean(), found::complete);
+        assertEquals(friend, found.get(10, TimeUnit.SECONDS));
+        assertFalse(LanRunFinder.isEssential("192.168.1.4:25565"));
+        assertFalse(LanRunFinder.isEssential(""));
+    }
+
+    @Test
+    void onlyAJoinNobodyAnsweredCountsAsUnreachable() {
+        assertTrue(FriendReboard.isNoAnswer(Component.translatable("disconnect.genericReason", "ICE setup failed")));
+        assertTrue(FriendReboard.isNoAnswer(ConnectScreen.UNKNOWN_HOST_MESSAGE));
+        assertFalse(FriendReboard.isNoAnswer(Component.translatable("multiplayer.disconnect.not_whitelisted")));
+        assertFalse(FriendReboard.isNoAnswer(Component.literal("Banned")));
     }
 
     private static void say(DatagramSocket socket, InetAddress group, String text) throws IOException {

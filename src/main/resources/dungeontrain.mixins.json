@@ -328,6 +328,7 @@
     "client.StashScreenWhileDeadMixin",
     "client.AlbumScreenPageAccessor",
     "client.ClientCommonListenerServerDataAccessor",
+    "client.DisconnectedScreenAccessor",
     "client.LanServerPingerRunMixin",
     "client.LevelChunkModelDataMixin",
     "client.MinecraftEmergencyCrashMixin",

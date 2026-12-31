@@ -31,6 +31,8 @@ final class LanRunFinder {
     private static final String OPEN = "[DTRUN]";
     private static final String CLOSE = "[/DTRUN]";
     private static final int LAN_PORT = 4445;
+    /** Essential calls a friend's world {@code <their id>.essential-sps}, a name only Essential can connect to. */
+    private static final String ESSENTIAL_SUFFIX = ".essential-sps";
     /** An open world announces itself every second and a half. */
     private static final long LISTEN_MS = 5_000L;
     /** Long enough to hear one announcement; past it, an answer at the last address is good enough. */
@@ -97,8 +99,15 @@ final class LanRunFinder {
             ? "[" + com.google.common.net.InetAddresses.toAddrString(address) + "]" : address.getHostAddress();
     }
 
+    /** Whether {@code address} is a world shared through the Essential mod. Pure. */
+    static boolean isEssential(String address) {
+        return address.endsWith(ESSENTIAL_SUFFIX);
+    }
+
     /** Whether anything answers at {@code address}. Which world it is comes out as the player joins. */
     private static boolean answers(String address) {
+        // Only joining can tell for these: FriendReboard shows the card when that fails.
+        if (isEssential(address)) return true;
         if (address.isEmpty() || !ServerAddress.isValidAddress(address)) return false;
         ServerAddress at = ServerAddress.parseString(address);
         try (Socket socket = new Socket()) {
