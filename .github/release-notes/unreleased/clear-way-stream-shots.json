@@ -1,0 +1,17 @@
+{
+  "id": "clear-way-stream-shots",
+  "version": "0.3085.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Smarter stream cameras",
+  "summary": "Outside shots on your live stream now only start early when your way out is clear and no hostile mobs are near it.",
+  "highlights": [],
+  "pr": 4017,
+  "date": "2026-12-31",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

@@ -4,10 +4,13 @@ import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+
+import java.util.List;
 
 /**
  * Is the player fighting, or about to be? Outside shots never run then: the player may need every
@@ -41,9 +44,21 @@ public final class CombatWatch {
         now++;
         if (player.hurtTime > 0) lastBlow = now;
         if (now % SCAN_EVERY != 0) return;
-        hostileNear = !player.level().getEntitiesOfClass(Mob.class,
-            player.getBoundingBox().inflate(HOSTILE_RANGE),
-            mob -> mob instanceof Enemy && mob.isAlive()).isEmpty();
+        hostileNear = hostileNear(player.level().getEntitiesOfClass(Mob.class,
+            player.getBoundingBox().inflate(HOSTILE_RANGE)), player.getBoundingBox());
+    }
+
+    static boolean hostile(Mob mob) {
+        return mob instanceof Enemy && mob.isAlive();
+    }
+
+    /** Is any of {@code mobs} hostile and close enough to {@code area} to count as a fight coming? */
+    static boolean hostileNear(List<Mob> mobs, AABB area) {
+        return mobs.stream().anyMatch(mob -> hostile(mob) && inRange(area, mob.getBoundingBox()));
+    }
+
+    static boolean inRange(AABB area, AABB mob) {
+        return area.inflate(HOSTILE_RANGE).intersects(mob);
     }
 
     /** No blow either way for five seconds, and no hostile mob within ten blocks. */
