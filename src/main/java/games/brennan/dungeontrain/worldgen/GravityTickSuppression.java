@@ -11,8 +11,10 @@ package games.brennan.dungeontrain.worldgen;
  * {@code FallingBlock.updateShape} (likewise {@code BrushableBlock}, {@code PointedDripstoneBlock}) →
  * {@code scheduleTick}, which lands in the chunk's {@code ProtoChunkTicks}, is saved with it, and fires on
  * load over void. {@code WorldGenTickAccessGravityMixin} drops exactly those ticks while this guard is held;
- * every other tick (fluids, leaves, redstone) and the shape pass itself are untouched. The blocks stay real
- * gravity blocks — nothing is replaced (contrast {@link FallingBlockAnchor}).</p>
+ * every other tick (fluids, leaves, redstone) and the shape pass itself are untouched. This guard itself
+ * replaces nothing: the blocks stay real gravity blocks. The stacks towers additionally turn the lowest
+ * loose block of each hanging column solid ({@link FallingBlockAnchor#anchorLooseIfUnsupported}), because a
+ * whole tower of hanging sand comes down in one chain once a single block is disturbed.</p>
  *
  * <p><b>Safety.</b> A thread-local depth counter, mirroring
  * {@link games.brennan.dungeontrain.train.CarriageStampGuard}: each worldgen worker keeps its own count, and

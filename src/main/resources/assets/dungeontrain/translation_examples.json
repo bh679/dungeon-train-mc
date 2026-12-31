@@ -7839,6 +7839,15 @@
       ]
     }
   },
+  "gui.dungeontrain.editor_menu.plot.multiplayer": {
+    "1": {
+      "label": "the Multiplayer setting, already translated",
+      "examples": [
+        "Off",
+        "On"
+      ]
+    }
+  },
   "gui.dungeontrain.grave.date": {
     "1": {
       "label": "the day of the month",
@@ -12652,6 +12661,16 @@
     }
   },
   "chat.dungeontrain.editor.unknown_graves_option_try": {
+    "1": {
+      "label": "what the player typed",
+      "examples": [
+        "yes",
+        "x",
+        "12"
+      ]
+    }
+  },
+  "chat.dungeontrain.editor.unknown_multiplayer_option_try": {
     "1": {
       "label": "what the player typed",
       "examples": [
@@ -19342,6 +19361,160 @@
       "examples": [
         "1 mushroom was planted?",
         "2 mushrooms were planted?"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.plant": {
+    "1": {
+      "label": "a plant, with its article",
+      "examples": [
+        "a rose",
+        "an oak sapling"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.place": {
+    "1": {
+      "label": "an object, with its article",
+      "examples": [
+        "a pumpkin",
+        "a lantern"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.send": {
+    "1": {
+      "label": "an animal, with its article",
+      "examples": [
+        "a turtle",
+        "a snowman"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.snowman": {
+    "1": {
+      "label": "how long is left",
+      "examples": [
+        "3 min 20 s",
+        "45 s"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.time.s": {
+    "1": {
+      "label": "the number of seconds",
+      "examples": [
+        "20",
+        "45"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.time.min": {
+    "1": {
+      "label": "the number of minutes",
+      "examples": [
+        "3",
+        "4"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.time.min_s": {
+    "1": {
+      "label": "the number of minutes",
+      "examples": [
+        "3",
+        "4"
+      ]
+    },
+    "2": {
+      "label": "the number of seconds",
+      "examples": [
+        "20",
+        "45"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.left.one": {
+    "1": {
+      "label": "who left something on the streamer's train",
+      "examples": [
+        "Tia",
+        "Tia, Noah and Mia"
+      ]
+    },
+    "2": {
+      "label": "the Minecraft player name of the streamer",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.left.one_you": {
+    "1": {
+      "label": "who left something on the streamer's train",
+      "examples": [
+        "Tia",
+        "Tia, Noah and Mia"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.left.many": {
+    "1": {
+      "label": "who left something on the streamer's train",
+      "examples": [
+        "Tia",
+        "Tia, Noah and Mia"
+      ]
+    },
+    "2": {
+      "label": "the Minecraft player name of the streamer",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.left.many_you": {
+    "1": {
+      "label": "who left something on the streamer's train",
+      "examples": [
+        "Tia",
+        "Tia, Noah and Mia"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.people": {
+    "1": {
+      "label": "a number of people",
+      "examples": [
+        "2",
+        "5"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.more": {
+    "1": {
+      "label": "a number of people",
+      "examples": [
+        "2",
+        "5"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_plant.and": {
+    "1": {
+      "label": "all the names but the last",
+      "examples": [
+        "Tia",
+        "Tia, Noah"
+      ]
+    },
+    "2": {
+      "label": "the last name, or how many more",
+      "examples": [
+        "Mia",
+        "5 more"
       ]
     }
   },

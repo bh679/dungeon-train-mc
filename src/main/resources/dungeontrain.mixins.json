@@ -71,6 +71,8 @@
     "RecipeManagerDisableMixin",
     "PlayerFudgeSpawnMixin",
     "PlayerSweepFriendMixin",
+    "ServerPlayerFriendlyFireMixin",
+    "RavagerRoarFriendMixin",
     "SignalGetterMuteMixin",
     "LivingEntitySprintFlyMixin",
     "TamableAnimalTameMixin",

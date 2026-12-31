@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.worldgen;
 
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Fallable;
 import net.minecraft.world.level.block.state.BlockState;
@@ -9,9 +10,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -176,5 +180,43 @@ final class FallingBlockAnchorTest {
     void nonFallableStays() {
         assertNull(FallingBlockAnchor.anchorIfUnsupported(
                 Blocks.DIRT.defaultBlockState(), Blocks.AIR.defaultBlockState()));
+    }
+
+    @Test
+    @DisplayName("anchorLooseIfUnsupported: hanging sand, gravel and powder turn solid")
+    void looseOverAirAnchors() {
+        BlockState air = Blocks.AIR.defaultBlockState();
+        assertEquals(Blocks.SANDSTONE.defaultBlockState(),
+                FallingBlockAnchor.anchorLooseIfUnsupported(Blocks.SAND.defaultBlockState(), air));
+        assertEquals(Blocks.STONE.defaultBlockState(),
+                FallingBlockAnchor.anchorLooseIfUnsupported(Blocks.SUSPICIOUS_GRAVEL.defaultBlockState(), air));
+        assertEquals(Blocks.RED_CONCRETE.defaultBlockState(),
+                FallingBlockAnchor.anchorLooseIfUnsupported(Blocks.RED_CONCRETE_POWDER.defaultBlockState(), air));
+        assertEquals(Blocks.STONE.defaultBlockState(), FallingBlockAnchor.anchorLooseIfUnsupported(
+                Blocks.GRAVEL.defaultBlockState(), Blocks.WATER.defaultBlockState()));
+    }
+
+    @Test
+    @DisplayName("anchorLooseIfUnsupported: dripstone, anvils and scaffolding keep their looks")
+    void otherFallablesStay() {
+        BlockState air = Blocks.AIR.defaultBlockState();
+        for (Block block : List.of(Blocks.POINTED_DRIPSTONE, Blocks.ANVIL, Blocks.SCAFFOLDING, Blocks.DIRT)) {
+            assertNull(FallingBlockAnchor.anchorLooseIfUnsupported(block.defaultBlockState(), air), block.toString());
+            assertFalse(FallingBlockAnchor.isLoose(block.defaultBlockState()), block.toString());
+        }
+    }
+
+    @Test
+    @DisplayName("anchorLooseIfUnsupported: bottom-up, only the lowest block of a hanging pile changes")
+    void onlyBottomOfPileChanges() {
+        BlockState sand = Blocks.SAND.defaultBlockState();
+        BlockState below = Blocks.AIR.defaultBlockState();
+        List<BlockState> result = new ArrayList<>();
+        for (BlockState cur : List.of(sand, sand, sand)) {
+            BlockState solid = FallingBlockAnchor.anchorLooseIfUnsupported(cur, below);
+            below = solid != null ? solid : cur;
+            result.add(below);
+        }
+        assertEquals(List.of(Blocks.SANDSTONE.defaultBlockState(), sand, sand), result);
     }
 }

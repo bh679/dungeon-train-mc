@@ -333,6 +333,7 @@ public final class DungeonTrainNet {
         registrar.playToServer(LogRequestAnswerPacket.TYPE, LogRequestAnswerPacket.STREAM_CODEC, LogRequestAnswerPacket::handle);
         registrar.playToServer(LogRequestFromLivePacket.TYPE, LogRequestFromLivePacket.STREAM_CODEC, LogRequestFromLivePacket::handle);
         registrar.playToServer(LiveGiftAcceptPacket.TYPE, LiveGiftAcceptPacket.STREAM_CODEC, LiveGiftAcceptPacket::handle);
+        registrar.playToClient(LiveChatPlantsPacket.TYPE, LiveChatPlantsPacket.STREAM_CODEC, LiveChatPlantsPacket::handle);
         registrar.playToServer(LiveChatSpawnPacket.TYPE, LiveChatSpawnPacket.STREAM_CODEC, LiveChatSpawnPacket::handle);
 
         // Spawn intro cinematic: server → joining player to start it; client → server when it ends.

@@ -54,4 +54,15 @@ final class ChatSpawnTest {
         for (String block : ChatSpawn.BOUQUET.ids()) assertFalse(others.contains(block), block);
         assertTrue(Stream.of(ChatSpawn.values()).noneMatch(p -> p.ids().contains("wither_rose")));
     }
+
+    @Test
+    @DisplayName("a message is only plants when nothing else is said")
+    void only() {
+        for (ChatSpawn spawn : ChatSpawn.values()) {
+            assertEquals(spawn, in(spawn.emoji()));
+            assertTrue(ChatSpawn.isOnly(" " + spawn.emoji() + "\uFE0F " + spawn.emoji(), CODES::get), spawn.name());
+        }
+        assertTrue(ChatSpawn.isOnly(":rose:", CODES::get));
+        for (String line : new String[] {null, "", "hi", "hi :rose:", "\uD83C\uDF39 \uD83D\uDE00", ":smile:"}) assertFalse(ChatSpawn.isOnly(line, CODES::get), line);
+    }
 }

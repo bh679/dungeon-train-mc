@@ -121,7 +121,11 @@ public final class ProceduralTiers {
         /** Always level I. */
         NONE(TOP, 1),
         ABSORPTION(225, 150),
-        STRENGTH(275, 150),
+        /**
+         * The fastest climb, so deep mobs stop rolling trivial hits. The others all step on multiples of
+         * 25 and this start keeps every step between them; a start divisible by 5 would clash.
+         */
+        STRENGTH(132, 85),
         RESISTANCE(400, 150),
         /** No earlier or faster than this: slow mobs must still turn up at every level. */
         SPEED(450, 150),

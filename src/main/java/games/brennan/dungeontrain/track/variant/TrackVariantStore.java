@@ -123,7 +123,6 @@ public final class TrackVariantStore {
 
     public static void clearCache() {
         STORE.clearCache();
-        games.brennan.dungeontrain.portal.PortalLiveRooms.clearCache();
     }
 
     /**
@@ -186,8 +185,6 @@ public final class TrackVariantStore {
 
     public static void invalidate(TrackKind kind, String name) {
         STORE.invalidate(new Key(kind, name));
-        // A saved room may no longer be the room a live-room answer was given for.
-        if (kind == TrackKind.PORTAL_ROOM) games.brennan.dungeontrain.portal.PortalLiveRooms.clearCache();
     }
 
     /**

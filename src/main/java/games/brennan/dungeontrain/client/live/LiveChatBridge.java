@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.client.live;
 
+import games.brennan.dungeontrain.chat.LiveChatTexts;
+import games.brennan.dungeontrain.chat.ChatSpawn;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.client.ClientOptionsTab;
 import games.brennan.dungeontrain.client.live.life.LiveLifeChat;
@@ -19,6 +21,7 @@ import games.brennan.dungeontrain.net.relay.LiveFeedClient.ChatLine;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.ChatPage;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.GiftJoin;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.GiftNotices;
+import games.brennan.dungeontrain.net.relay.LiveFeedClient.PlantNotices;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.GiftOffer;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.LineTranslations;
 import net.minecraft.ChatFormatting;
@@ -200,6 +203,7 @@ public final class LiveChatBridge {
         } else {
             room = LiveChatRoom.roomOf(pick); // the same room, maybe named now: the cursor and any vote carry on
         }
+        LiveChatPlants.tick(LiveStreamController.get().streamToken());
         if (wearingTv && !joinedViaTv) {
             // Came in by looking at a TV, then put one on: a TV wearer to the relay from here on.
             joinedViaTv = true;
@@ -220,7 +224,7 @@ public final class LiveChatBridge {
             inFlight.set(false);
             // A page from the room this client just left would move the new room's cursor: dropped.
             if (connected && Objects.equals(asked, room)) {
-                deliver(mc, LiveFeedClient.parseChat(r), LiveFeedClient.parseGiftNotices(r));
+                deliver(mc, LiveFeedClient.parseChat(r), LiveFeedClient.parseGiftNotices(r), LiveFeedClient.parsePlantNotices(r));
             }
         }, mc).exceptionally(t -> {
             inFlight.set(false);
@@ -240,7 +244,10 @@ public final class LiveChatBridge {
             LiveTakeoverChat.vote(vote);
             return;
         }
-        send(content);
+        // Nothing but emoji for the streamer's train: not said in chat either, its sender reads what came of it.
+        boolean held = System.currentTimeMillis() - lastSendMs >= SEND_GAP_MS && LiveChatPlants.held(content);
+        if (held) event.setCanceled(true);
+        send(content, held);
     }
 
     /**
@@ -250,12 +257,12 @@ public final class LiveChatBridge {
      */
     public static boolean sendCommand(String content) {
         if (!connected) return false;
-        send(content);
+        send(content, false);
         return true;
     }
 
-    /** One line to the relay, at most one a second, fire-and-forget. */
-    private static void send(String content) {
+    /** One line to the relay, at most one a second, fire-and-forget. {@code held}: kept out of vanilla chat ({@link LiveChatPlants}). */
+    private static void send(String content, boolean held) {
         long now = System.currentTimeMillis();
         if (now - lastSendMs < SEND_GAP_MS) return;
         lastSendMs = now;
@@ -267,7 +274,9 @@ public final class LiveChatBridge {
         boolean fromTv = !streaming && mc.player != null && TvItems.isTv(mc.player.getItemBySlot(EquipmentSlot.HEAD));
         LiveTvLook.Look look = LiveTvLook.current();
         if (look != null && LiveTvLook.claimTip(look, LiveFeedClientConfig.wornTv())) wearTvTipAtMs = now + WEAR_TV_TIP_DELAY_MS;
-        LiveFeedClient.chatSend(base(streaming), me, name, content, room).thenAccept(r -> {
+        ChatSpawn plant = LiveChatPlants.asked(content);
+        (plant == null ? LiveFeedClient.chatSend(base(streaming), me, name, content, room)
+            : LiveChatPlants.send(base(streaming), me, name, content, room, plant, held)).thenAccept(r -> {
             if (r.ok()) {
                 if (fromTv) mc.execute(LiveChatBridge::reportTvChat);
             } else if (!sendFailureLogged) {
@@ -419,6 +428,7 @@ public final class LiveChatBridge {
         LiveChatFlip.forget();
         LiveBotReport.forget();
         LiveHonourChat.forget();
+        LiveChatPlants.forget();
         LiveStreamerDelete.forget();
         LiveChatTranslatedPill.reset();
     }
@@ -441,8 +451,9 @@ public final class LiveChatBridge {
         LiveRelayRestart.reset();
     }
 
-    private static void deliver(Minecraft mc, ChatPage page, GiftNotices gifts) {
+    private static void deliver(Minecraft mc, ChatPage page, GiftNotices gifts, PlantNotices plants) {
         if (page.seq() < 0) return; // a failed poll leaves the cursor alone
+        LiveChatPlants.onPage(plants, LiveStreamController.get().streaming());
         LiveChatTranslatedPill.setTranslator(page.translatedBy()); // first: this page's lines are credited to it
         if (cursor < 0) {
             cursor = page.seq(); // joined: start from now
@@ -513,6 +524,12 @@ public final class LiveChatBridge {
             if (line.honour() != null) {
                 // Someone planted a flower for one of them: for everyone, the planter too.
                 chat.addMessage(LiveHonourChat.line(line), signatures.sign(line.seq()), tag);
+                continue;
+            }
+            if (line.left() != null) {
+                // Who left something on the streamer's train: for everyone, in this reader's language.
+                chat.addMessage(LiveChatRules.systemLine(LiveChatTexts.left(line.left(), streaming).withStyle(ChatFormatting.GRAY)),
+                    signatures.sign(line.seq()), tag);
                 continue;
             }
             if (line.channel() != null) {

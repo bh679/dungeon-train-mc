@@ -111,6 +111,8 @@ public final class EditorPlotLabelsRenderer {
         ROOM_DRIFT_CYCLE,
         /** The gravestones row — whether the room's signs name recently dead players. */
         ROOM_GRAVES_CYCLE,
+        /** The multiplayer row: whether the room may be offered to a player from another world. */
+        ROOM_MULTIPLAYER_CYCLE,
         /** The entrance row — whether the entrance hallway leads back to the train. */
         ENTRANCE_CYCLE,
         /** The author-lock row — whether the room stocks its shelves from one person. */
@@ -167,7 +169,7 @@ public final class EditorPlotLabelsRenderer {
     public enum RowKind {
         NAME, NOTE, WEIGHT, LENGTH, WIDTH, HEIGHT, MODE, LOCK, COPIES, COPIES_FLOOR, COPIES_ROOF, GROUND, GROUND_BELOW,
         DOOR_WALL,
-        DOOR_OFFSET, DOOR_DISTANCE, ENTRANCE, ROOM_CONTENTS, ROOM_BOOKS, ROOM_GRAVES, ROOM_SKY, ROOM_FOG, ROOM_DRIFT, EXITS, EXIT_EVERY, EXIT_MOVE, ENTER,
+        DOOR_OFFSET, DOOR_DISTANCE, ENTRANCE, ROOM_CONTENTS, ROOM_BOOKS, ROOM_GRAVES, ROOM_SKY, ROOM_FOG, ROOM_DRIFT, EXITS, EXIT_EVERY, EXIT_MOVE, ROOM_MULTIPLAYER, ENTER,
         ACTION, CONTENTS,
         /**
          * The chunk frame panel's rows. {@link #FRAME_ROOM} repeats once per chunk-dimension room,
@@ -221,6 +223,7 @@ public final class EditorPlotLabelsRenderer {
         if (hasExitsRow(entry)) buf[n++] = RowKind.EXITS;
         if (hasExitEveryRow(entry)) buf[n++] = RowKind.EXIT_EVERY;
         if (hasExitMoveRow(entry)) buf[n++] = RowKind.EXIT_MOVE;
+        if (hasRoomMultiplayerRow(entry)) buf[n++] = RowKind.ROOM_MULTIPLAYER;
         if (hasEnterRow(entry)) buf[n++] = RowKind.ENTER;
         if (hasActionRow(entry)) buf[n++] = RowKind.ACTION;
         if (hasContentsButton(entry)) buf[n++] = RowKind.CONTENTS;
@@ -658,6 +661,17 @@ public final class EditorPlotLabelsRenderer {
             label += " " + MenuLang.t(settings.fogs() ? "plot.fog_resolved_on" : "plot.fog_resolved_off");
         }
         return label;
+    }
+
+    /** Whether the Multiplayer row shows: every room has one. */
+    public static boolean hasRoomMultiplayerRow(EditorPlotLabelsPacket.Entry entry) {
+        return hasModeRow(entry);
+    }
+
+    /** What the Multiplayer row reads, e.g. {@code "Multiplayer: On"}: the answer, never Auto. */
+    public static String roomMultiplayerLabel(String modeTag) {
+        boolean on = games.brennan.dungeontrain.portal.PortalRoomSettings.parse(modeTag).isLive();
+        return MenuLang.t("plot.multiplayer", MenuLang.named("portal.multiplayer", on ? "on" : "off", on ? "On" : "Off"));
     }
 
     /** Whether the Gravestones row shows: an Endless Repetition room, the one kind that can have them. */
@@ -1294,6 +1308,7 @@ public final class EditorPlotLabelsRenderer {
             case ROOM_FOG -> CellKind.ROOM_FOG_CYCLE;
             case ROOM_DRIFT -> CellKind.ROOM_DRIFT_CYCLE;
             case ROOM_GRAVES -> CellKind.ROOM_GRAVES_CYCLE;
+            case ROOM_MULTIPLAYER -> CellKind.ROOM_MULTIPLAYER_CYCLE;
             case EXITS -> CellKind.EXITS_CYCLE;
             case EXIT_EVERY -> CellKind.EXIT_EVERY_NUMBER;
             case EXIT_MOVE -> CellKind.EXIT_MOVE_NUMBER;
@@ -1586,6 +1601,12 @@ public final class EditorPlotLabelsRenderer {
                     int bg = hovered == CellKind.ROOM_GRAVES_CYCLE ? HOVER_COLOR : BUTTON_BG;
                     drawQuad(ps, buffer, -halfW + 0.01, rBot + 0.005, halfW - 0.01, rTop - 0.005, bg);
                     drawCenteredText(ps, buffer, font, roomGravesLabel(entry.roomMode()), 0, rCY, WEIGHT_COLOR);
+                }
+                // Multiplayer: whether the room may be offered to another world. Same one-cell cycle.
+                case ROOM_MULTIPLAYER -> {
+                    int bg = hovered == CellKind.ROOM_MULTIPLAYER_CYCLE ? HOVER_COLOR : BUTTON_BG;
+                    drawQuad(ps, buffer, -halfW + 0.01, rBot + 0.005, halfW - 0.01, rTop - 0.005, bg);
+                    drawCenteredText(ps, buffer, font, roomMultiplayerLabel(entry.roomMode()), 0, rCY, WEIGHT_COLOR);
                 }
                 // Drift — whether this locked room is shared through the relay. Same one-cell cycle.
                 case ROOM_DRIFT -> {

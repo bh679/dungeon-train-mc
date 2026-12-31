@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.worldgen.feature;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.train.CarriageStampGuard;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import games.brennan.dungeontrain.worldgen.FallingBlockAnchor;
 import games.brennan.dungeontrain.worldgen.GenProfiler;
 import games.brennan.dungeontrain.worldgen.GravityTickSuppression;
 import games.brennan.dungeontrain.worldgen.StacksBand;
@@ -10,6 +11,7 @@ import games.brennan.dungeontrain.worldgen.StampRandom;
 import games.brennan.dungeontrain.worldgen.VanillaTemplateCatalogue;
 import games.brennan.dungeontrain.worldgen.WorldFloor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -17,7 +19,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -162,8 +168,9 @@ public class StacksFeature extends Feature<NoneFeatureConfiguration> {
         int layers = layerCount(floorY, level.getMaxBuildHeight(), size.getY());
         if (layers <= 0) return false;
 
-        // Gravity blocks hang over the void until disturbed, like vanilla cave-ceiling sand: drop the
-        // fall ticks the template's shape pass would persist into the chunk (see GravityTickSuppression).
+        // Drop the fall ticks the template's shape pass would persist into the chunk, so nothing falls on
+        // load (see GravityTickSuppression). anchorLooseBlocks then stops a disturbed layer bringing down
+        // every layer below it; what still hangs (dripstone, anvils) waits to be disturbed.
         GravityTickSuppression.run(() -> {
             for (int layer = 0; layer < layers; layer++) {
                 BlockPos origin = new BlockPos(x0, floorY + layer * size.getY(), z0);
@@ -172,7 +179,41 @@ public class StacksFeature extends Feature<NoneFeatureConfiguration> {
                     StampRandom.at(level.getSeed(), origin),
                     CarriageStampGuard.STAMP_FLAGS);
             }
+            anchorLooseBlocks(level, chunkPos);
         });
         return true;
+    }
+
+    /**
+     * Turn every loose block (sand, gravel, concrete powder) with nothing under it into its solid twin.
+     * A tower repeats its piece dozens of times, so a piece with a sand floor hangs thousands of sand
+     * blocks over each other: the first to fall disturbs the layer below, and the whole tower follows
+     * as falling-block entities. Walking bottom-up means only the lowest block of a column changes;
+     * whatever rests on it is supported and stays loose. The tower never leaves its chunk, so this
+     * chunk is all there is to check.
+     */
+    private static void anchorLooseBlocks(WorldGenLevel level, ChunkPos chunkPos) {
+        ChunkAccess chunk = level.getChunk(chunkPos.x, chunkPos.z);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int sIdx = 0; sIdx < chunk.getSectionsCount(); sIdx++) {
+            LevelChunkSection section = chunk.getSection(sIdx);
+            if (section.hasOnlyAir() || !section.maybeHas(FallingBlockAnchor::isLoose)) continue;
+            int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(sIdx));
+            // Rows go up in order, so a block anchored in one row supports the row above it.
+            for (int y = baseY; y < baseY + LevelChunkSection.SECTION_HEIGHT; y++) {
+                for (int dx = 0; dx < MAX_FOOTPRINT; dx++) {
+                    for (int dz = 0; dz < MAX_FOOTPRINT; dz++) {
+                        BlockState cur = section.getBlockState(dx, y - baseY, dz);
+                        if (!FallingBlockAnchor.isLoose(cur)) continue;
+                        pos.set(chunkPos.getMinBlockX() + dx, y - 1, chunkPos.getMinBlockZ() + dz);
+                        // Below the build floor reads as void air, which counts as nothing underneath.
+                        BlockState solid = FallingBlockAnchor.anchorLooseIfUnsupported(cur, chunk.getBlockState(pos));
+                        if (solid == null) continue;
+                        // Also drops the block entity of suspicious sand / gravel.
+                        level.setBlock(pos.move(0, 1, 0), solid, Block.UPDATE_CLIENTS);
+                    }
+                }
+            }
+        }
     }
 }
