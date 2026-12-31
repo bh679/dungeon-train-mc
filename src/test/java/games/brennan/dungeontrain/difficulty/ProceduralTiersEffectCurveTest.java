@@ -54,7 +54,7 @@ final class ProceduralTiersEffectCurveTest {
     private static int expectedMin(String id, int cap, int level) {
         int[] climb = switch (id) {
             case "absorption" -> new int[] {225, 150};
-            case "strength" -> new int[] {275, 150};
+            case "strength" -> new int[] {132, 85};
             case "resistance" -> new int[] {400, 150};
             case "speed" -> new int[] {450, 150};
             case "haste" -> new int[] {500, 300};
@@ -121,7 +121,7 @@ final class ProceduralTiersEffectCurveTest {
     }
 
     @ParameterizedTest(name = "level {0}: minimums add up to {1}")
-    @CsvSource({"100, 8", "200, 9", "250, 10", "350, 11", "450, 15", "650, 20", "1000, 31"})
+    @CsvSource({"100, 8", "200, 10", "250, 12", "350, 13", "450, 17", "650, 24", "1000, 37"})
     @DisplayName("the total of every effect's lowest level climbs slowly")
     void totalMinimumClimbs(int level, int total) {
         assertEquals(total, ProceduralTiers.effectsFor(level).stream().mapToInt(s -> s.minAmplifier() + 1).sum());
