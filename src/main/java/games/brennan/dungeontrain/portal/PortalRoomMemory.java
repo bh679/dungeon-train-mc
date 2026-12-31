@@ -221,6 +221,11 @@ public final class PortalRoomMemory {
         return read(level, fileFor(level, pairKey), roomName, size, "portal pair " + pairKey + "'s room").snapshot();
     }
 
+    /** Whether any room is remembered for pair {@code pairKey}. Reads nothing and deletes nothing. */
+    public static boolean remembers(ServerLevel level, int pairKey) {
+        return java.nio.file.Files.exists(fileFor(level, pairKey));
+    }
+
     /** Drop pair {@code pairKey}'s remembered room, if any. */
     public static void forget(ServerLevel level, int pairKey) {
         PortalRoomMemoryWriter.delete(fileFor(level, pairKey), "portal pair " + pairKey + "'s room");

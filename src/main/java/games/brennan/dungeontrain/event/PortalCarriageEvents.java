@@ -531,6 +531,12 @@ public final class PortalCarriageEvents {
         return null;
     }
 
+    /** {@code pairKey}'s standing structure, or null when none stands. Server thread only. */
+    @Nullable
+    public static PortalStructure standingStructure(int pairKey) {
+        return STRUCTURES.get(pairKey);
+    }
+
     /** Origin of {@code pairKey}'s standing structure, whose X and Z are its carriage's; null when none stands. */
     @Nullable
     public static BlockPos portalStructureOrigin(int pairKey) {
@@ -725,6 +731,7 @@ public final class PortalCarriageEvents {
         // The ServerStopping captures are all queued by now. Nobody is left to feel the wait.
         PortalRoomMemory.flushSaves();
         PortalRoomMemory.clearSession();
+        games.brennan.dungeontrain.portal.PortalTurnedCopies.clear();
         // Same for swept carriage mobs: the next start hands back the pets frozen in these files.
         games.brennan.dungeontrain.train.ContentsSnapshotStore.flushOnServerStopped();
         games.brennan.dungeontrain.portal.PortalCorridorResync.clear();
@@ -2634,7 +2641,10 @@ public final class PortalCarriageEvents {
             if (move.toFrame() == PortalFrames.FRAME_TWIN && !copyOnly) {
                 PortalConnectionStats.noteConnected(player.getUUID());
                 // A visit, for a group whose sub-variants are ordered or change after the Xth one.
-                games.brennan.dungeontrain.portal.PortalRoomVisits.onEntered(player, pairKey, structure.roomName());
+                // Not for a room copied from another world: that pair counts nothing of its own.
+                if (!games.brennan.dungeontrain.portal.PortalTurnedCopies.isCopy(level, pairKey)) {
+                    games.brennan.dungeontrain.portal.PortalRoomVisits.onEntered(player, pairKey, structure.roomName());
+                }
             }
             // Going in, the client must know it is inside before it learns where it is. See
             // sendDepthAhead.
@@ -2900,13 +2910,21 @@ public final class PortalCarriageEvents {
         // The one input to the roll that is not the seed, the key or the gate: who it is rolled for,
         // which is everyone with the train. Whether one of them has written a book this run makes a
         // library of their own books a likelier answer. Asked only for a pair that is actually rolling.
-        boolean rolling = existing == null && evicted == null;
+        // A pair that has never stood a room may have been handed another world's, turned, to stand
+        // in place of its own: then it is planned from that and never rolls. See PortalTurnedCopies.
+        boolean roomless = existing == null && evicted == null;
+        if (!roomless) games.brennan.dungeontrain.portal.PortalTurnedCopies.alreadyRoomed(pairKey);
+        PortalStructure copied = roomless
+            ? games.brennan.dungeontrain.portal.PortalTurnedCopies.planFor(level, dims, wanted, pairKey, region)
+            : null;
+        boolean rolling = roomless && copied == null;
         games.brennan.dungeontrain.portal.PortalRoomParty party = rolling
             ? partyFor(level, players, dims, pairKey, originX, originZ)
             : games.brennan.dungeontrain.portal.PortalRoomParty.NONE;
         boolean ownShelfBoost = rolling && ownShelfBoostFor(level, party, pairKey);
         PortalStructure planned = existing != null ? existing.movedTo(wanted)
             : evicted != null ? evicted.movedTo(wanted)
+            : copied != null ? copied
             : PortalCarriageBuilder.planStructure(level, dims, wanted, pairKey, region,
                 GateContext.forCarriageAtWorldX(level, Mth.floor(originX), pairKey, dims.length()),
                 ownShelfBoost, party);
@@ -3136,12 +3154,20 @@ public final class PortalCarriageEvents {
         // A pair this world already stamped and somebody went into — evicted since, or standing before
         // a restart — comes back as they left it, ahead of any lease: the room is already this
         // world's own.
-        if (existing == null) {
+        // A turned copy handed over this session is in hand already and is all the pair stamps.
+        if (existing == null && !planned.stampsFromBlob()) {
             games.brennan.dungeontrain.portal.PortalRoomBlob remembered = games.brennan.dungeontrain.portal.tribute
                 .TributeRoomRegistry.withOwner(level, pairKey, planned, recallRemembered(level, pairKey, planned));
             if (remembered != null) {
                 planned = planned.withBlob(remembered);
                 PortalRoomMemory.markTouched(pairKey);
+            } else if (games.brennan.dungeontrain.portal.PortalTurnedCopies.isCopy(level, pairKey)) {
+                // A turned copy that is no longer remembered: its template is not turned, so it
+                // cannot stand in. The pair forgets the copy and plans a room of its own next tick.
+                games.brennan.dungeontrain.portal.PortalTurnedCopies.lost(level, pairKey);
+                EVICTED.remove(pairKey);
+                NO_TWIN_WHY.put(pairKey, "its copied room is no longer remembered");
+                return existing;
             } else {
                 planned = PortalCarriageBuilder.withDriftedCopy(level, planned, pairKey, stageId);
                 // A home pair stands a player's saved room in place of the bare template.
@@ -3154,6 +3180,8 @@ public final class PortalCarriageEvents {
             () -> PortalCarriageBuilder.stampPairStructure(level, toStamp, dims, pairKey));
         STRUCTURES.put(pairKey, planned);
         NO_TWIN_WHY.remove(pairKey);
+        // Before anything below asks whether this pair stands a copy.
+        if (copied != null) games.brennan.dungeontrain.portal.PortalTurnedCopies.onStamped(level, pairKey, planned);
         // Smaller saves must write where the room now stands: DT's stamp is not a player change, and
         // a dropped site comes back as empty basement for the next relocation to carry on.
         games.brennan.dungeontrain.portal.PortalRoomSaveHold.hold(pairKey, structureBox(dims, planned));
