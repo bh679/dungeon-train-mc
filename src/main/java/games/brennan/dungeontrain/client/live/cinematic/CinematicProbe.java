@@ -298,6 +298,8 @@ public final class CinematicProbe {
         Minecraft mc = Minecraft.getInstance();
         s.add(new Step("live", () -> {
             LiveFeedClientConfig.setCinematicShots(CinematicShots.OFF);
+            // A sneaking player with something in hand can't open doors.
+            command("clear @s");
             command("item replace entity @s armor.head with dungeontrain:live_headpiece");
             // Barely moving, or tunnels reach the train before the last case.
             command("dungeontrain speed 0.3");
@@ -357,17 +359,20 @@ public final class CinematicProbe {
         Minecraft mc = Minecraft.getInstance();
         s.add(new Step("villagers-stand-across", () -> {
             mc.setScreen(null);
+            // Opening the menu let go of every key.
+            mc.options.keyShift.setDown(true);
             keepMobs = true;
             backInside();
-            for (int across = -3; across <= 3; across++) summonAhead("villager", 3, across);
         }, () -> timer > 330, 350));
-        addNoEarlyShot(s, "villagers-no-early-shot");
+        // Mobs that stand still are left behind by the train, so they only appear as the walk starts.
+        addNoEarlyShot(s, "villagers-no-early-shot", () -> {
+            for (int across = -3; across <= 3; across++) summonAhead("villager", 4, across);
+        });
         s.add(new Step("hostile-stands-ahead", () -> {
             backInside();
             command("kill @e[tag=" + PROBE_MOB + "]");
-            summonAhead("husk", 13, 0);
         }, () -> timer > 120, 140));
-        addNoEarlyShot(s, "hostile-no-early-shot");
+        addNoEarlyShot(s, "hostile-no-early-shot", () -> summonAhead("husk", 14, 0));
         s.add(new Step("clear-again", () -> {
             backInside();
             command("kill @e[tag=" + PROBE_MOB + "]");
@@ -382,22 +387,25 @@ public final class CinematicProbe {
     }
 
     /** Walk out for as long as the clear walk needs to start one: no early shot may start, and the log says why. */
-    private static void addNoEarlyShot(List<Step> s, String name) {
+    private static void addNoEarlyShot(List<Step> s, String name, Runnable obstacle) {
         boolean[] early = {false};
+        CinematicApproach.Route[] before = {null};
         java.util.Set<CinematicApproach.End> ends = new java.util.TreeSet<>();
         s.add(new Step(name, () -> {
             early[0] = false;
             ends.clear();
+            before[0] = CinematicApproach.lastRoute();
+            obstacle.run();
             walkOut();
         }, () -> {
             early[0] |= CinematicShotDirector.status().startsWith("early shot");
-            if (CinematicApproach.lastEnd() != null && Math.abs(CinematicApproach.speed()) >= CinematicApproach.MIN_SPEED) {
-                ends.add(CinematicApproach.lastEnd());
-            }
-            if (timer < 60) return false;
-            if (timer == 60) LOGGER.info("[DungeonTrain] CINEMATIC PROBE {}: early={} way ended by {}", name, early[0], ends);
-            return !early[0];
-        }, 62));
+            CinematicApproach.Route route = CinematicApproach.lastRoute();
+            if (route != null && route != before[0]) ends.add(route.end());
+            // Up to the mobs, not past them: a sneaking player covers 2 blocks in this time.
+            if (timer < 40) return false;
+            if (timer == 40) LOGGER.info("[DungeonTrain] CINEMATIC PROBE {}: early={} way ended by {}", name, early[0], ends);
+            return !early[0] && !ends.isEmpty();
+        }, 42));
     }
 
     /** A mob that stands still, so many blocks from the inside spot towards the way out. */
@@ -429,12 +437,13 @@ public final class CinematicProbe {
         mc.options.keyJump.setDown(mc.player.horizontalCollision);
         if (mc.player.horizontalCollision && timer % 10 == 0) openDoorAhead(dir);
         if (timer % 5 == 0) {
-            LOGGER.info("[DungeonTrain] CINEMATIC PROBE steer dir={} across={} speed={} place={} bumped={} local={}", dir, across,
+            LOGGER.info("[DungeonTrain] CINEMATIC PROBE steer dir={} across={} speed={} place={} bumped={} local={} way={}", dir, across,
                 Math.round(CinematicApproach.speed() * 10) / 10.0,
                 CinematicShotFinder.scan(CinematicShotFinder.carriageUnder(mc.level, mc.player), mc.player).place(),
                 mc.player.horizontalCollision,
                 insideCarriage == null || insideLocal == null ? null
-                    : Math.round((CinematicShotFinder.feetLocal(insideCarriage, mc.player).x - insideLocal.x) * 10) / 10.0);
+                    : Math.round((CinematicShotFinder.feetLocal(insideCarriage, mc.player).x - insideLocal.x) * 10) / 10.0,
+                CinematicApproach.lastRoute());
         }
     }
 

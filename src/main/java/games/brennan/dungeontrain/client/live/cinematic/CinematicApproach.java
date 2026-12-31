@@ -81,8 +81,8 @@ public final class CinematicApproach {
     /** The blocks the player will walk through, nearest first, and why there are no more. */
     record Route(List<Cell> cells, End end) {}
 
-    /** How the last search ended, for the dev probe's log. */
-    @Nullable private static End lastEnd;
+    /** The last search that followed the way ahead, for the dev probe's log. */
+    @Nullable private static Route lastRoute;
 
     /** Can the player pass {@code ahead} blocks further on and {@code across} blocks to the side of here? */
     @FunctionalInterface
@@ -186,8 +186,8 @@ public final class CinematicApproach {
     }
 
     @Nullable
-    static End lastEnd() {
-        return lastEnd;
+    static Route lastRoute() {
+        return lastRoute;
     }
 
     /**
@@ -219,7 +219,7 @@ public final class CinematicApproach {
             (ahead, across) -> !CombatWatch.hostileNear(mobs,
                 player.getBoundingBox().minmax(bodyAt(cellAt(here, feet, dir, ahead, across)))),
             reach);
-        lastEnd = route.end();
+        lastRoute = route;
         List<Spot> spots = new ArrayList<>();
         for (Cell cell : route.cells()) {
             Spot spot = spotAt(train, player, cellAt(here, feet, dir, cell.ahead(), cell.across()));
