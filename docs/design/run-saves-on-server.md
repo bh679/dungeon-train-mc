@@ -155,6 +155,7 @@ same shared run. As in singleplayer, anything built in the old world is gone.
 - Safe: at a bed, Respawn Anchor or Respawn Obelisk, or on solid ground with no hostile mob near (the bed's
   own distance). Everyone else is Not Save Ready.
 - Yes, or no answer in 2 minutes: the save goes ahead. Safe players are saved, the rest die.
+  Someone in the air at that moment is saved too if no mob is near and they were on the ground in the last 5 seconds.
 - One no: nobody is saved, nobody dies, back to Request Sleep.
 - Players who left earlier are read from the world's files (`AwayRuns`) and wake when they next join. A body
   killed while its player was away still means death.

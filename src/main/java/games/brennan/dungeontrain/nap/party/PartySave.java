@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * The host's bed save while friends are on: who is ready, who has been asked, and the save itself.
@@ -218,7 +219,7 @@ public final class PartySave {
         session = now.with(vote);
         if (vote.phase() == PartyVote.Phase.WAITING) {
             if (vote.goesAhead(ready)) {
-                goAhead(host, PartyVote.notReady(ready));
+                goAhead(host, leftBehind(server, PartyVote.notReady(ready)));
                 return;
             }
             tellWaiting(server, vote, ready);
@@ -226,6 +227,14 @@ public final class PartySave {
             tellSleepRequest(server, vote, ready);
         }
         send(host, rows(server, session));
+    }
+
+    /** Those of {@code notReady} who die: nobody dies for a jump or fall that has only just begun. */
+    private static Set<UUID> leftBehind(MinecraftServer server, Set<UUID> notReady) {
+        return notReady.stream().filter(id -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            return player == null || !PartyReadiness.savedAtTheEnd(player);
+        }).collect(Collectors.toUnmodifiableSet());
     }
 
     private static void tellWaiting(MinecraftServer server, PartyVote vote, Map<UUID, Boolean> ready) {

@@ -21,6 +21,8 @@ final class PartyReadiness {
     private static final double SPOT_RANGE_SQ = 4.0 * 4.0;
     /** A hop is not falling: this many ticks off the ground count as in the air. */
     private static final int AIR_TICKS = 10;
+    /** On the ground within this many ticks (5 seconds) of the save: saved, though in the air as it happens. */
+    static final int LATE_JUMP_TICKS = 100;
 
     private static final Map<UUID, BlockPos> SPOTS = new HashMap<>();
     private static final Map<UUID, Integer> OFF_GROUND = new HashMap<>();
@@ -42,6 +44,19 @@ final class PartyReadiness {
         if (atSpot(player)) return PartyRow.State.AT_SPOT;
         if (NapEligibility.hostilesNearby(player, player.blockPosition())) return PartyRow.State.MOBS;
         return OFF_GROUND.getOrDefault(player.getUUID(), 0) >= AIR_TICKS ? PartyRow.State.IN_AIR : PartyRow.State.SAFE;
+    }
+
+    /**
+     * Whether {@code player}, not ready as the save goes ahead, is saved all the same: only being in the air
+     * stands against them, and not for long.
+     */
+    static boolean savedAtTheEnd(ServerPlayer player) {
+        return savedAtTheEnd(of(player), OFF_GROUND.getOrDefault(player.getUUID(), 0));
+    }
+
+    /** Pure, for tests. */
+    static boolean savedAtTheEnd(PartyRow.State state, int ticksOffGround) {
+        return state.ready() || (state == PartyRow.State.IN_AIR && ticksOffGround < LATE_JUMP_TICKS);
     }
 
     /** Which of the three works where {@code player} is. */
