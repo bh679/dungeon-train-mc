@@ -57,5 +57,45 @@
       ]
     },
     "by": "Claude Opus 5.6"
+  },
+  "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves.gif",
+  "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves.mp4",
+  "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves.loop.mp4",
+  "feed": "fit",
+  "video_cover": 9.5,
+  "video_captions": [
+    {
+      "until": 3.3,
+      "text": "Time to stop for the night."
+    },
+    {
+      "until": 5.9,
+      "text": "You ask your friend to find a bed."
+    },
+    {
+      "until": 8.4,
+      "text": "They're a bit busy."
+    },
+    {
+      "until": 11.7,
+      "text": "So you stop asking nicely."
+    },
+    {
+      "until": 14.2,
+      "text": "Two minutes to get safe, or die."
+    },
+    {
+      "until": 17.8,
+      "text": "Made it! Both runs are saved."
+    },
+    {
+      "until": 20.9,
+      "text": "Later, you both press Reboard"
+    }
+  ],
+  "videos": {
+    "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves-feed.mp4",
+    "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves-story.mp4",
+    "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves-tiktok.mp4"
   }
 }
