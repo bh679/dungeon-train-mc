@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.event.PortalCarriageEvents;
 import games.brennan.dungeontrain.portal.PortalCarriageBuilder;
 import games.brennan.dungeontrain.portal.PortalStructure;
+import games.brennan.dungeontrain.portal.PortalTestSession;
 import games.brennan.dungeontrain.portal.PortalTurnedCopies;
 import games.brennan.dungeontrain.train.CarriageBlockSnapshot;
 import games.brennan.dungeontrain.train.CarriageDims;
@@ -41,8 +42,12 @@ final class PortalTurnCopyDebug {
         }
         ServerLevel level = player.serverLevel();
         CarriageDims dims = DungeonTrainWorldData.get(level).dims();
-        Integer pairKey = PortalCarriageEvents.portalStructurePairKey(dims, player.getX(), player.getY(), player.getZ());
-        PortalStructure structure = pairKey == null ? null : PortalCarriageEvents.standingStructure(pairKey);
+        // A room under test (/dungeontrain portal test) stands outside the pairs' own map.
+        PortalTestSession.Session test = PortalTestSession.get(player.getUUID());
+        Integer pairKey = test != null ? Integer.valueOf(PortalTestSession.PAIR_KEY)
+            : PortalCarriageEvents.portalStructurePairKey(dims, player.getX(), player.getY(), player.getZ());
+        PortalStructure structure = test != null ? test.structure()
+            : pairKey == null ? null : PortalCarriageEvents.standingStructure(pairKey);
         if (structure == null) {
             source.sendFailure(Component.literal("You are not standing in a room."));
             return 0;
