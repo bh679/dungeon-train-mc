@@ -152,6 +152,19 @@ public final class PortalTurnedCopies {
         return DungeonTrainWorldData.get(level).turnedCopyPair(pairKey) != null;
     }
 
+    /**
+     * True when {@code structure} is pair {@code pairKey}'s copy, on its first stamp as much as on
+     * any later one — {@link #isCopy} is not true until the first stamp is down.
+     */
+    public static boolean standsCopy(ServerLevel level, int pairKey, PortalStructure structure) {
+        if (isCopy(level, pairKey)) return true;
+        PortalRoomBlob blob = structure.blob();
+        if (blob == null) return false;
+        PortalTurnedCopy waiting = PENDING.get(pairKey);
+        return (waiting != null && waiting.snapshot() == blob.snapshot())
+            || (pendingForNext != null && pendingForNext.snapshot() == blob.snapshot());
+    }
+
     // ---- the checks ----
 
     private static Verdict make(ServerLevel level, String roomName, PortalRoomSettings hostSettings,

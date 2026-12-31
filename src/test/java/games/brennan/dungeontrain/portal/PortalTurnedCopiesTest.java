@@ -141,6 +141,15 @@ class PortalTurnedCopiesTest {
         return COMMENT.matcher(text).replaceAll("").replaceAll("\\s+", " ");
     }
 
+    @Test
+    @DisplayName("A copied chunk room keeps the frame and doorways its box came with")
+    void copiedBoxIsNotFramedOver() throws IOException {
+        String chunk = code("portal/PortalChunkDimension.java");
+        assertTrue(chunk.contains("if (PortalTurnedCopies.standsCopy(level, pairKey, structure)) {"));
+        assertTrue(chunk.contains("return skinned ? ChunkFramePlacer.Layers.SHELL_ONLY : null;"));
+        assertTrue(chunk.contains("boolean unframed = frameLayers(level, structure, pairKey) == null;"));
+    }
+
     /**
      * The roll and everything it writes hang off two flags in {@code ensureStructure}. These pin them:
      * a change that lets a copied pair reach the roll, or one of its records, fails here.
