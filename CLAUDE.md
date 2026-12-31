@@ -242,6 +242,13 @@ For Gate 2 verification:
 3. Reproduce the feature flow
 4. Press **F2** for screenshots → saved to `run/screenshots/`
 5. Copy relevant screenshots to `~/Projects/Screenshots/DungeonTrainCraft/<feature-slug>/<NN>-<what-it-shows>.png`
+   and record them (next section)
+
+### Footage and screenshots
+
+Every stored video and screenshot is tagged and searchable. **Read `~/Projects/Screenshots/README.md` before saving or
+looking for any.** Before filming, look for what exists: `~/Projects/Screenshots/footage find ghast nether --video`. After
+saving, record it at once, while you know what is in it: `~/Projects/Screenshots/footage add <file> --desc "…" --tags …`.
 
 ### Sable Compatibility
 

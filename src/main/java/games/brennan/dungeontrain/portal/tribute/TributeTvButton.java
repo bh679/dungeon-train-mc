@@ -1,9 +1,11 @@
 package games.brennan.dungeontrain.portal.tribute;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.compat.vista.TvBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -66,6 +68,13 @@ public final class TributeTvButton {
     /** A block of the TV the button at {@code button}, facing {@code facing}, sits under: back onto the stand, then up. */
     public static BlockPos tvAbove(BlockPos button, Direction facing) {
         return button.relative(facing.getOpposite()).above();
+    }
+
+    /** Whether {@code state} at {@code pos} is one of the two buttons, on a wall under a TV. */
+    public static boolean isUnderTv(BlockGetter level, BlockPos pos, BlockState state) {
+        return (isNextButton(state) || isFullscreenButton(state))
+            && state.getValue(ButtonBlock.FACE) == AttachFace.WALL
+            && TvBlocks.isTelevision(level.getBlockState(tvAbove(pos, state.getValue(ButtonBlock.FACING))));
     }
 
     /**

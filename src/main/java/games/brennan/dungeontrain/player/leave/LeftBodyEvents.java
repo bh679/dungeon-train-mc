@@ -11,9 +11,11 @@ import games.brennan.dungeontrain.event.PlayerJoinEvents;
 import games.brennan.dungeontrain.mixin.ServerPlayerSpawnProtectionAccessor;
 import games.brennan.dungeontrain.nap.party.GuestHandOver;
 import games.brennan.dungeontrain.player.SafeLeave;
+import games.brennan.dungeontrain.player.spectate.DeadSpectators;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
 import games.brennan.dungeontrain.registry.ModMobEffects;
+import games.brennan.dungeontrain.ship.sable.DeadRiderAnchors;
 import games.brennan.dungeontrain.train.ContentsDespawnController;
 import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import games.brennan.dungeontrain.train.Trains;
@@ -35,6 +37,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -54,6 +57,8 @@ import org.joml.Vector3d;
 import org.joml.Vector3dc;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -66,8 +71,9 @@ import java.util.UUID;
  *       when {@link SafeLeave#leavesBody} says so a body takes their place. Mobs that were after the
  *       player go for the body.</li>
  *   <li><b>Each tick:</b> a loaded body is moved with its carriage, and its time runs down while its
- *       carriage's mobs are awake ({@link BodyClock}). With nobody near, unloaded, or while the world
- *       is held for an away host, the clock stands still.</li>
+ *       carriage's mobs are awake ({@link BodyClock}), or while only dead players are left to
+ *       watch it. With nobody near, unloaded, or while the world is held for an away host, the
+ *       clock stands still.</li>
  *   <li><b>Killed:</b> nothing drops. The entry turns to {@link LeftBodies.State#KILLED}, is written
  *       to disk at once, and stays until the player has died for it: on the first tick they are next
  *       online, through every ordinary death rule, tried again each tick while anything refuses the
@@ -196,11 +202,23 @@ public final class LeftBodyEvents {
         if (bodies.isEmpty()) return;
         Map<UUID, LeftBodies.Entry> entries = bodies.snapshot();
         boolean refresh = server.getTickCount() % REFRESH_PERIOD_TICKS == 0;
-        entries.forEach((uuid, entry) -> tickEntry(server, bodies, uuid, entry, refresh));
+        boolean onlyTheDeadWait = onlyTheDeadWait(server);
+        entries.forEach((uuid, entry) -> tickEntry(server, bodies, uuid, entry, refresh, onlyTheDeadWait));
+    }
+
+    /** Is nobody alive online while a dead player watches ({@link DeadSpectators#onlyTheDeadWait})? */
+    private static boolean onlyTheDeadWait(MinecraftServer server) {
+        int living = 0;
+        int watching = 0;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (DeadSpectators.isLiving(player)) living++;
+            else if (DeadSpectators.is(player) && player.isAlive()) watching++;
+        }
+        return DeadSpectators.onlyTheDeadWait(living, watching);
     }
 
     private static void tickEntry(MinecraftServer server, LeftBodies bodies, UUID uuid, LeftBodies.Entry entry,
-                                  boolean refresh) {
+                                  boolean refresh, boolean onlyTheDeadWait) {
         ServerPlayer owner = server.getPlayerList().getPlayer(uuid);
         if (owner != null) {
             // Joining players are settled when they are placed; anyone the placement missed, here.
@@ -223,7 +241,7 @@ public final class LeftBodyEvents {
         }
         if (refresh) drawMobs(level, living);
         // Its carriage's mobs are put away, or about to be: nothing can reach it, so its time does not pass.
-        if (!clockRuns(level, group)) {
+        if (!clockRuns(level, group, onlyTheDeadWait)) {
             if (refresh) bodies.put(uuid, entry.withHealth(living.getHealth()));
             return;
         }
@@ -237,17 +255,17 @@ public final class LeftBodyEvents {
         bodies.put(uuid, entry.withTicksLeft(left).withHealth(living.getHealth()));
     }
 
-    private static boolean clockRuns(ServerLevel level, Trains.Carriage group) {
-        if (group == null) return false;
-        Vector3dc centre = group.provider().getCanonicalPos();
-        if (centre == null) return false;
-        double nearest = Double.MAX_VALUE;
-        for (ServerPlayer player : level.players()) {
-            if (!player.isAlive() || player.isSpectator()) continue;
-            nearest = Math.min(nearest, player.distanceToSqr(centre.x(), centre.y(), centre.z()));
+    private static boolean clockRuns(ServerLevel level, Trains.Carriage group, boolean onlyTheDeadWait) {
+        Vector3dc centre = group == null ? null : group.provider().getCanonicalPos();
+        if (centre == null) {
+            return BodyClock.runs(false, false, Double.MAX_VALUE, ContentsDespawnController.DESPAWN_RADIUS_SQ, onlyTheDeadWait);
         }
+        // The same players the carriage counts when it keeps its mobs awake: dead and spectating ones too.
+        List<Vec3> players = new ArrayList<>();
+        for (ServerPlayer player : DeadRiderAnchors.withDead(level)) players.add(player.position());
+        double nearest = BodyClock.nearestSq(players, centre.x(), centre.y(), centre.z());
         return BodyClock.runs(true, group.provider().isContentsDespawned(), nearest,
-            ContentsDespawnController.DESPAWN_RADIUS_SQ);
+            ContentsDespawnController.DESPAWN_RADIUS_SQ, onlyTheDeadWait);
     }
 
     /** Idle hostile mobs near a body go for it, as they would for the player standing there. */

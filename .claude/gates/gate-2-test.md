@@ -1,4 +1,4 @@
-<!-- gate: gate-2-test (Dungeon Train add-on) | version: 1.3.0 -->
+<!-- gate: gate-2-test (Dungeon Train add-on) | version: 1.4.0 -->
 # Gate 2 — Testing Approval (Dungeon Train add-on)
 
 **Follow `~/.claude/playbooks/gates/gate-2-test.md` first.** This file adds the Minecraft
@@ -11,7 +11,9 @@ steps: how to build, run and capture screenshots.
    server-side changes. Never compile in a worktree while its client is running.
 3. Screenshots: **F2** in the client saves to `run/screenshots/`. Copy the ones that matter into the
    feature's folder, `~/Projects/Screenshots/DungeonTrainCraft/<feature-slug>/` (template
-   § Screenshots). Do not use macOS `screencapture`.
+   § Screenshots). Do not use macOS `screencapture`. Then record each one with
+   `~/Projects/Screenshots/footage add` (what it shows + tags; guide: `~/Projects/Screenshots/README.md`), so
+   later sessions can find it.
 4. Show the screenshots rendered in chat (`~/.claude/playbooks/ui-prototype.md` § Gate 2).
 5. Changes touching block physics, entity collision or world interaction: test standing on a
    moving Sable train.

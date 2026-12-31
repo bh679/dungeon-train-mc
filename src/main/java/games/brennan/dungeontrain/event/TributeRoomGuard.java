@@ -7,6 +7,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.block.PhotographFrameBlock;
 import games.brennan.dungeontrain.block.entity.PhotographFrameBlockEntity;
 import games.brennan.dungeontrain.compat.photo.PhotoFrameBlockPlacer;
+import games.brennan.dungeontrain.compat.vista.TvBlocks;
 import games.brennan.dungeontrain.item.CosmicAppleEnderChestRefusal;
 import games.brennan.dungeontrain.narrative.block.NarrativeLecternBlock;
 import games.brennan.dungeontrain.net.PortalRoomBorderAlertPacket;
@@ -15,6 +16,7 @@ import games.brennan.dungeontrain.portal.tribute.TributeRoomLiveEdits;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomPedestals;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomRegistry;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
+import games.brennan.dungeontrain.portal.tribute.TributeTvButton;
 import io.github.mortuusars.exposure.world.item.PhotographFrameItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -67,7 +69,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *       owner may place blocks into its empty space and take out again the ones they placed, never what
  *       was already there. A photo frame is the same: its photo is the owner's to hang, turn or take out
  *       only in a frame they placed. A pedestal takes the owner's item, and gives back only one they put there
- *       this run ({@link TributeRoomPedestals}). What they build is saved to their room ({@link TributeRoomLiveEdits}).
+ *       this run ({@link TributeRoomPedestals}). Any TV in it is the owner's to switch on and off ({@link #switchesTv}),
+ *       until the room is stood again. What they build is saved to their room ({@link TributeRoomLiveEdits}).
  *       Anyone else may place blocks into its empty space too, but theirs are never saved to the room; a
  *       visitor's block comes out by its placer's hand or the owner's ({@link TributeRoomGuestBlocks}).</li>
  *   <li><b>In a death visit</b> ({@link TributeRoomVisitSessions}): build freely, but the room's own TV stays —
@@ -341,12 +344,21 @@ public final class TributeRoomGuard {
 
     /**
      * Whether a right-click may reach the block itself in a look-only room: only to walk through (a door,
-     * trapdoor or gate) or to read a lectern's book. Pure. Everything else a block does on a click can
+     * trapdoor or gate), to read a lectern's book, or for the owner to switch a TV. Pure. Everything else a block does on a click can
      * change the room or hand something out of it: a flower pot's plant, a full composter, a cauldron's
      * lava, berries, honey, a chest.
      */
-    static boolean blockUseAllowed(boolean passage, boolean readsLectern) {
-        return passage || readsLectern;
+    static boolean blockUseAllowed(boolean passage, boolean readsLectern, boolean switchesTv) {
+        return passage || readsLectern || switchesTv;
+    }
+
+    /**
+     * Whether a click switches a TV that is the player's to switch: any TV in their own live room, whoever put it
+     * up. Pure. Not while sneaking, when Vista's own click can take the cassette out. The room's main TV ignores
+     * the click itself ({@code TVBlockMixin}).
+     */
+    static boolean switchesTv(boolean isOwner, boolean isTv, boolean sneaking) {
+        return isOwner && isTv && !sneaking;
     }
 
     /**
@@ -419,7 +431,8 @@ public final class TributeRoomGuard {
             TributeRoomPedestals.use(level, player, standing, pos, event.getHand());
             return;
         }
-        boolean block = blockUseAllowed(passage(state), readsLectern(state));
+        boolean block = blockUseAllowed(passage(state), readsLectern(state),
+            switchesTv(owns(level, player, standing), TvBlocks.isTelevision(state), player.isSecondaryUseActive()));
         boolean item = itemUseAllowed(held.getItem() instanceof BlockItem, hangsOwnFrame(level, player, standing, event));
         if (block && item) return;
         if (!block && !item) {
@@ -433,6 +446,8 @@ public final class TributeRoomGuard {
         // plant): put its inventory back to what the player really holds.
         if (!block || (!item && !held.isEmpty())) player.inventoryMenu.sendAllDataToRemote();
         if (block) return;
+        // The buttons under the TV work on the player's own screen: not pressed here, but nothing to refuse either.
+        if (TributeTvButton.isUnderTv(level, pos, state)) return;
         TributeRoomPedestals.resend(level, player, pos);
         if (!TributeRoomPedestals.offersApple(level, pos, held)) refuse(player, pos, false);
         else CosmicAppleEnderChestRefusal.say(player);
