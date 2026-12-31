@@ -1,0 +1,15 @@
+{
+  "id": "tribute-room-tv-switch",
+  "version": "0.3081.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Switch the TVs in your tribute room",
+  "summary": "You can now switch any TV in your own tribute room on and off, even one you put up in an earlier life.",
+  "highlights": [],
+  "date": "2026-12-31",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
