@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,7 +18,7 @@ final class PearlAimTest {
         for (double flat = 6.5; flat <= 30.5; flat += 1.0) {
             for (double rise = -6; rise <= 4; rise += 1.0) {
                 double pitch = PearlAim.directPitch(flat, rise);
-                assertEquals(rise, PearlAim.flight(flat, pitch).rise(), 0.35, "flat " + flat + " rise " + rise);
+                assertEquals(rise, PearlAim.flight(flat, new PearlAim.Arc(pitch, PearlAim.THROW_SPEED)).rise(), 0.35, "flat " + flat + " rise " + rise);
             }
         }
     }
@@ -27,19 +28,21 @@ final class PearlAimTest {
     void staysLow() {
         double pitch = PearlAim.directPitch(12, -1.6);
         double top = 0;
-        for (double x = 0; x <= 12; x += 0.5) top = Math.max(top, PearlAim.flight(x, pitch).rise());
+        for (double x = 0; x <= 12; x += 0.5) top = Math.max(top, PearlAim.flight(x, new PearlAim.Arc(pitch, PearlAim.THROW_SPEED)).rise());
         assertTrue(top < 1.0, "rose " + top);
     }
 
     @Test
-    @DisplayName("a lob comes down onto a roof, clearing its near edge")
+    @DisplayName("a lob comes down onto a roof, clearing its near edge, from right beside the train to 24 blocks off")
     void lob() {
-        for (double flat = 4; flat <= 24; flat += 1.0) {
-            for (double rise = 2; rise <= 12; rise += 1.0) {
-                double pitch = PearlAim.lobPitch(flat, rise);
-                double there = PearlAim.flight(flat, pitch).rise();
-                assertTrue(there >= rise && there <= rise + 2.5, "flat " + flat + " rise " + rise + " got " + there);
-                assertTrue(PearlAim.flight(flat - 3.5, pitch).rise() > rise, "edge at flat " + flat + " rise " + rise);
+        for (double flat = 4.5; flat <= 24; flat += 0.5) {
+            for (double rise = 0; rise <= 12; rise += 1.0) {
+                String where = "flat " + flat + " rise " + rise;
+                PearlAim.Arc arc = PearlAim.lobArc(flat, rise);
+                assertNotNull(arc, where);
+                double there = PearlAim.flight(flat, arc).rise();
+                assertTrue(there >= rise && there <= rise + 1.5, where + " got " + there);
+                assertTrue(PearlAim.flight(flat - 3.5, arc).rise() > rise, "edge at " + where);
             }
         }
     }
@@ -55,10 +58,11 @@ final class PearlAimTest {
     void leads() {
         Vec3 drift = new Vec3(0.1, 0, 0);
         Vec3 to = new Vec3(0, 6, 12);
-        Vec3 way = PearlAim.lob(Vec3.ZERO, to, drift);
+        PearlAim.Throw thrown = PearlAim.lob(Vec3.ZERO, to, drift);
+        Vec3 way = thrown.direction();
         double pitch = Math.asin(way.y);
         double flat = 12 / (way.z / Math.cos(pitch));
-        double ticks = PearlAim.flight(flat, pitch).ticks();
+        double ticks = PearlAim.flight(flat, new PearlAim.Arc(pitch, thrown.speed())).ticks();
         assertEquals(drift.x * ticks, way.x / Math.cos(pitch) * flat, 0.3);
     }
 }

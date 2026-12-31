@@ -169,11 +169,12 @@ public final class MobPearlGoal extends Goal {
         return new Vec3(speed.x(), speed.y(), speed.z()).scale(1.0 / TICKS_PER_SECOND);
     }
 
-    private boolean throwAt(ServerLevel level, Vec3 direction, int cooldown) {
-        if (direction == null) return false;
+    private boolean throwAt(ServerLevel level, PearlAim.Throw aim, int cooldown) {
+        if (aim == null) return false;
+        Vec3 direction = aim.direction();
         nextThrowTick = mob.tickCount + cooldown;
         MobPearl thrown = new MobPearl(level, mob);
-        thrown.shoot(direction.x, direction.y, direction.z, PearlAim.THROW_SPEED, INACCURACY);
+        thrown.shoot(direction.x, direction.y, direction.z, (float) aim.speed(), INACCURACY);
         if (!level.addFreshEntity(thrown)) return false;
         PearlThrowers.usePearl(mob);
         mob.getLookControl().setLookAt(mob.getEyePosition().add(direction));
