@@ -7,7 +7,8 @@
   "mixins": [
     "tradeeverything.OfferQuoterDirectEmeraldMixin",
     "tradeeverything.OfferQuoterHackedMixin",
-    "tradeeverything.TradePricerEmeraldPayoutMixin"
+    "tradeeverything.TradePricerEmeraldPayoutMixin",
+    "tradeeverything.TradePricerFeeMixin"
   ],
   "client": [],
   "server": [],

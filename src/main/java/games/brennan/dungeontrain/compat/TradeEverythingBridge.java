@@ -418,11 +418,11 @@ public final class TradeEverythingBridge {
 
     /**
      * The pre-tax value, in 256ths, that pays out exactly {@code emeralds} after
-     * {@link #PAYOUT_MARGIN}. Exact at any size, unlike {@link #emeraldsToSixteenths}'s
+     * {@link #PAYOUT_MARGIN} and the bigger cut on dear items ({@link VillagerFee}). Exact at any size, unlike {@link #emeraldsToSixteenths}'s
      * 22-per-emerald, which overpays past 31 emeralds.
      */
     static int payoutTo256ths(int emeralds) {
-        return (int) Math.ceil(emeralds * 256 / PAYOUT_MARGIN);
+        return VillagerFee.valueCountedAs((int) Math.ceil(emeralds * 256 / PAYOUT_MARGIN));
     }
 
     /** {@link #emeraldsToSixteenths} in 256ths, for {@link #VILLAGER_STOCK_VALUES_256THS}. */
