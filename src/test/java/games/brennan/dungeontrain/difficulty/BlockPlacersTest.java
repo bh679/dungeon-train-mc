@@ -14,8 +14,8 @@ final class BlockPlacersTest {
     void exitBlockersAmongBuilders() {
         assertEquals(0.0, BlockPlacers.exitChanceForBuilder(0));
         assertEquals(0.0, BlockPlacers.exitChanceForBuilder(399));
-        assertEquals(1.0 / 3.0, BlockPlacers.exitChanceForBuilder(400), 1e-9);
-        assertEquals(1.0, BlockPlacers.exitChanceForBuilder(800), 1e-9);
+        assertEquals(0.05 / 0.21, BlockPlacers.exitChanceForBuilder(400), 1e-9);
+        assertEquals(1.0, BlockPlacers.exitChanceForBuilder(963), 1e-9);
     }
 
     @Test

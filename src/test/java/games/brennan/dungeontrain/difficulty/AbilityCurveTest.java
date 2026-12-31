@@ -9,14 +9,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 final class AbilityCurveTest {
 
     @Test
-    @DisplayName("10% at the first level, 5 points more every 50 levels, at most 50%")
+    @DisplayName("5% at the first level, 4 points more every 50 levels, at most 50%")
     void curve() {
         assertEquals(0.0, AbilityCurve.share(199, 200));
-        assertEquals(0.10, AbilityCurve.share(200, 200), 1e-9);
-        assertEquals(0.125, AbilityCurve.share(225, 200), 1e-9);
-        assertEquals(0.15, AbilityCurve.share(250, 200), 1e-9);
-        assertEquals(0.30, AbilityCurve.share(400, 200), 1e-9);
-        assertEquals(0.50, AbilityCurve.share(600, 200), 1e-9);
+        assertEquals(0.05, AbilityCurve.share(200, 200), 1e-9);
+        assertEquals(0.07, AbilityCurve.share(225, 200), 1e-9);
+        assertEquals(0.09, AbilityCurve.share(250, 200), 1e-9);
+        assertEquals(0.21, AbilityCurve.share(400, 200), 1e-9);
+        assertEquals(0.498, AbilityCurve.share(760, 200), 1e-9);
+        assertEquals(0.50, AbilityCurve.share(763, 200), 1e-9);
         assertEquals(0.50, AbilityCurve.share(5000, 200), 1e-9);
     }
 
@@ -24,15 +25,16 @@ final class AbilityCurveTest {
     @DisplayName("build from 200, cobwebs from 300, exits from 400, pearls from 500")
     void startLevels() {
         assertShares(199, 0, 0, 0, 0);
-        assertShares(200, 0.10, 0, 0, 0);
-        assertShares(299, 0.199, 0, 0, 0);
-        assertShares(300, 0.20, 0.10, 0, 0);
-        assertShares(399, 0.299, 0.199, 0, 0);
-        assertShares(400, 0.30, 0.20, 0.10, 0);
-        assertShares(499, 0.399, 0.299, 0.199, 0);
-        assertShares(500, 0.40, 0.30, 0.20, 0.10);
-        assertShares(700, 0.50, 0.50, 0.40, 0.30);
-        assertShares(900, 0.50, 0.50, 0.50, 0.50);
+        assertShares(200, 0.05, 0, 0, 0);
+        assertShares(299, 0.1292, 0, 0, 0);
+        assertShares(300, 0.13, 0.05, 0, 0);
+        assertShares(399, 0.2092, 0.1292, 0, 0);
+        assertShares(400, 0.21, 0.13, 0.05, 0);
+        assertShares(499, 0.2892, 0.2092, 0.1292, 0);
+        assertShares(500, 0.29, 0.21, 0.13, 0.05);
+        assertShares(700, 0.45, 0.37, 0.29, 0.21);
+        assertShares(900, 0.50, 0.50, 0.45, 0.37);
+        assertShares(1063, 0.50, 0.50, 0.50, 0.50);
     }
 
     private static void assertShares(int level, double build, double webs, double exits, double pearls) {
