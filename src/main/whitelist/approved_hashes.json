@@ -1770,7 +1770,8 @@
       "name": "Dungeon Perks",
       "sha1": [
         "714a37a1bc03e3cd5adfcff04df9b8c49868985a",
-        "e2afdaa38a4aa40842b6705d4dafea85d0b9f710"
+        "e2afdaa38a4aa40842b6705d4dafea85d0b9f710",
+        "f53eb202ebe8448bcb9f2ed89f4d61672cb2e640"
       ],
       "packages": [
         "games.brennan"

@@ -336,7 +336,31 @@ public final class ChunkFramePlacer {
      */
     public static int place(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask, int rollIndex,
                             int yFrom, int yTo, boolean skipShell, int seaTopY) {
-        Writer writer = new Writer(level, picked, roomOrigin, mask, rollIndex, skipShell, seaTopY);
+        return place(level, picked, roomOrigin, mask, rollIndex, yFrom, yTo, Layers.of(skipShell), seaTopY);
+    }
+
+    /** Which of a frame's cells a placement writes. */
+    public enum Layers {
+        /** Every cell: the shell that dresses the skin, and the layers inside the room box. */
+        ALL,
+        /** The room box only — a room with no skin for the shell to dress. */
+        NO_SHELL,
+        /**
+         * The shell only. For a room whose box was laid from another world's copy: the box already
+         * holds that world's frame as it stood, doorways cut, and writing this one over it would
+         * wall the doorways and mix the two.
+         */
+        SHELL_ONLY;
+
+        static Layers of(boolean skipShell) {
+            return skipShell ? NO_SHELL : ALL;
+        }
+    }
+
+    /** {@link #place} writing only {@code layers} of the frame. */
+    public static int place(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask, int rollIndex,
+                            int yFrom, int yTo, Layers layers, int seaTopY) {
+        Writer writer = new Writer(level, picked, roomOrigin, mask, rollIndex, layers, seaTopY);
         int depth = picked.template().size().getZ();
         int height = picked.template().size().getY();
         int from = Math.max(0, yFrom) * depth;
@@ -374,7 +398,13 @@ public final class ChunkFramePlacer {
      */
     public static int placeRows(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask,
                                 int rollIndex, int rowFrom, long deadlineNanos, boolean skipShell, int seaTopY) {
-        Writer writer = new Writer(level, picked, roomOrigin, mask, rollIndex, skipShell, seaTopY);
+        return placeRows(level, picked, roomOrigin, mask, rollIndex, rowFrom, deadlineNanos, Layers.of(skipShell), seaTopY);
+    }
+
+    /** {@link #placeRows} writing only {@code layers} of the frame. */
+    public static int placeRows(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask,
+                                int rollIndex, int rowFrom, long deadlineNanos, Layers layers, int seaTopY) {
+        Writer writer = new Writer(level, picked, roomOrigin, mask, rollIndex, layers, seaTopY);
         int rows = rows(picked);
         int row = Math.max(0, rowFrom);
         long growFrom;
@@ -398,7 +428,7 @@ public final class ChunkFramePlacer {
      */
     public static CellPlacer cellPlacer(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask,
                                         int rollIndex, boolean skipShell, int seaTopY) {
-        return new CellPlacer(new Writer(level, picked, roomOrigin, mask, rollIndex, skipShell, seaTopY));
+        return new CellPlacer(new Writer(level, picked, roomOrigin, mask, rollIndex, Layers.of(skipShell), seaTopY));
     }
 
     /** See {@link #cellPlacer}. */
@@ -439,7 +469,7 @@ public final class ChunkFramePlacer {
         private final BlockPos roomOrigin;
         private final PortalCorridorMask mask;
         private final int rollIndex;
-        private final boolean skipShell;
+        private final Layers layers;
         private final int seaTopY;
         private final Vec3i size;
         private final BlockPos.MutableBlockPos local = new BlockPos.MutableBlockPos();
@@ -450,7 +480,7 @@ public final class ChunkFramePlacer {
         int keptDry;
 
         Writer(ServerLevel level, Picked picked, BlockPos roomOrigin, PortalCorridorMask mask, int rollIndex,
-               boolean skipShell, int seaTopY) {
+               Layers layers, int seaTopY) {
             this.level = level;
             this.picked = picked;
             this.frame = picked.template();
@@ -459,7 +489,7 @@ public final class ChunkFramePlacer {
             this.roomOrigin = roomOrigin;
             this.mask = mask;
             this.rollIndex = rollIndex;
-            this.skipShell = skipShell;
+            this.layers = layers;
             this.seaTopY = seaTopY;
             this.size = frame.size();
             // A grown column stays inside the room: the frame's outer layer is the skybox skin, and a
@@ -484,7 +514,7 @@ public final class ChunkFramePlacer {
         }
 
         void cell(int x, int y, int z) {
-            if (skipShell && ChunkFrame.isShell(x, y, z, size)) return;
+            if (layers != Layers.ALL && (layers == Layers.NO_SHELL) == ChunkFrame.isShell(x, y, z, size)) return;
             BlockState state = frame.at(x, y, z);
             CompoundTag blockEntity = frame.blockEntityAt(x, y, z);
             VariantState roll = null;

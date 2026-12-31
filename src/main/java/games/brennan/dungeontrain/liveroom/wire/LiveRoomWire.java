@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /**
  * The live room relay's packets: one UDP datagram each, big-endian. This is the relay's protocol
- * version 1 (its {@code PROTOCOL.md} and {@code src/wire.js}); the relay's files win where the two
+ * version 2 (its {@code PROTOCOL.md} and {@code src/wire.js}); the relay's files win where the two
  * ever differ.
  *
  * <p>Every packet starts with 12 bytes: type, flags (bit 0 = side, once matched), a per-sender
@@ -28,11 +28,15 @@ import java.util.UUID;
  *   HELLO      grant[45]
  *   HELLO_ACK  no body                                (flags bit 1 = the other world is here too)
  *   STATE      time:u32 ack:u16 nPoses:u8 {pose[13]}* nEvents:u8 {number:u16 kind:u8 len:u8 body}*
- *   LEAVE      no body
+ *   LEAVE      sideKey[16]
  *   PEER_GONE  reason:u8
- *   RESULT     {@link RoomResult}, 14 bytes
+ *   RESULT     {@link RoomResult}, 15 bytes, then sideKey[16]
  *   RESULT_ACK no body
  * </pre>
+ *
+ * <p>The side key is the last {@link #SIDE_KEY_BYTES} bytes of this world's grant. The other world
+ * never sees it, so it cannot end the room or hand in a result in this world's name. The relay drops
+ * a LEAVE or RESULT without the right one, with no reply.</p>
  */
 public final class LiveRoomWire {
 
@@ -41,6 +45,8 @@ public final class LiveRoomWire {
     public static final int MAX_PACKET_BYTES = 600;
     /** A session grant: opaque to a world, which only hands it back in {@link Hello}. */
     public static final int GRANT_BYTES = 45;
+    /** The end of a grant, sent back with {@link Leave} and {@link Result}. Never log it. */
+    public static final int SIDE_KEY_BYTES = 16;
     /** Players one side may describe in one packet. */
     public static final int MAX_PLAYERS = 16;
 
@@ -59,8 +65,11 @@ public final class LiveRoomWire {
     public static final int TYPE_HELLO = 14;
     public static final int TYPE_HELLO_ACK = 15;
 
+    /**
+     * What every look carries in its mode byte. Shared rooms are for Ranked worlds only, and a world
+     * that is not Ranked never sends a look at all, so there is no other value.
+     */
     public static final int MODE_RANKED = 0;
-    public static final int MODE_FREE_PLAY = 1;
 
     /** The host's room is the one the other joins: it may already be inside. */
     public static final int ROLE_HOST = 0;
@@ -70,6 +79,8 @@ public final class LiveRoomWire {
     public static final int REFUSED_EXPIRED_TICKET = 2;
     public static final int REFUSED_MALFORMED = 3;
     public static final int REFUSED_LOBBY_FULL = 4;
+    /** Asking again changes nothing: stop looking. */
+    public static final int REFUSED_NOT_RANKED = 5;
 
     public static final int GONE_LEFT = 1;
     public static final int GONE_SILENT = 2;
@@ -101,16 +112,15 @@ public final class LiveRoomWire {
      *
      * @param lookId  one per room visit, picked by the world
      * @param build   both sides must match: the packet code version's low 32 bits
-     * @param room    both sides must match: a hash of the room's name
-     * @param mode    {@link #MODE_RANKED} or {@link #MODE_FREE_PLAY}; the two never meet
+     * @param room    both sides must match: the size key, equal when a room copy from one world fits the other
      * @param inside  a player is already in the room
      * @param players players on this side
      * @param ticket  proof of who is asking, signed elsewhere. Never log it.
      */
-    public record Look(int lookId, int build, int room, int mode, boolean inside, int carriage, int players,
+    public record Look(int lookId, int build, int room, boolean inside, int carriage, int players,
                        List<RegionPing> pings, String ticket) implements Message {
         @Override public String toString() {
-            return "Look[lookId=" + lookId + ", room=" + room + ", mode=" + mode + ", inside=" + inside + "]";
+            return "Look[lookId=" + lookId + ", room=" + room + ", inside=" + inside + "]";
         }
     }
 
@@ -134,6 +144,11 @@ public final class LiveRoomWire {
                           int seed, byte[] grant, List<Peer> players) implements Message {
         public boolean sameRelay() {
             return (address[0] | address[1] | address[2] | address[3]) == 0;
+        }
+
+        /** What {@link Leave} and {@link Result} must end with: the last bytes of the grant. */
+        public byte[] sideKey() {
+            return Arrays.copyOfRange(grant, GRANT_BYTES - SIDE_KEY_BYTES, GRANT_BYTES);
         }
 
         @Override public String toString() {
@@ -160,11 +175,38 @@ public final class LiveRoomWire {
     public record State(long session, int side, int counter, long time, int ack, List<Pose> poses,
                         List<RawEvent> events) implements Message {}
 
-    public record Leave(long session, int side) implements Message {}
+    /** @param key this side's {@link Matched#sideKey()}. Never log it. */
+    public record Leave(long session, int side, byte[] key) implements Message {
+        @Override public boolean equals(Object o) {
+            return o instanceof Leave l && session == l.session && side == l.side && Arrays.equals(key, l.key);
+        }
+
+        @Override public int hashCode() {
+            return 31 * (31 * Long.hashCode(session) + side) + Arrays.hashCode(key);
+        }
+
+        @Override public String toString() {
+            return "Leave[session=" + Long.toHexString(session) + ", side=" + side + "]";
+        }
+    }
 
     public record PeerGone(long session, int reason) implements Message {}
 
-    public record Result(long session, int side, RoomResult result) implements Message {}
+    /** @param key this side's {@link Matched#sideKey()}. Never log it. */
+    public record Result(long session, int side, RoomResult result, byte[] key) implements Message {
+        @Override public boolean equals(Object o) {
+            return o instanceof Result r && session == r.session && side == r.side && result.equals(r.result)
+                && Arrays.equals(key, r.key);
+        }
+
+        @Override public int hashCode() {
+            return 31 * (31 * (31 * Long.hashCode(session) + side) + result.hashCode()) + Arrays.hashCode(key);
+        }
+
+        @Override public String toString() {
+            return "Result[session=" + Long.toHexString(session) + ", side=" + side + ", " + result + "]";
+        }
+    }
 
     public record ResultAck(long session, int side) implements Message {}
 
@@ -199,7 +241,7 @@ public final class LiveRoomWire {
         }
         ByteBuffer out = header(TYPE_LOOK, 0, 0, 0, body);
         out.putInt(look.lookId()).putInt(look.build()).putInt(look.room());
-        out.put((byte) look.mode());
+        out.put((byte) MODE_RANKED);
         WireBytes.putFlag(out, look.inside());
         out.putShort((short) WireBytes.clampU16(look.carriage()));
         out.put((byte) Math.max(1, Math.min(255, look.players())));
@@ -280,7 +322,8 @@ public final class LiveRoomWire {
     }
 
     public static ByteBuffer leave(Leave leave) {
-        return header(TYPE_LEAVE, leave.side() & FLAG_SIDE, 0, leave.session(), 0).flip();
+        requireSideKey(leave.key());
+        return header(TYPE_LEAVE, leave.side() & FLAG_SIDE, 0, leave.session(), SIDE_KEY_BYTES).put(leave.key()).flip();
     }
 
     public static ByteBuffer peerGone(PeerGone gone) {
@@ -288,9 +331,10 @@ public final class LiveRoomWire {
     }
 
     public static ByteBuffer result(Result result) {
-        ByteBuffer out = header(TYPE_RESULT, result.side() & FLAG_SIDE, 0, result.session(), RoomResult.BYTES);
+        requireSideKey(result.key());
+        ByteBuffer out = header(TYPE_RESULT, result.side() & FLAG_SIDE, 0, result.session(), RoomResult.BYTES + SIDE_KEY_BYTES);
         result.result().write(out);
-        return out.flip();
+        return out.put(result.key()).flip();
     }
 
     public static ByteBuffer resultAck(ResultAck ack) {
@@ -338,9 +382,9 @@ public final class LiveRoomWire {
                 case TYPE_HELLO -> new Hello(session, side, bytes(in, GRANT_BYTES));
                 case TYPE_HELLO_ACK -> new HelloAck(session, side, (flags & FLAG_PEER_PRESENT) != 0);
                 case TYPE_STATE -> readState(in, session, side, counter);
-                case TYPE_LEAVE -> new Leave(session, side);
+                case TYPE_LEAVE -> new Leave(session, side, bytes(in, SIDE_KEY_BYTES));
                 case TYPE_PEER_GONE -> new PeerGone(session, in.hasRemaining() ? WireBytes.u8(in) : 0);
-                case TYPE_RESULT -> new Result(session, side, RoomResult.read(in));
+                case TYPE_RESULT -> new Result(session, side, RoomResult.read(in), bytes(in, SIDE_KEY_BYTES));
                 case TYPE_RESULT_ACK -> new ResultAck(session, side);
                 default -> null;
             };
@@ -353,7 +397,7 @@ public final class LiveRoomWire {
         int lookId = in.getInt();
         int build = in.getInt();
         int room = in.getInt();
-        int mode = WireBytes.u8(in);
+        if (WireBytes.u8(in) != MODE_RANKED) return null;   // no other mode exists
         boolean inside = WireBytes.u8(in) == 1;
         int carriage = WireBytes.u16(in);
         int players = WireBytes.u8(in);
@@ -363,7 +407,7 @@ public final class LiveRoomWire {
             pings.add(new RegionPing(WireBytes.u8(in), WireBytes.u16(in)));
         }
         String ticket = new String(bytes(in, WireBytes.u16(in)), StandardCharsets.ISO_8859_1);
-        return new Look(lookId, build, room, mode, inside, carriage, players, List.copyOf(pings), ticket);
+        return new Look(lookId, build, room, inside, carriage, players, List.copyOf(pings), ticket);
     }
 
     private static Matched readMatched(ByteBuffer in, long session) {
@@ -412,6 +456,10 @@ public final class LiveRoomWire {
 
     private static void requireGrant(byte[] grant) {
         if (grant.length != GRANT_BYTES) throw new IllegalArgumentException("grant must be " + GRANT_BYTES + " bytes");
+    }
+
+    private static void requireSideKey(byte[] key) {
+        if (key.length != SIDE_KEY_BYTES) throw new IllegalArgumentException("side key must be " + SIDE_KEY_BYTES + " bytes");
     }
 
     private static ByteBuffer header(int type, int flags, int counter, long session, int bodyBytes) {

@@ -74,6 +74,8 @@ public final class DebugCommand {
             .then(MailboxDebugCommand.build())
             // /dungeontrain debug liveroom look <room> | cancel | say <text> | status — the live room link, by hand
             .then(LiveRoomDebug.build())
+            // /dungeontrain debug portal turn-copy — the room you stand in, turned, for the next pair
+            .then(PortalTurnCopyDebug.build())
             // /dungeontrain debug memorial add <flowers> | goto | status
             .then(MemorialDebugCommand.build())
             .then(ChatSpawnDebugCommand.build())

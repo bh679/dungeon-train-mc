@@ -97,7 +97,7 @@ class PortalLiveFrameTest {
     @DisplayName("The frame is read off a stamped pair's room box")
     void readsTheStructure() {
         CarriageDims dims = CarriageDims.DEFAULT;
-        PortalStructure structure = new PortalStructure(new BlockPos(64, -50, 32), "meeting", SIZE);
+        PortalStructure structure = new PortalStructure(new BlockPos(64, -50, 32), "a_room", SIZE);
         PortalCarriageLayout layout = new PortalCarriageLayout(
             PortalCorridorSize.corridorLength(dims, structure.kind()), dims.height(), dims.width());
         PortalLiveFrame frame = PortalLiveFrame.of(structure, dims, layout);
