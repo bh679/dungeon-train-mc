@@ -73,6 +73,9 @@ final class ChatPlantQueueTest {
         assertTrue(ChatPlantGrower.snowmanDue(null, 0));
         assertFalse(ChatPlantGrower.snowmanDue(100, 100 + 5 * 60 * 20 - 1));
         assertTrue(ChatPlantGrower.snowmanDue(100, 100 + 5 * 60 * 20));
+        assertEquals(0, ChatPlantGrower.snowmanTicksLeft(null, 50));
+        assertEquals(5000, ChatPlantGrower.snowmanTicksLeft(100, 1100));
+        assertEquals(0, ChatPlantGrower.snowmanTicksLeft(100, 99999));
     }
 
     @Test

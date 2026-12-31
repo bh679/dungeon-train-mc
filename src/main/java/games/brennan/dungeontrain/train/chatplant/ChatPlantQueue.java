@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.train.chatplant;
 
 import games.brennan.dungeontrain.chat.ChatSpawn;
+import games.brennan.dungeontrain.net.LiveChatPlantsPacket;
 import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
@@ -14,7 +15,7 @@ import java.util.function.Predicate;
 final class ChatPlantQueue {
 
     /** Senders with a plant at once; more are ignored until one is passed. */
-    static final int MAX = 100;
+    static final int MAX = LiveChatPlantsPacket.MAX_WAITING;
 
     /** What {@code sender} asked for, and where it went. */
     record Entry(String sender, String name, ChatSpawn spawn, @Nullable Standing standing) {}
@@ -47,13 +48,18 @@ final class ChatPlantQueue {
         return bySender.values().stream().filter(e -> e.standing() == null).toList();
     }
 
+    /** Everyone who may not send another yet. */
+    List<String> senders() {
+        return List.copyOf(bySender.keySet());
+    }
+
     void planted(Entry entry, Standing at) {
         bySender.put(entry.sender(), new Entry(entry.sender(), entry.name(), entry.spawn(), at));
     }
 
-    /** Let the senders of every standing plant that is {@code over} send again. */
-    void release(Predicate<Standing> over) {
-        bySender.values().removeIf(e -> e.standing() != null && over.test(e.standing()));
+    /** Let the senders of every standing plant that is {@code over} send again. Returns whether there were any. */
+    boolean release(Predicate<Standing> over) {
+        return bySender.values().removeIf(e -> e.standing() != null && over.test(e.standing()));
     }
 
     boolean isEmpty() {

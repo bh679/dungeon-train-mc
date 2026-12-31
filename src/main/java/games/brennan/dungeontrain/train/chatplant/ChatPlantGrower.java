@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.train.chatplant;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.chat.ChatSpawn;
+import games.brennan.dungeontrain.net.LiveChatPlantsPacket;
 import games.brennan.dungeontrain.net.LiveChatSpawnPacket;
 import games.brennan.dungeontrain.player.LiveStreamers;
 import games.brennan.dungeontrain.portal.PortalCarriageSelection;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 import org.slf4j.Logger;
@@ -74,7 +76,19 @@ public final class ChatPlantGrower {
         boolean taken = BY_STREAMER.computeIfAbsent(streamer.getUUID(), k -> new ChatPlantQueue())
             .offer(packet.sender(), PlantNames.shown(packet.name()), packet.spawn());
         if (taken && snowman) LAST_SNOWMAN.put(streamer.getUUID(), now);
+        if (taken) tellWaiting(streamer);
         return taken;
+    }
+
+    /** The streamer's client learns who has to wait, for the relay to answer them. */
+    private static void tellWaiting(ServerPlayer streamer) {
+        ChatPlantQueue queue = BY_STREAMER.get(streamer.getUUID());
+        PacketDistributor.sendToPlayer(streamer, new LiveChatPlantsPacket(queue == null ? List.of() : queue.senders(),
+            snowmanTicksLeft(LAST_SNOWMAN.get(streamer.getUUID()), streamer.getServer().getTickCount())));
+    }
+
+    static int snowmanTicksLeft(@Nullable Integer last, int now) {
+        return last == null ? 0 : (int) Math.clamp(SNOWMAN_EVERY_TICKS - (now - last), 0, SNOWMAN_EVERY_TICKS);
     }
 
     static boolean snowmanDue(@Nullable Integer last, int now) {
@@ -95,7 +109,7 @@ public final class ChatPlantGrower {
         UUID train = here.provider().getTrainId();
         int anchor = here.provider().getPIdx();
         double x = here.ship().worldToShip(new Vector3d(streamer.getX(), streamer.getY(), streamer.getZ())).x;
-        queue.release(s -> s.passedBy(train, anchor, x) || isGone(level, carriages, s));
+        if (queue.release(s -> s.passedBy(train, anchor, x) || isGone(level, carriages, s))) tellWaiting(streamer);
 
         List<Entry> waiting = queue.waiting();
         if (waiting.isEmpty()) return;

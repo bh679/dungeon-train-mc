@@ -1,12 +1,15 @@
 package games.brennan.dungeontrain.chat;
 
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Honour;
+import games.brennan.dungeontrain.net.relay.LiveFeedClient.Left;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -19,6 +22,8 @@ public final class LiveChatTexts {
     public static final String VIEWER_DIED_KEY = "chat.dungeontrain.live.viewer_died";
     /** "%s while streaming": the streamer's own death. */
     public static final String STREAMER_DIED_KEY = "chat.dungeontrain.live.streamer_died";
+    /** What an emoji for the streamer's train is answered with ({@code live-chat-plants.js} says the same on the website). */
+    public static final String PLANT_KEY = "chat.dungeontrain.live_plant.";
     private static final String HONOUR_KEY = "chat.dungeontrain.live_honour.";
     /** How many of each the lang files hold; the relay picks one of each ({@code live-chat-honour.js}, same order). */
     public static final int VERBS = 3;
@@ -44,6 +49,51 @@ public final class LiveChatTexts {
         return Component.translatable(HONOUR_KEY + "verb." + h.verb(), h.name(),
             Component.translatable(HONOUR_KEY + (startsWithVowel(article) ? "flower.an" : "flower.a"), flower),
             Component.translatable(HONOUR_KEY + (isMushroom(h) ? "mushroom_phrase." : "phrase.") + h.phrase(), h.target()));
+    }
+
+    /** "You plant a rose down the line." */
+    public static Component planted(ChatSpawn spawn) {
+        String verb = switch (spawn.kind()) {
+            case PLANT -> "plant";
+            case POTTED, PROP -> "place";
+            case MOB -> "send";
+        };
+        return Component.translatable(PLANT_KEY + verb, Component.translatable(spawn.nameKey()));
+    }
+
+    /** "The next snowman can come in 3 min 20 s.", rounded up so it is never too soon. */
+    public static Component nextSnowman(long ms) {
+        int seconds = (int) Math.max(1, Math.ceilDiv(ms, 1000L));
+        int min = seconds / 60;
+        int s = seconds % 60;
+        Component time = min == 0 ? Component.translatable(PLANT_KEY + "time.s", s)
+            : s == 0 ? Component.translatable(PLANT_KEY + "time.min", min) : Component.translatable(PLANT_KEY + "time.min_s", min, s);
+        return Component.translatable(PLANT_KEY + "snowman", time);
+    }
+
+    /** "Tia, Noah and 2 more have left something ahead of you.", or of the streamer when {@code you} are not them. */
+    public static MutableComponent left(Left left, boolean you) {
+        int total = left.names().size() + left.more();
+        String key = PLANT_KEY + "left." + (total == 1 ? "one" : "many");
+        Component who = whoLeft(left);
+        return you ? Component.translatable(key + "_you", who) : Component.translatable(key, who, left.target());
+    }
+
+    private static Component whoLeft(Left left) {
+        if (left.names().isEmpty()) {
+            return left.more() == 1 ? Component.translatable(PLANT_KEY + "someone") : Component.translatable(PLANT_KEY + "people", left.more());
+        }
+        List<Component> parts = new ArrayList<>();
+        left.names().forEach(name -> parts.add(Component.literal(name)));
+        if (left.more() > 0) parts.add(Component.translatable(PLANT_KEY + "more", left.more()));
+        Component last = parts.removeLast();
+        if (parts.isEmpty()) return last;
+        MutableComponent first = Component.empty();
+        for (int i = 0; i < parts.size(); i++) {
+            if (i > 0) first.append(Component.translatable(PLANT_KEY + "comma"));
+            first.append(parts.get(i));
+        }
+        return Component.translatable(PLANT_KEY + "and", first, last);
     }
 
     /** Whether {@code h} was paid with a mushroom, by its lang key, or by its name when the relay kept no key. */
