@@ -27,7 +27,8 @@ import java.util.List;
  *
  * <p>Every few frames it checks that no carriage block stands between lens and player
  * ({@link CarriageOcclusion}); two failed checks in a row and it stops giving poses, which ends
- * the shot.</p>
+ * the shot. Until {@link #minimumOver} it keeps giving them: a new shot stays up for its minimum
+ * even when the player steps inside.</p>
  */
 final class CinematicShotCamera implements CinematicStreamPass.Shot {
 
@@ -48,6 +49,7 @@ final class CinematicShotCamera implements CinematicStreamPass.Shot {
     private long lastNanos = startNanos;
     private int frame;
     private int blockedStreak;
+    private boolean mayLosePlayer;
 
     CinematicShotCamera(CinematicShotFinder.Plan plan, boolean waitForPlayer) {
         this.carriage = plan.carriage();
@@ -58,6 +60,11 @@ final class CinematicShotCamera implements CinematicStreamPass.Shot {
     /** The player is in view: turn to them and stay on them. */
     void follow() {
         waitLocal = null;
+    }
+
+    /** The shot has run its minimum: a carriage wall in front of the player may end it from here on. */
+    void minimumOver() {
+        mayLosePlayer = true;
     }
 
     /** The lens in the carriage's frame right now, drift included. */
@@ -102,7 +109,7 @@ final class CinematicShotCamera implements CinematicStreamPass.Shot {
                 CarriageOcclusion.gatherNearby(level, feet, OCCLUSION_RADIUS, partialTick);
             blockedStreak = CarriageOcclusion.blocked(near, camWorld, chest, head) ? blockedStreak + 1 : 0;
         }
-        if (blockedStreak >= BLOCKED_LIMIT) return null;
+        if (mayLosePlayer && blockedStreak >= BLOCKED_LIMIT) return null;
 
         double dx = aim.x - cam.x, dy = aim.y - cam.y, dz = aim.z - cam.z;
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;

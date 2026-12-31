@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CinematicShotRulesTest {
@@ -55,15 +56,15 @@ class CinematicShotRulesTest {
     }
 
     @Test
-    @DisplayName("Cuts for load in a row wait 20, 40, 80, then 120 s")
+    @DisplayName("Cuts for load in a row wait 1, 2, 4, 8, then 10 minutes")
     void loadCutsWaitLonger() {
-        int[] seconds = {20, 40, 80, 120, 120};
+        int[] seconds = {60, 120, 240, 480, 600, 600};
         for (int i = 0; i < seconds.length; i++) {
             CinematicHeadroom slow = new CinematicHeadroom(false, i + 1);
             assertEquals(seconds[i] * 20, CinematicShotRules.waitTicks(CinematicShots.AUTO, false, slow, Cut.LOAD));
             assertEquals(seconds[i] * 20, CinematicShotRules.waitTicks(CinematicShots.HIGH, true, slow, Cut.LOAD));
         }
-        assertEquals(2400, CinematicShotRules.waitTicks(CinematicShots.AUTO, false,
+        assertEquals(12000, CinematicShotRules.waitTicks(CinematicShots.AUTO, false,
             new CinematicHeadroom(false, 1000), Cut.LOAD));
     }
 
@@ -94,6 +95,35 @@ class CinematicShotRulesTest {
         assertEquals(300, CinematicShotRules.NO_SHOW_PAUSE);
         assertEquals(80, CinematicShotRules.waitTicks(CinematicShots.AUTO, false, UNKNOWN, Cut.NO_SHOW));
         assertEquals(60, CinematicShotRules.waitTicks(CinematicShots.HIGH, true, SMOOTH, Cut.NO_SHOW));
+    }
+
+    @Test
+    @DisplayName("A menu, walking off or a blocked view waits until the shot has run 6 s")
+    void minimumShot() {
+        assertEquals(120, CinematicShotRules.MIN_SHOT);
+        for (Cut cut : new Cut[] {Cut.SCREEN, Cut.LEFT_SPOT, Cut.VIEW_BLOCKED}) {
+            assertFalse(CinematicShotRules.endsNow(cut, 0), cut.name());
+            assertFalse(CinematicShotRules.endsNow(cut, 119), cut.name());
+            assertTrue(CinematicShotRules.endsNow(cut, 120), cut.name());
+        }
+    }
+
+    @Test
+    @DisplayName("A slowdown, a fight or a stop ends a shot at any length")
+    void urgentCutsDoNotWait() {
+        for (Cut cut : new Cut[] {Cut.LOAD, Cut.COMBAT, Cut.STOPPED, Cut.NO_SHOW, Cut.TIME}) {
+            assertTrue(CinematicShotRules.endsNow(cut, 0), cut.name());
+        }
+    }
+
+    @Test
+    @DisplayName("Every full-length shot is longer than the minimum")
+    void fullShotsOutlastTheMinimum() {
+        for (CinematicShots mode : new CinematicShots[] {CinematicShots.AUTO, CinematicShots.HIGH}) {
+            for (boolean passed : new boolean[] {false, true}) {
+                assertTrue(CinematicShotRules.shotTicks(mode, passed, UNKNOWN) > CinematicShotRules.MIN_SHOT);
+            }
+        }
     }
 
     @Test

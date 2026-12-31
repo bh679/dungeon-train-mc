@@ -54,8 +54,11 @@ public final class CinematicShotRules {
     static final Timing HIGH_PASSED_SMOOTH = Timing.seconds(60, 3);
 
     /** After a first cut for load; doubles with each one in a row, up to {@link #LOAD_WAIT_MAX}. */
-    static final int LOAD_WAIT = 20 * SECOND;
-    static final int LOAD_WAIT_MAX = 120 * SECOND;
+    static final int LOAD_WAIT = 60 * SECOND;
+    static final int LOAD_WAIT_MAX = 600 * SECOND;
+    private static final int LOAD_DOUBLINGS_MAX = 4;
+    /** Every shot stays up at least this long, unless its ending {@linkplain #endsNow cannot wait}. */
+    public static final int MIN_SHOT = 6 * SECOND;
     /** After a fight, the same quiet stretch the fight test itself asks for. */
     static final int COMBAT_WAIT = CombatWatch.QUIET_TICKS;
     /** After a shot the player's own moves cut short: the next one is due as soon as they can be seen again. */
@@ -99,9 +102,21 @@ public final class CinematicShotRules {
         };
     }
 
-    /** 20 s, 40 s, 80 s, then 2 minutes, for the first, second, third and later cuts in a row. */
+    /**
+     * Whether a shot that has run {@code ranTicks} ends for {@code cut} now, or first runs out its
+     * {@link #MIN_SHOT}. A menu, walking out of sight and something in the way can wait; a slowdown, a
+     * fight and a stop cannot.
+     */
+    static boolean endsNow(Cut cut, long ranTicks) {
+        return switch (cut) {
+            case SCREEN, LEFT_SPOT, VIEW_BLOCKED -> ranTicks >= MIN_SHOT;
+            case TIME, COMBAT, NO_SHOW, LOAD, STOPPED -> true;
+        };
+    }
+
+    /** 1, 2, 4, 8, then 10 minutes, for the first to fifth cuts in a row and any later one. */
     private static int loadWait(int slowdowns) {
-        int doublings = Math.clamp(slowdowns - 1, 0, 3);
+        int doublings = Math.clamp(slowdowns - 1, 0, LOAD_DOUBLINGS_MAX);
         return Math.min(LOAD_WAIT << doublings, LOAD_WAIT_MAX);
     }
 }
