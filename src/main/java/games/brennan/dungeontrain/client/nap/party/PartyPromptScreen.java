@@ -259,7 +259,9 @@ final class PartyPromptScreen extends Screen {
             case LEAVE_BEHIND -> List.of(new Line(PartyText.of("message.asked" + count, who, place()), RISK));
             case CANCEL -> List.of(new Line(PartyText.of("message.waiting",
                 PartyText.names(names(r -> r.answer() == Answer.ASKED))), RISK));
-            case SAVE_ALL, SAVING -> List.of(new Line(PartyText.of("message.everyone_safe"), OK));
+            // A dead player holds nothing up, but isn't saved either.
+            case SAVE_ALL, SAVING -> List.of(shown.rows().stream().anyMatch(r -> r.state() == State.DEAD)
+                ? saved() : new Line(PartyText.of("message.everyone_safe"), OK));
         };
     }
 
