@@ -1,0 +1,20 @@
+{
+  "id": "friends-cant-hurt-friends",
+  "version": "0.3070.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "multiplayer"
+  ],
+  "title": "Friends can't hurt friends",
+  "summary": "Players on the same train can no longer hurt each other, or each other's pets and summoned mobs.",
+  "highlights": [
+    "Arrows, throws and blasts leave your friends alone. Healing potions still work on them.",
+    "Server owners and LAN hosts can turn it back on with friendlyFire in dungeontrain-multiplayer-server.toml."
+  ],
+  "pr": 4001,
+  "date": "2026-12-31",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
