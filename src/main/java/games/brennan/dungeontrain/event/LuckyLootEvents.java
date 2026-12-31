@@ -41,6 +41,7 @@ import java.util.List;
  * menu opens (more per Luck level, {@link LuckyBonusRoller#bonusCountFor}); an opener with Bad Luck
  * loses some of what the chest rolled instead ({@link LuckyBonusRoller#crumbleCountFor}). Either way the
  * bonus is consumed, so an already-looted chest can't be revisited with a potion.
+ * A Live Eye among the bonus is decided for the opener as it goes in ({@link LiveEyeContainerEvents#see}).
  *
  * <p>Vases (decorated pots) spend theirs on <em>break</em> instead ({@link #onBlockDrops}): a lucky
  * breaker — mining it, or shattering it with an arrow they fired — gets up to two baked stacks
@@ -106,6 +107,8 @@ public final class LuckyLootEvents {
         int added = placeIntoEmptySlots(container, candidates, wanted, placed);
         if (added <= 0) return;
         be.setChanged();
+        // The bonus went in after the chest's own Live Eyes were decided: decide any it added before the menu opens.
+        LiveEyeContainerEvents.see(player, level, pos);
         player.displayClientMessage(Component.translatable(MSG_BONUS, added), true);
         LOGGER.debug("[lucky-loot] {} opened {} at {} with luck {} -> +{} bonus item(s) placed={} "
                 + "existing(before)={} nonEmpty(after)={}",
