@@ -25,7 +25,7 @@ class LiveRoomsGateTest {
     void serverTestWorldNeverLooks() {
         ServerTest.setWorldForTests(true);
         List<State> heard = new ArrayList<>();
-        LiveRoomLookup lookup = LiveRooms.lookup("garden", List.of(), 12, changed -> heard.add(changed.state()));
+        LiveRoomLookup lookup = LiveRooms.lookup("garden", List::of, LiveRoomStrength.carriage(12), changed -> heard.add(changed.state()));
 
         assertEquals(State.SOLO, lookup.state());
         assertEquals(LiveRoomGates.Verdict.OFF_RECORD_WORLD.why(), lookup.reason());
@@ -46,7 +46,7 @@ class LiveRoomsGateTest {
     @DisplayName("a live world with nobody aboard does not look either")
     void emptyTrainNeverLooks() {
         assertFalse(LiveRooms.gate(List.of()).allowed());
-        LiveRoomLookup lookup = LiveRooms.lookup("garden", List.of(), 0, changed -> { });
+        LiveRoomLookup lookup = LiveRooms.lookup("garden", List::of, LiveRoomStrength.carriage(0), changed -> { });
         assertEquals(State.SOLO, lookup.state());
         assertEquals("no link open", LiveRooms.status());
         LiveRooms.onServerTick(null);

@@ -15,6 +15,8 @@ comments and whitespace removed, over
      `RegistryFriendlyByteBuf`, `ByteBuf`, `ByteBufCodecs`; not `java.nio.ByteBuffer`): the packets,
      the records they embed, and the classes that read or write themselves, wherever they live.
      Menu-open data and entity spawn data are in here too, though they never pass the registrar;
+     and every file in liveroom/wire/, the messages two worlds trade through the live room relay.
+     Those use java.nio buffers, so the marker never finds them: the folder is named (WIRE_DIRS);
   3. every enum one of those files reaches through the type itself (`X.class`, `X.values()`,
      `X.fromId(..)`, `X::fromId`), handler bodies included, and that is declared in a file outside
      2. That is how a decoder, or a handler handed a raw id, names the enum it reads. Only the enum's own declaration is hashed, not the
@@ -73,6 +75,9 @@ HANDLER_CONTEXT = "IPayloadContext"
 VERSION_LENGTH = 12
 FINGERPRINT_LENGTH = 8
 JAVA_ROOT = f"{SRC_ROOT}/games/brennan/dungeontrain/"
+# Folders whose every file is a message layout, whatever buffer it uses. The live room messages go
+# world to world over UDP on java.nio buffers; two worlds are paired only on the same version.
+WIRE_DIRS = (f"{JAVA_ROOT}liveroom/wire/",)
 
 # NeoForge's channel version. Fixed: two builds with the handshake must always get as far as it.
 # Changing it locks every older build out with NeoForge's nameless screen, so it is pinned here
@@ -227,7 +232,7 @@ def handlers_left_out(files: dict[str, str]) -> int:
 
 
 def is_wire_file(rel: str, source: str) -> bool:
-    return rel == REGISTRAR or WIRE_MARKER.search(source) is not None
+    return rel == REGISTRAR or rel.startswith(WIRE_DIRS) or WIRE_MARKER.search(source) is not None
 
 
 def source_path(qualified: str, sources: dict[str, str]) -> str | None:

@@ -14,11 +14,17 @@ import java.nio.ByteBuffer;
  * @param carriage      how deep the train was at the room's door
  * @param hitsReceived  hits the other side landed on this one
  * @param giftsReceived items the other side gave this one
+ * @param giftFirst     this side both gave and hit, and its first gift came before its first hit
+ * @param peerGiftFirst the same for the other side, as this world saw it
  */
 public record RoomResult(int seconds, int hitsSent, int giftsSent, int firstHit, int kill, int carriage,
-                         int hitsReceived, int giftsReceived) {
+                         int hitsReceived, int giftsReceived, boolean giftFirst, boolean peerGiftFirst) {
 
-    public static final int BYTES = 14;
+    /** The 14-byte account and one byte of order bits. */
+    public static final int BYTES = 15;
+
+    private static final int ORDER_MINE = 1;
+    private static final int ORDER_THEIRS = 2;
 
     public static final int NOBODY = 0;
     public static final int ME = 1;
@@ -38,10 +44,22 @@ public record RoomResult(int seconds, int hitsSent, int giftsSent, int firstHit,
         out.putShort((short) WireBytes.clampU16(carriage));
         out.putShort((short) WireBytes.clampU16(hitsReceived));
         out.putShort((short) WireBytes.clampU16(giftsReceived));
+        out.put((byte) ((giftFirst ? ORDER_MINE : 0) | (peerGiftFirst ? ORDER_THEIRS : 0)));
     }
 
     static RoomResult read(ByteBuffer in) {
-        return new RoomResult(WireBytes.u16(in), WireBytes.u16(in), WireBytes.u16(in), WireBytes.u8(in),
-            WireBytes.u8(in), WireBytes.u16(in), WireBytes.u16(in), WireBytes.u16(in));
+        int seconds = WireBytes.u16(in);
+        int hitsSent = WireBytes.u16(in);
+        int giftsSent = WireBytes.u16(in);
+        int firstHit = WireBytes.u8(in);
+        int kill = WireBytes.u8(in);
+        int carriage = WireBytes.u16(in);
+        int hitsReceived = WireBytes.u16(in);
+        int giftsReceived = WireBytes.u16(in);
+        int order = WireBytes.u8(in);
+        // The relay drops a result with any other bit set, so nothing else is a result here either.
+        if ((order & ~(ORDER_MINE | ORDER_THEIRS)) != 0) throw new IllegalArgumentException("unknown order bits");
+        return new RoomResult(seconds, hitsSent, giftsSent, firstHit, kill, carriage, hitsReceived, giftsReceived,
+            (order & ORDER_MINE) != 0, (order & ORDER_THEIRS) != 0);
     }
 }

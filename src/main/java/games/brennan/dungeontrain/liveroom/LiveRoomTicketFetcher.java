@@ -6,6 +6,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -97,7 +99,7 @@ public final class LiveRoomTicketFetcher {
     /** Per relay address: when live rooms were found closed there. */
     private final Map<String, Long> closedAt = new ConcurrentHashMap<>();
     /** Per relay and player: the fetch running now, shared by anyone else who asks meanwhile. */
-    private final Map<String, CompletableFuture<Outcome>> running = new ConcurrentHashMap<>();
+    private final Map<String, Attempt> running = new ConcurrentHashMap<>();
 
     public LiveRoomTicketFetcher(Http http, Timer timer, LongSupplier clockMs) {
         this.http = http;
@@ -130,7 +132,9 @@ public final class LiveRoomTicketFetcher {
      * Ask for a ticket for one player.
      *
      * @param baseUrl the relay's address for this build's pool, no trailing slash
-     * @param wanted  asked before every wait and retry: false stops the fetch (the lookup was cancelled)
+     * @param wanted  asked before every wait and retry: false means this asker no longer needs it (its
+     *                lookup was cancelled). A fetch shared by several askers stops only when none of them
+     *                wants it
      */
     public CompletableFuture<Outcome> fetch(String baseUrl, UUID uuid, String name, Proof proof, BooleanSupplier wanted) {
         Long closed = closedAt.get(baseUrl);
@@ -141,12 +145,18 @@ public final class LiveRoomTicketFetcher {
             closedAt.remove(baseUrl, closed);
         }
         String key = baseUrl + "|" + uuid;
-        CompletableFuture<Outcome> mine = new CompletableFuture<>();
-        CompletableFuture<Outcome> already = running.putIfAbsent(key, mine);
-        if (already != null) return already;
-        mine.whenComplete((outcome, error) -> running.remove(key, mine));
-        new Attempt(baseUrl, uuid, name, proof, wanted, mine).ask(null);
-        return mine;
+        while (true) {
+            Attempt mine = new Attempt(baseUrl, uuid, name, proof, wanted, new CompletableFuture<>());
+            Attempt already = running.putIfAbsent(key, mine);
+            if (already == null) {
+                mine.done.whenComplete((outcome, error) -> running.remove(key, mine));
+                mine.ask(null);
+                return mine.done;
+            }
+            if (already.join(wanted)) return already.done;
+            // That one has just given up because nobody wanted it. This asker does: start afresh.
+            running.remove(key, already);
+        }
     }
 
     /** One fetch, from the first ask to its outcome. Its steps never overlap, so plain fields do. */
@@ -155,7 +165,10 @@ public final class LiveRoomTicketFetcher {
         private final UUID uuid;
         private final String name;
         private final Proof proof;
-        private final BooleanSupplier wanted;
+        /** Everyone sharing this fetch, each with their own "still wanted?". Guarded by this. */
+        private final List<BooleanSupplier> askers = new ArrayList<>();
+        /** Set once the fetch has stopped because nobody wanted it: too late to join. Guarded by this. */
+        private boolean givenUp;
         private final CompletableFuture<Outcome> done;
         private final LiveRoomBackoff backoff = new LiveRoomBackoff();
         private int tries;
@@ -167,13 +180,29 @@ public final class LiveRoomTicketFetcher {
             this.uuid = uuid;
             this.name = name;
             this.proof = proof;
-            this.wanted = wanted;
+            this.askers.add(wanted);
             this.done = done;
+        }
+
+        /** Share this fetch. False when it has already stopped for want of anyone waiting. */
+        synchronized boolean join(BooleanSupplier wanted) {
+            if (givenUp) return false;
+            askers.add(wanted);
+            return true;
+        }
+
+        /** Does anyone sharing this fetch still want it? */
+        private synchronized boolean wanted() {
+            for (BooleanSupplier asker : askers) {
+                if (asker.getAsBoolean()) return true;
+            }
+            givenUp = true;
+            return false;
         }
 
         void ask(String refusedProof) {
             try {
-                if (!wanted.getAsBoolean()) {
+                if (!wanted()) {
                     done.complete(Outcome.none("nobody is waiting for it any more"));
                     return;
                 }

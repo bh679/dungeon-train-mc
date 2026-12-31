@@ -89,7 +89,8 @@ public final class LiveRoomConnection implements AutoCloseable {
     public String status() {
         LiveRoomLink.Stats stats = link.stats();
         return stats.phase().toLowerCase(java.util.Locale.ROOT) + ", sent " + stats.sent() + ", received "
-            + stats.received() + ", unreadable " + stats.malformed() + ", events waiting " + stats.eventsWaiting();
+            + stats.received() + ", unreadable " + stats.malformed() + ", events waiting " + stats.eventsWaiting()
+            + ", results taken " + stats.resultsTaken();
     }
 
     /** Leave any match, tell the relay, close the socket and stop the thread. Waits one second at most. */
