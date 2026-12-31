@@ -1,5 +1,16 @@
 package games.brennan.dungeontrain.net;
 
+import games.brennan.dungeontrain.net.party.LeftBehindPacket;
+import games.brennan.dungeontrain.net.party.PartyActionPacket;
+import games.brennan.dungeontrain.net.party.PartyAnswerPacket;
+import games.brennan.dungeontrain.net.party.PartyPromptPacket;
+import games.brennan.dungeontrain.net.party.PartyRequestPacket;
+import games.brennan.dungeontrain.net.party.RunAskPacket;
+import games.brennan.dungeontrain.net.party.RunConfirmedPacket;
+import games.brennan.dungeontrain.net.party.RunOfferPacket;
+import games.brennan.dungeontrain.net.party.RunPartPacket;
+import games.brennan.dungeontrain.net.party.RunStoredPacket;
+import games.brennan.dungeontrain.net.party.RunWokePacket;
 import games.brennan.dungeontrain.DungeonTrain;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -69,6 +80,10 @@ public final class DungeonTrainNet {
         registrar.configurationToServer(games.brennan.dungeontrain.net.join.JoinAnswerPacket.TYPE,
                 games.brennan.dungeontrain.net.join.JoinAnswerPacket.STREAM_CODEC,
                 games.brennan.dungeontrain.net.join.JoinAnswerPacket::handle);
+
+        // LAN worlds: a guest's saved run, handed over as they log in (net/party).
+        registrar.configurationToClient(RunAskPacket.TYPE, RunAskPacket.STREAM_CODEC, RunAskPacket::handle);
+        registrar.configurationToServer(RunOfferPacket.TYPE, RunOfferPacket.STREAM_CODEC, RunOfferPacket::handle);
 
         // A player's server voucher for the relay, handed to a server that is not their own world.
         registrar.playToServer(ServerVoucherPacket.TYPE, ServerVoucherPacket.STREAM_CODEC, ServerVoucherPacket::handle);
@@ -387,6 +402,17 @@ public final class DungeonTrainNet {
         registrar.playToClient(NapSavedPacket.TYPE, NapSavedPacket.STREAM_CODEC, NapSavedPacket::handle);
         registrar.playToClient(NapBackupResultPacket.TYPE, NapBackupResultPacket.STREAM_CODEC, NapBackupResultPacket::handle);
         registrar.playToClient(NapWokePacket.TYPE, NapWokePacket.STREAM_CODEC, NapWokePacket::handle);
+
+        // Bed saves with friends on: the host's list and buttons, what guests are asked, and each guest's run.
+        registrar.playToClient(PartyPromptPacket.TYPE, PartyPromptPacket.STREAM_CODEC, PartyPromptPacket::handle);
+        registrar.playToServer(PartyActionPacket.TYPE, PartyActionPacket.STREAM_CODEC, PartyActionPacket::handle);
+        registrar.playToClient(PartyRequestPacket.TYPE, PartyRequestPacket.STREAM_CODEC, PartyRequestPacket::handle);
+        registrar.playToServer(PartyAnswerPacket.TYPE, PartyAnswerPacket.STREAM_CODEC, PartyAnswerPacket::handle);
+        registrar.playToClient(LeftBehindPacket.TYPE, LeftBehindPacket.STREAM_CODEC, LeftBehindPacket::handle);
+        registrar.playToClient(RunPartPacket.TYPE, RunPartPacket.STREAM_CODEC, RunPartPacket::handle);
+        registrar.playToServer(RunStoredPacket.TYPE, RunStoredPacket.STREAM_CODEC, RunStoredPacket::handle);
+        registrar.playToClient(RunConfirmedPacket.TYPE, RunConfirmedPacket.STREAM_CODEC, RunConfirmedPacket::handle);
+        registrar.playToClient(RunWokePacket.TYPE, RunWokePacket.STREAM_CODEC, RunWokePacket::handle);
 
         // Pause-menu "Abandon This Run": client → server kill request, ending the run via the death screen.
         registrar.playToServer(AbandonRunPacket.TYPE, AbandonRunPacket.STREAM_CODEC, AbandonRunPacket::handle);

@@ -25,8 +25,8 @@ import net.minecraft.world.phys.Vec3;
  * Whether a bed or respawn anchor offers a nap: save the player, quit, and delete the world
  * ({@link NapService}).
  *
- * <p>Singleplayer only for now: the integrated server's owner, alone on it (no LAN guests), in a
- * real run world (one that starts with a train, not the Train Builder or Editor). The spot must be
+ * <p>Not on a dedicated server. On a world shared over LAN the host and every guest can rest
+ * ({@code party/PartySave} for the host, {@code party/GuestHandOver} for a guest), in a real run world (one that starts with a train, not the Train Builder or Editor). The spot must be
  * part of the train, a dimensional carriage included ({@link NapTrainSpot}): a bed out in the world, in a village, or an anchor or
  * obelisk off the train sleeps the vanilla way and offers nothing. On the train any one works, the
  * train's own or one a player placed, as long as it works where it stands now
@@ -47,8 +47,6 @@ public final class NapEligibility {
     public static boolean runAllowsNap(ServerPlayer player) {
         MinecraftServer server = player.getServer();
         if (server == null || server.isDedicatedServer()) return false;
-        if (!server.isSingleplayerOwner(player.getGameProfile())) return false;
-        if (server.getPlayerCount() != 1) return false;
         if (!player.isAlive() || player.isSpectator()) return false;
         ServerLevel level = player.serverLevel();
         if (EditorWorldLayout.isEditorWorld(level) || isBuilderWorld(level)) return false;
@@ -149,6 +147,20 @@ public final class NapEligibility {
         Vec3 c = Vec3.atBottomCenterOf(pos);
         return new AABB(c.x - REST_RANGE, c.y - REST_HEIGHT, c.z - REST_RANGE,
             c.x + REST_RANGE, c.y + REST_HEIGHT, c.z + REST_RANGE);
+    }
+
+    /** Where the block at {@code pos} is in the world now, on a moving carriage or not; null when that can't be read. */
+    @javax.annotation.Nullable
+    public static Vec3 worldSpot(ServerLevel level, BlockPos pos) {
+        Vec3 centre = Vec3.atBottomCenterOf(pos);
+        ServerSubLevel sub = trainSubLevelAt(level, pos);
+        if (sub == null) return centre;
+        try {
+            var at = sub.logicalPose().transformPosition(new org.joml.Vector3d(centre.x, centre.y, centre.z));
+            return new Vec3(at.x, at.y, at.z);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** The Dungeon Train carriage group whose plot holds {@code pos}, or null when it is not on the train. */

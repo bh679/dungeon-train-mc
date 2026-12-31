@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.builder.BuilderWorldLayout;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
 import games.brennan.dungeontrain.client.menu.CustomContentToggleButton;
 import games.brennan.dungeontrain.client.worldgen.PendingWorldPreset;
+import games.brennan.dungeontrain.client.nap.party.FriendReboard;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.config.DungeonTrainCommonConfig;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
@@ -150,13 +151,14 @@ public final class DevQuickWorldHandler {
      * survival one ({@link TributeRoomMenuAccess}): reads configs and files, so asked once per visit.
      */
     private record WaitingNaps(boolean creative, boolean survival, boolean tributeRoom,
-                               long creativeArrived, long survivalArrived) {
+                               long creativeArrived, long survivalArrived, NextRunNap.Friend friend) {
         static WaitingNaps look() {
             var survival = NextRunNap.waiting(false);
             var creative = NextRunNap.waiting(true);
             return new WaitingNaps(creative.isPresent(), survival.isPresent(), TributeRoomMenuAccess.look(survival.isPresent()),
                 creative.map(NextRunNap.Waiting::arrivedSavedAtMs).orElse(0L),
-                survival.map(NextRunNap.Waiting::arrivedSavedAtMs).orElse(0L));
+                survival.map(NextRunNap.Waiting::arrivedSavedAtMs).orElse(0L),
+                survival.map(NextRunNap.Waiting::friend).orElse(null));
         }
     }
 
@@ -205,7 +207,7 @@ public final class DevQuickWorldHandler {
 
         NewWorldButton survivalNewWorld = new NewWorldButton(waitingNaps.survival(), survivalX, spY, survivalW, spH,
                 b -> launchSurvivalWorld(titleScreen));
-        survivalNewWorld.setReboard(waitingNaps.survival(), waitingNaps.survivalArrived());
+        survivalNewWorld.setReboard(waitingNaps.survival(), waitingNaps.survivalArrived(), waitingNaps.friend());
 
         CustomContentToggleButton contentToggle = hasBuilds ? buildContentToggle(spX, spY, iconW) : null;
 
@@ -256,7 +258,7 @@ public final class DevQuickWorldHandler {
         NewWorldButton creative = creativeNewWorldRef.get();
         NewWorldButton survival = survivalNewWorldRef.get();
         if (creative != null) creative.setReboard(waitingNaps.creative(), waitingNaps.creativeArrived());
-        if (survival != null) survival.setReboard(waitingNaps.survival(), waitingNaps.survivalArrived());
+        if (survival != null) survival.setReboard(waitingNaps.survival(), waitingNaps.survivalArrived(), waitingNaps.friend());
     }
 
     /** The waiting naps changed while the title screen stayed up (a run arrived from, or left for, another computer). */
@@ -534,6 +536,12 @@ public final class DevQuickWorldHandler {
     }
 
     private static void launchSurvivalWorld(Screen lastScreen) {
+        // A run saved in a friend's world goes on in that world, not in a new one here.
+        Optional<NextRunNap.Waiting> friends = NextRunNap.waiting(false).filter(w -> w.friend() != null);
+        if (friends.isPresent()) {
+            FriendReboard.start(friends.get().slot());
+            return;
+        }
         String name = "World " + System.currentTimeMillis();
         LevelSettings settings = new LevelSettings(
                 name,

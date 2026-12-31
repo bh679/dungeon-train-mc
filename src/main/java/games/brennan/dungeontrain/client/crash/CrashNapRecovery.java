@@ -10,6 +10,7 @@ import games.brennan.dungeontrain.nap.CrashNapBuilder;
 import games.brennan.dungeontrain.nap.NapService;
 import games.brennan.dungeontrain.nap.NapSnapshot;
 import games.brennan.dungeontrain.nap.NapStore;
+import games.brennan.dungeontrain.nap.party.AwayRuns;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
 import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
@@ -70,7 +71,15 @@ final class CrashNapRecovery {
                 built.slot(), run.levelId());
             return Optional.empty();
         }
-        NapSnapshot nap = built.nap();
+        NapSnapshot nap;
+        try {
+            nap = AwayRuns.afterCrash(new AwayRuns.World(levelDir, run.levelId(), owner, mc.getUser().getName(),
+                NapService.modVersion(), WorldGenCycle.fromConfig(), built.nap().x(), System.currentTimeMillis()), built.nap());
+        } catch (java.io.IOException e) {
+            LOGGER.warn("[DungeonTrain] Crash recovery: another player's run in '{}' could not be kept; offering salvage.",
+                run.levelId(), e);
+            return Optional.empty();
+        }
         try {
             store.save(owner, built.slot(), nap, NapBackupUpload.onSaved(internetGranted(), owner,
                 mc.getUser().getName(), built.slot(), nap, NapBackupUpload.TRIGGER_CRASH_NAP));

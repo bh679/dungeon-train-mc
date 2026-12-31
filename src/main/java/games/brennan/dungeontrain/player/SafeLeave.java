@@ -13,8 +13,7 @@ import org.slf4j.Logger;
  * killed by mobs and the world. Back inside that, they carry on in it; killed, they die when they
  * next join. {@link #leavesBody} says who that applies to.</p>
  *
- * <p>Bed saves are singleplayer only ({@code NapEligibility#runAllowsNap}); when multiplayer gets its
- * own, a body that lasts its four minutes is where one should be taken.</p>
+ * <p>A guest who saved at a bed leaves none ({@code nap/party/GuestHandOver}): their run left with them.</p>
  */
 public final class SafeLeave {
 
