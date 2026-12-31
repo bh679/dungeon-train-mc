@@ -13,15 +13,15 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.WebBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
@@ -317,7 +317,7 @@ public final class CinematicApproach {
             }
             BlockState foot = CarriageDeck.blockInPlot(plot, BlockPos.containing(local.x, local.y + FOOT_ROW, local.z));
             BlockState under = CarriageDeck.blockInPlot(plot, BlockPos.containing(local.x, local.y + FOOT_ROW - 1, local.z));
-            if (hurts(foot) || under.getFluidState().is(FluidTags.LAVA) || stops(foot) && tooTall(foot)) return false;
+            if (hurts(foot) || lava(under) || stops(foot) && tooTall(foot)) return false;
         }
         return true;
     }
@@ -334,7 +334,11 @@ public final class CinematicApproach {
 
     /** Lava, fire and cobwebs: nobody walks through them on purpose. */
     static boolean hurts(BlockState s) {
-        return s.getFluidState().is(FluidTags.LAVA) || s.is(BlockTags.FIRE) || s.getBlock() instanceof WebBlock;
+        return lava(s) || s.getBlock() instanceof BaseFireBlock || s.getBlock() instanceof WebBlock;
+    }
+
+    private static boolean lava(BlockState s) {
+        return s.getFluidState().getType().isSame(Fluids.LAVA);
     }
 
     /** A fence or a wall: one block high to look at, but too tall to jump. */
