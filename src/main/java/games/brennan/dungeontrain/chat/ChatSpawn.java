@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.chat;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -84,6 +85,16 @@ public enum ChatSpawn {
         return ids;
     }
 
+    /** The emoji itself, as typed. */
+    public String emoji() {
+        return Character.toString(emoji) + (this == BROWN_MUSHROOM ? BROWN : "");
+    }
+
+    /** What it is called to its sender, an object with its article ("a rose"); one lang line each. */
+    public String nameKey() {
+        return "chat.dungeontrain.live_plant.thing." + (isSnowman() ? SNOWMAN : this).name().toLowerCase(Locale.ROOT);
+    }
+
     public boolean isSnowman() {
         return this == SNOWMAN || this == SNOWMAN_NO_SNOW;
     }
@@ -95,16 +106,45 @@ public enum ChatSpawn {
     @Nullable
     public static ChatSpawn firstIn(@Nullable String line, UnaryOperator<String> shortcodes) {
         if (line == null) return null;
-        String text = SHORTCODE.matcher(line).replaceAll(m -> {
+        String text = spelledOut(line, shortcodes);
+        for (int i = 0; i < text.length(); i += Character.charCount(text.codePointAt(i))) {
+            ChatSpawn spawn = at(text, i);
+            if (spawn != null) return spawn;
+        }
+        return null;
+    }
+
+    /** Whether a chat line is one or more of these and nothing else. */
+    public static boolean isOnly(@Nullable String line, UnaryOperator<String> shortcodes) {
+        if (firstIn(line, shortcodes) == null) return false;
+        String text = spelledOut(line, shortcodes);
+        for (int i = 0; i < text.length();) {
+            ChatSpawn spawn = at(text, i);
+            int cp = text.codePointAt(i);
+            if (spawn == null && !Character.isWhitespace(cp) && !isJoiner(cp)) return false;
+            i += spawn == BROWN_MUSHROOM ? spawn.emoji().length() : Character.charCount(cp);
+        }
+        return true;
+    }
+
+    /** What some keyboards add around an emoji. */
+    private static boolean isJoiner(int cp) {
+        return cp == 0xFE0E || cp == 0xFE0F || cp == 0x200D;
+    }
+
+    private static String spelledOut(String line, UnaryOperator<String> shortcodes) {
+        return SHORTCODE.matcher(line).replaceAll(m -> {
             String emoji = shortcodes.apply(m.group(1));
             return Matcher.quoteReplacement(emoji == null ? m.group() : emoji);
         });
-        for (int i = 0; i < text.length(); i += Character.charCount(text.codePointAt(i))) {
-            int cp = text.codePointAt(i);
-            boolean brown = text.startsWith(BROWN, i + Character.charCount(cp));
-            for (ChatSpawn spawn : values()) {
-                if (spawn.emoji == cp && (spawn != BROWN_MUSHROOM || brown)) return spawn;
-            }
+    }
+
+    @Nullable
+    private static ChatSpawn at(String text, int i) {
+        int cp = text.codePointAt(i);
+        boolean brown = text.startsWith(BROWN, i + Character.charCount(cp));
+        for (ChatSpawn spawn : values()) {
+            if (spawn.emoji == cp && (spawn != BROWN_MUSHROOM || brown)) return spawn;
         }
         return null;
     }

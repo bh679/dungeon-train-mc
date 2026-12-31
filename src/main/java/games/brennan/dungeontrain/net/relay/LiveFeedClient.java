@@ -255,7 +255,7 @@ public final class LiveFeedClient {
                            @Nullable LogRequest logRequest, @Nullable Via via, @Nullable LiveTakeoverClient.PollLine poll,
                            @Nullable Moment moment, @Nullable RestartNotice restart, @Nullable Death death,
                            @Nullable Map<String, String> tr, @Nullable LinkedChannel channel, @Nullable String src,
-                           @Nullable String sourceId, @Nullable Honour honour, boolean known) {
+                           @Nullable String sourceId, @Nullable Honour honour, boolean known, @Nullable Left left) {
         /**
          * {@code tr}: the relay's translations of this line already known when it was read (locale → text), else null.
          * {@code channel}: the streamer's Twitch this line links, else null.
@@ -264,6 +264,7 @@ public final class LiveFeedClient {
          * no constant for still finds its icon and colour in the relay's catalog ({@code LiveChatSources}); else null.
          * {@code honour}: the flower this line says was planted for someone who died, else null.
          * {@code known}: a Twitch or Kick sender who may be named over a plant; false from every other source.
+         * {@code left}: who this line says left something on the streamer's train, else null.
          */
         public ChatLine {
             tr = tr == null || tr.isEmpty() ? null : Map.copyOf(tr);
@@ -276,6 +277,14 @@ public final class LiveFeedClient {
                         @Nullable Map<String, String> tr, @Nullable LinkedChannel channel, @Nullable String src,
                         @Nullable String sourceId) {
             this(seq, ts, author, uuid, content, source, logRequest, via, poll, moment, restart, death, tr, channel, src, sourceId, null, false);
+        }
+
+        public ChatLine(long seq, long ts, String author, @Nullable String uuid, String content, Source source,
+                        @Nullable LogRequest logRequest, @Nullable Via via, @Nullable LiveTakeoverClient.PollLine poll,
+                        @Nullable Moment moment, @Nullable RestartNotice restart, @Nullable Death death,
+                        @Nullable Map<String, String> tr, @Nullable LinkedChannel channel, @Nullable String src,
+                        @Nullable String sourceId, @Nullable Honour honour, boolean known) {
+            this(seq, ts, author, uuid, content, source, logRequest, via, poll, moment, restart, death, tr, channel, src, sourceId, honour, known, null);
         }
 
         public ChatLine(long seq, long ts, String author, @Nullable String uuid, String content, Source source,
@@ -460,6 +469,34 @@ public final class LiveFeedClient {
         String key = str(o, "flowerKey");
         return new Honour(name, target, flower, FLOWER_KEY.matcher(key).matches() ? key : null,
             index(o, "verb"), index(o, "phrase"), flag(o, "newcomer"));
+    }
+
+    /**
+     * Who left something on the streamer's train in the last twenty seconds (relay {@code live-chat-plants.js}): those
+     * {@code names}, and {@code more} others. {@code target} is the streamer.
+     */
+    public record Left(List<String> names, int more, String target) {
+        public Left {
+            names = List.copyOf(names);
+        }
+    }
+
+    private static final int MAX_LEFT_NAMES = 8;
+
+    @Nullable
+    static Left parseLeft(JsonObject m) {
+        if (!m.has("left") || !m.get("left").isJsonObject()) return null;
+        JsonObject o = m.getAsJsonObject("left");
+        String target = LiveChatRules.clean(str(o, "target"), LiveChatRules.MAX_AUTHOR);
+        List<String> names = new ArrayList<>();
+        if (o.has("names") && o.get("names").isJsonArray()) {
+            for (JsonElement el : o.getAsJsonArray("names")) {
+                String name = el.isJsonPrimitive() ? LiveChatRules.clean(el.getAsString(), LiveChatRules.MAX_AUTHOR) : "";
+                if (!name.isBlank() && names.size() < MAX_LEFT_NAMES) names.add(name);
+            }
+        }
+        int more = Math.max(0, index(o, "more"));
+        return target.isBlank() || names.isEmpty() && more == 0 ? null : new Left(names, more, target);
     }
 
     /** A small whole number, or -1 when {@code o} has none: the reader then shows the line's English. */
@@ -1124,6 +1161,66 @@ public final class LiveFeedClient {
     }
 
     /**
+     * A line with an emoji for the streamer's train: the reply's {@code plant} says what came of it. {@code only}: the
+     * message is nothing else and was held back here, so the relay does not post it.
+     */
+    public static CompletableFuture<Result> chatSendPlant(String base, UUID uuid, String name, String content,
+                                                          @Nullable String room, boolean only) {
+        return post(base, "/live/chat/send", chatSendPlantBody(uuid, name, content, room, only));
+    }
+
+    static JsonObject chatSendPlantBody(UUID uuid, String name, String content, @Nullable String room, boolean only) {
+        JsonObject body = chatSendBody(uuid, name, content, room);
+        body.addProperty("plants", 1);
+        if (only) body.addProperty("plantOnly", true);
+        return body;
+    }
+
+    /** One snowman for a whole chat this often. */
+    public static final int SNOWMAN_EVERY_MS = 5 * 60 * 1000;
+
+    /** The streamer's game tells the relay who still has something ahead of them, and how long until the next snowman. */
+    public static CompletableFuture<Result> chatPlants(String token, List<String> waiting, int snowmanMs) {
+        return post("/live/chat/plants", chatPlantsBody(token, waiting, snowmanMs));
+    }
+
+    static JsonObject chatPlantsBody(String token, List<String> waiting, int snowmanMs) {
+        JsonObject body = new JsonObject();
+        body.addProperty("token", token);
+        com.google.gson.JsonArray keys = new com.google.gson.JsonArray();
+        waiting.forEach(keys::add);
+        body.add("waiting", keys);
+        body.addProperty("snowmanMs", snowmanMs);
+        return body;
+    }
+
+    /** A chat poll's word on emoji for the train: whether senders are answered, and those sent without a chat line. */
+    public record PlantNotices(boolean answered, List<ChatLine> plants) {
+        public static final PlantNotices NONE = new PlantNotices(false, List.of());
+    }
+
+    public static PlantNotices parsePlantNotices(Result r) {
+        if (!r.ok() || !flag(r.body(), "plantReplies")) return PlantNotices.NONE;
+        List<ChatLine> plants = new ArrayList<>();
+        if (r.body().has("plants") && r.body().get("plants").isJsonArray()) {
+            for (JsonElement el : r.body().getAsJsonArray("plants")) {
+                if (!el.isJsonObject()) continue;
+                JsonObject o = el.getAsJsonObject();
+                String uuid = str(o, "uuid");
+                String name = LiveChatRules.clean(str(o, "author"), LiveChatRules.MAX_AUTHOR);
+                if (uuid.isBlank() || name.isBlank()) continue;
+                plants.add(new ChatLine(millis(o, "seq"), 0L, name, uuid, LiveChatRules.clean(str(o, "content"), LiveChatRules.MAX_CONTENT), Source.GAME));
+            }
+        }
+        return new PlantNotices(true, List.copyOf(plants));
+    }
+
+    /** A whole number field, 0 when there is none. */
+    public static long millis(JsonObject o, String key) {
+        return num(o, key);
+    }
+
+    /**
      * {@code POST /live/chat/report}: this Discord-linked player reports line {@code seq} of {@code room} (a Kick or
      * Twitch line) as a bot. {@code key} is the report key from their link ({@code ReportKeyStore}); the relay checks it
      * and deletes the line as an admin's delete does.
@@ -1472,7 +1569,7 @@ public final class LiveFeedClient {
                     Via via = Via.parse(m.has("via") && !m.get("via").isJsonNull() ? m.get("via").getAsString() : null);
                     lines.add(new ChatLine(m.get("seq").getAsLong(), m.has("ts") ? m.get("ts").getAsLong() : 0L,
                         author.isBlank() ? "Someone" : author, uuid, content, source, parseLogRequest(m), via,
-                        LiveTakeoverClient.parsePollLine(m), parseMoment(m), parseRestart(m), parseDeath(m), parseTr(m), parseChannel(m), parseSrc(m), sourceName, parseHonour(m), flag(m, "known")));
+                        LiveTakeoverClient.parsePollLine(m), parseMoment(m), parseRestart(m), parseDeath(m), parseTr(m), parseChannel(m), parseSrc(m), sourceName, parseHonour(m), flag(m, "known"), parseLeft(m)));
                 }
             }
             List<Long> deleted = new ArrayList<>();
