@@ -1,8 +1,9 @@
 # Run saves on the server (multiplayer saving)
 
 Design agreed with Brennan on 2026-12-26. Step 1 is built on `dev/server-saves-that-wake` (mod) and
-`dev/nap-follow` (relay). The 4-minute body of step 3 is built (see "The body, as built" below); the
-rest of steps 2 to 4 is not started.
+`dev/nap-follow` (relay). The 4-minute body of step 3 is built (see "The body, as built" below). Step 2
+is built for LAN worlds, with step 4's move to singleplayer (see "LAN saves, as built"). Not started:
+dedicated servers, and Abandon replacing Disconnect.
 
 ## Why
 
@@ -125,6 +126,46 @@ Agreed with Brennan:
 - A killed body's record is written to disk at once, with what killed it, which the death report uses.
 
 Unchanged: a server start still counts standing bodies as lasted, since trains are rebuilt then.
+
+## LAN saves, as built (2026-12-31)
+
+Agreed with Brennan on 2026-12-30/31. Code: `nap/party/` (server side), `client/nap/party/` (screens,
+finding the friend's world), `net/party/` (packets).
+
+**The run ID, not `WorldIds`.** A shared world has a random run ID and a signing key
+(`PartyRunData`). The host's save carries both, so the fresh world their Reboard makes is still the
+same shared run. As in singleplayer, anything built in the old world is gone.
+
+**A guest's save** (`GuestHandOver`)
+- The host's game captures the guest, signs the run and sends it. The guest's game stores it, uploads its
+  copy as for any save, and answers. Only then does the host forget it. No answer in 10 seconds: the host
+  keeps it (`HeldRun`) and hands it over at the guest's next join.
+- The guest leaves with no body. A guest alone at a bed saves only themself.
+- Edited, already used or someone else's runs are refused at the next join (`RunSignature`, the used list).
+
+**The host's bed** (`PartySave`, `PartyVote`, `PartyReadiness`; screen `PartyPromptScreen`)
+
+| State | Main button |
+|---|---|
+| Someone not ready, not asked | Request Sleep |
+| Asked, someone still not ready | Main Menu & Kill (red) |
+| Waiting for answers, 2 minutes | Cancel |
+| Everyone safe | Save All |
+
+- Safe: at a bed, Respawn Anchor or Respawn Obelisk, or on solid ground with no hostile mob near (the bed's
+  own distance). Everyone else is Not Save Ready.
+- Yes, or no answer in 2 minutes: the save goes ahead. Safe players are saved, the rest die.
+- One no: nobody is saved, nobody dies, back to Request Sleep.
+- Players who left earlier are read from the world's files (`AwayRuns`) and wake when they next join. A body
+  killed while its player was away still means death.
+- After a crash the same happens through `CrashNapRecovery`.
+
+**Reboard**
+- Host: the fresh world opens to LAN by itself (`HostLanOpener`), on the same port when it is free.
+- Guest: the button finds the world by the run ID in its LAN announcement, else at its last address, and
+  joins. Unreachable: "Move run" makes it an ordinary singleplayer save, for good.
+- A player with a saved run on that difficulty, solo or shared, can't join another world until it is over
+  (`RunAskTask`, during login).
 
 ## What exists already
 
