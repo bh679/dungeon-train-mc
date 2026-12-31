@@ -57025,30 +57025,30 @@
       "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/audience-participation.gif",
       "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/audience-participation.mp4",
       "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/audience-participation.loop.mp4",
-      "video_cover": 1.2,
+      "video_cover": 6.6,
       "video_captions": [
         {
-          "until": 2.1,
+          "until": 1.9,
           "text": "In this modpack, players can stream"
         },
         {
-          "until": 3.7,
+          "until": 3.3,
           "text": "to the official TikTok, Twitch,"
         },
         {
-          "until": 4.8,
+          "until": 4.2,
           "text": "YouTube and Kick"
         },
         {
-          "until": 6.4,
+          "until": 5.4,
           "text": "by putting on a helmet."
         },
         {
-          "until": 8.8,
+          "until": 9.4,
           "text": "The audience can send them gifts"
         },
         {
-          "until": 11.0,
+          "until": 13.4,
           "text": "with emojis in chat"
         }
       ],
