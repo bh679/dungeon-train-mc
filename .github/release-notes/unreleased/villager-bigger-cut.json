@@ -1,0 +1,21 @@
+{
+  "id": "villager-bigger-cut",
+  "version": "0.3083.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Villagers take a bigger cut of very valuable items",
+  "summary": "The more an item is worth, the bigger the villager's share when you sell it.",
+  "highlights": [
+    "Items worth up to 64 emeralds sell for the same as before",
+    "A more valuable item never sells for less than a cheaper one"
+  ],
+  "pr": 4015,
+  "date": "2026-12-31",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
