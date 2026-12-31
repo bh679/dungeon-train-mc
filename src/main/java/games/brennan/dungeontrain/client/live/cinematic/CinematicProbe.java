@@ -23,6 +23,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.slf4j.Logger;
 
 import java.io.File;
@@ -71,7 +72,6 @@ public final class CinematicProbe {
     private static int walkDir = -1;
     private static double walkStartY = 80;
     private static boolean keepMobs;
-    private static final int LANDING_TIMEOUT = 14000;
     /** Only a walk along the roof during a shot, then a shot left to run its full length. */
     private static final boolean WALK_ONLY = "walk".equals(System.getProperty(PROPERTY));
     /** Only Auto, standing still, for three minutes: logs the share of the time viewers saw an outside shot. */
@@ -79,6 +79,11 @@ public final class CinematicProbe {
     private static final int RHYTHM_TICKS = 3600;
     /** Only shots that start early: walk out of a closed carriage, stop short, stop short again, open a menu. */
     private static final boolean APPROACH = "approach".equals(System.getProperty(PROPERTY));
+    /** Only one shot, standing still and then pacing: logs what tilts or moves the outside picture. */
+    private static final boolean SHAKE = "shake".equals(System.getProperty(PROPERTY));
+    /** The shake case climbs to the roof itself, so it need not wait for an open landing spot. */
+    private static final int LANDING_TIMEOUT = SHAKE ? 1600 : 14000;
+    private static final CinematicShakeMeter SHAKE_METER = new CinematicShakeMeter();
     /** Only how soon shots end: a menu and a step inside after the minimum, a teleport, a mob and a slowdown at once. */
     private static final boolean MINIMUM = "minimum".equals(System.getProperty(PROPERTY));
     private static ClientSubLevel insideCarriage;
@@ -148,6 +153,10 @@ public final class CinematicProbe {
             }, RHYTHM_TICKS + 20));
             return s;
         }
+        if (SHAKE) {
+            addShake(s);
+            return s;
+        }
         if (APPROACH) {
             addApproach(s);
             return s;
@@ -215,6 +224,31 @@ public final class CinematicProbe {
         s.add(new Step("ui-high", () -> row(CinematicShots.HIGH, false, "row-high"), () -> wantShot == null, 100));
         s.add(new Step("ui-off", () -> row(CinematicShots.OFF, false, "row-off"), () -> wantShot == null, 100));
         return s;
+    }
+
+    private static void addShake(List<Step> s) {
+        Minecraft mc = Minecraft.getInstance();
+        s.add(new Step("live", () -> {
+            LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
+            command("item replace entity @s armor.head with dungeontrain:live_headpiece");
+            CinematicShotDirector.probeSkipsLoad = true;
+        }, LiveStreamController.get()::broadcastingLive, 2400));
+        s.add(new Step("shake-to-roof", () -> command("tp @s ~-5 ~6 ~"), () -> timer > 30, 60));
+        s.add(new Step("shake-shot-starts", CinematicProbe::logPlace, CinematicShotDirector::shooting, 600));
+        s.add(wait("shake-settle", 20));
+        s.add(new Step("shake-still", SHAKE_METER::take, () -> timer >= 60, 80));
+        // Half a second each way keeps the pacing on the pad.
+        s.add(new Step("shake-pacing", () -> {
+            LOGGER.info("[DungeonTrain] CINEMATIC PROBE shake standing: {}", SHAKE_METER.take());
+            mc.options.keyUp.setDown(true);
+        }, () -> {
+            if (mc.player != null) mc.player.setYRot(timer / 10 % 2 == 0 ? 90f : -90f);
+            return timer >= 100;
+        }, 120));
+        s.add(new Step("shake-done", () -> {
+            LOGGER.info("[DungeonTrain] CINEMATIC PROBE shake pacing: {}", SHAKE_METER.take());
+            mc.options.keyUp.setDown(false);
+        }, () -> timer > 20, 40));
     }
 
     /** Each case disturbs a one-second-old shot; the director logs how long the shot ran. */
@@ -470,6 +504,11 @@ public final class CinematicProbe {
         mc.setScreen(new DungeonTrainClientOptionsScreen(null, ClientOptionsTab.Row.STREAM_CINEMATIC));
         settle = 15;
         wantShot = shot;
+    }
+
+    @SubscribeEvent
+    public static void onLevelStage(RenderLevelStageEvent event) {
+        if (SHAKE && on()) SHAKE_METER.sample(event);
     }
 
     @SubscribeEvent

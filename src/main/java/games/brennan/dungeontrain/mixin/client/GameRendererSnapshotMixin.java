@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.mojang.blaze3d.vertex.PoseStack;
 import games.brennan.dungeontrain.client.live.cinematic.CinematicStreamPass;
 import games.brennan.dungeontrain.client.snapshot.RideSnapshotCapture;
 import net.minecraft.client.DeltaTracker;
@@ -55,5 +56,21 @@ public abstract class GameRendererSnapshotMixin {
     private double dungeontrain$snapshotAtOwnFov(double fov) {
         if (!RideSnapshotCapture.isCapturing() && !CinematicStreamPass.isCapturing()) return fov;
         return Minecraft.getInstance().options.fov().get();
+    }
+
+    /**
+     * The extra passes are filmed by a camera that stands still beside the player, so the player's
+     * footsteps must not rock it. {@code renderLevel} adds the walking bob in third person too, which
+     * tips the whole picture on every step.
+     */
+    @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
+    private void dungeontrain$noWalkBobOutside(PoseStack poseStack, float partialTick, CallbackInfo ci) {
+        if (RideSnapshotCapture.isCapturing() || CinematicStreamPass.isCapturing()) ci.cancel();
+    }
+
+    /** Nor does the player being hit tilt it. */
+    @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
+    private void dungeontrain$noHurtTiltOutside(PoseStack poseStack, float partialTick, CallbackInfo ci) {
+        if (RideSnapshotCapture.isCapturing() || CinematicStreamPass.isCapturing()) ci.cancel();
     }
 }
