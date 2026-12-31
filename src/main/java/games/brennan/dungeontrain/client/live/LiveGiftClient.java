@@ -50,7 +50,7 @@ import java.util.Set;
  * <p>Any sender can print a {@code dungeontrain:} click, so every button here carries a {@link ChatClickTokens}
  * token minted when this client printed it: {@code <step>/<button>/<token>}, where {@code <button>} is a number this
  * client gave the line. What the button acts on (the join, the gift, the viewer's name) stays on this client, never
- * in the click. A copy from anyone else does nothing. Typed {@code /offereye} calls {@link #offerTo}/{@link #offerAll}
+ * in the click. A copy from anyone else does nothing. Typed {@code /liveeye gift} calls {@link #offerTo}/{@link #offerAll}
  * directly and needs none.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID, value = Dist.CLIENT)
@@ -62,9 +62,9 @@ public final class LiveGiftClient {
     static final String CLICK_ACTION = "live-gift";
     /** Token scope of the join prompts' and offers' buttons. */
     static final String GIFT_SCOPE = CLICK_ACTION;
-    /** Token scope of the {@code /offereye} list's buttons: a new list drops the last one's. */
+    /** Token scope of the {@code /liveeye gift} list's buttons: a new list drops the last one's. */
     static final String OFFER_SCOPE = "live-gift-offer";
-    /** How long a gift button works; the {@code /offereye} list can be printed again. */
+    /** How long a gift button works; the {@code /liveeye gift} list can be printed again. */
     static final long TOKEN_TTL_MS = 5L * 60L * 1000L;
     static final String GIVE = "give";
     static final String ACCEPT = "accept";
@@ -246,7 +246,7 @@ public final class LiveGiftClient {
         ChatClickTokens.clear(GIFT_SCOPE);
     }
 
-    /** A new {@code /offereye} list is about to print: the last list's buttons stop working. Client thread. */
+    /** A new {@code /liveeye gift} list is about to print: the last list's buttons stop working. Client thread. */
     static void startOfferList() {
         OFFER_TARGETS.clear();
         ChatClickTokens.clear(OFFER_SCOPE);
@@ -290,7 +290,7 @@ public final class LiveGiftClient {
     }
 
     /**
-     * Streamer: {@code /offereye <name>} or its list's [Offer] button. Any eligible TV viewer, not only one the
+     * Streamer: {@code /liveeye gift <name>} or its list's [Offer] button. Any eligible TV viewer, not only one the
      * relay prompted for; the relay checks they are watching and can take it. Client thread.
      */
     static int offerTo(String name) {
@@ -312,7 +312,7 @@ public final class LiveGiftClient {
         return 1;
     }
 
-    /** Streamer: {@code /offereye all} or the list's All [Offer]: everyone who can take it; the first to accept wins. */
+    /** Streamer: {@code /liveeye gift all} or the list's All [Offer]: everyone who can take it; the first to accept wins. */
     static int offerAll() {
         Minecraft mc = Minecraft.getInstance();
         String token = LiveStreamController.get().streamToken();
@@ -331,7 +331,7 @@ public final class LiveGiftClient {
         return 1;
     }
 
-    /** The line for a refused {@code /offereye all}. None of these name a viewer. Pure. */
+    /** The line for a refused {@code /liveeye gift all}. None of these name a viewer. Pure. */
     static String offerAllFailureKey(int status, String error) {
         if (status == 404 && "not_watching".equals(error)) return OFFER_KEY + "none";
         if (status == 409 && "already_offered".equals(error)) return OFFER_KEY + "all_already_offered";
@@ -339,7 +339,7 @@ public final class LiveGiftClient {
         return key.endsWith("give_failed") ? OFFER_KEY + "list_failed" : key;
     }
 
-    /** The line for a refused {@code /offereye}. An older relay 404s with no error: the command isn't there yet. Pure. */
+    /** The line for a refused {@code /liveeye gift}. An older relay 404s with no error: the command isn't there yet. Pure. */
     static String offerFailureKey(int status, String error) {
         if (status == 409 && "already_given".equals(error)) return OFFER_KEY + "already_given";
         if (status == 409) return OFFER_KEY + "already_offered";
@@ -357,7 +357,7 @@ public final class LiveGiftClient {
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable(OFFER_KEY + "all_tip"))));
     }
 
-    /** A gold {@code [Offer]} button for {@code name} ({@link OfferEyeCommand}'s list). */
+    /** A gold {@code [Offer]} button for {@code name} ({@link LiveEyeGiftCommand}'s list). */
     static Component offerButton(String name) {
         return button(OFFER_KEY + "button", offerClick(OFFER, name), ChatFormatting.GOLD, true);
     }
@@ -371,7 +371,7 @@ public final class LiveGiftClient {
         return click(step, b, ChatClickTokens.mint(OFFER_SCOPE, b, TOKEN_TTL_MS));
     }
 
-    /** Test seam: what {@code /offereye} list button {@code b} offers to, or null. */
+    /** Test seam: what {@code /liveeye gift} list button {@code b} offers to, or null. */
     @Nullable
     static String offerTarget(long b) {
         return OFFER_TARGETS.get(b);

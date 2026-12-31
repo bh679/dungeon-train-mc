@@ -37,6 +37,12 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
     /** Most rows of a world firsts board, which lists every advancement. */
     public static final int MAX_WIRE_ROWS = 1000;
 
+    /** Longest perk id, as Dungeon Perks' own packets have it. */
+    public static final int MAX_PERK_ID = 64;
+
+    /** Most booked reversals sent to the screen: far more than anyone has levels. */
+    static final int MAX_REVERSALS = 4096;
+
     static final int MAX_LIST = 64;
     public static final int MAX_STRING = 256;
 
@@ -121,12 +127,16 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
      * @param apples    Cosmic Apples handed in, of {@code applesNeed}
      * @param booksDone books of the price handed in, of {@code booksNeed}
      * @param lines     what makes up those books, one line per item
+     * @param tally     every Cosmic Apple handed in and not spent, which single reversals are paid from
+     * @param reversals perk levels booked for reversal, a perk id for each
      */
     public record Reset(int used, int apples, int applesNeed, int booksDone, int booksNeed,
-                        List<ArchiveResetPrice.Line> lines, boolean offRecord, boolean booked) {
+                        List<ArchiveResetPrice.Line> lines, boolean offRecord, boolean booked,
+                        int tally, List<String> reversals) {
 
         public Reset {
             lines = List.copyOf(lines);
+            reversals = List.copyOf(reversals.size() > MAX_REVERSALS ? reversals.subList(0, MAX_REVERSALS) : reversals);
         }
 
         public boolean paid() {
@@ -146,12 +156,23 @@ public record ArchiveState(List<String> unlocks, int sortedCount, List<Stat> lif
             });
             buf.writeBoolean(offRecord);
             buf.writeBoolean(booked);
+            buf.writeVarInt(tally);
+            buf.writeVarInt(reversals.size());
+            for (String id : reversals) buf.writeUtf(id, MAX_PERK_ID);
         }
 
         static Reset read(FriendlyByteBuf buf) {
             return new Reset(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                 readList(buf, b -> new ArchiveResetPrice.Line(b.readEnum(ArchiveResetItem.class), b.readVarInt(), b.readVarInt())),
-                buf.readBoolean(), buf.readBoolean());
+                buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), readReversals(buf));
+        }
+
+        private static List<String> readReversals(FriendlyByteBuf buf) {
+            int n = buf.readVarInt();
+            if (n < 0 || n > MAX_REVERSALS) throw new IllegalArgumentException("archive reversals too long: " + n);
+            List<String> out = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) out.add(buf.readUtf(MAX_PERK_ID));
+            return out;
         }
     }
 

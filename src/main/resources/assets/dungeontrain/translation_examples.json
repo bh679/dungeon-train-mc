@@ -19319,6 +19319,32 @@
       ]
     }
   },
+  "book.dungeontrain.flower_tribute.mushrooms.one": {
+    "1": {
+      "label": "how many mushrooms were planted",
+      "examples": [
+        "1"
+      ]
+    }
+  },
+  "book.dungeontrain.flower_tribute.mushrooms.other": {
+    "1": {
+      "label": "how many mushrooms were planted",
+      "examples": [
+        "2",
+        "14"
+      ]
+    }
+  },
+  "book.dungeontrain.flower_tribute.and_mushrooms": {
+    "1": {
+      "label": "the line asking how many mushrooms were planted",
+      "examples": [
+        "1 mushroom was planted?",
+        "2 mushrooms were planted?"
+      ]
+    }
+  },
   "chat.dungeontrain.live_honour.hover": {
     "1": {
       "label": "the Minecraft player name of someone who just died in the stream's chat",
@@ -19515,6 +19541,69 @@
     }
   },
   "chat.dungeontrain.live_honour.phrase.6": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.0": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.1": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.2": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.3": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.4": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.5": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
+  "chat.dungeontrain.live_honour.mushroom_phrase.6": {
     "1": {
       "label": "the Minecraft player name of someone who just died in the stream's chat",
       "examples": [
@@ -21318,6 +21407,29 @@
   },
   "gui.dungeontrain.archive.reset.confirm.body": {
     "1": { "label": "how many Advancement Points the player gets back", "examples": ["20", "122"] }
+  },
+  "gui.dungeontrain.archive.reverse.booked": {
+    "1": { "label": "how many single perk levels are booked to be reversed", "examples": ["1", "3"] }
+  },
+  "gui.dungeontrain.archive.reverse.level": {
+    "1": { "label": "the perk's level", "examples": ["12", "25"] }
+  },
+  "gui.dungeontrain.archive.reverse.points": {
+    "1": { "label": "how many Advancement Points the player gets back", "examples": ["1", "3"] }
+  },
+  "gui.dungeontrain.archive.reverse.needed": {
+    "1": { "label": "a perk's name, already translated: the one that would be cut off", "examples": ["Totem", "Haste"] }
+  },
+  "gui.dungeontrain.archive.reverse.change": {
+    "1": { "label": "how many Advancement Points the player gets back", "examples": ["1", "3"] }
+  },
+  "gui.dungeontrain.archive.reverse.confirm": {
+    "1": { "label": "a perk's name, already translated", "examples": ["Totem", "Haste"] }
+  },
+  "gui.dungeontrain.archive.reverse.confirm.body": {
+    "1": { "label": "the perk's level now", "examples": ["5", "1"] },
+    "2": { "label": "its level afterwards", "examples": ["4", "0"] },
+    "3": { "label": "how many Advancement Points the player gets back", "examples": ["1", "3"] }
   },
   "gui.dungeontrain.crash_recovery.recovered.body_waits": {
     "1": { "label": "the kind of run: Free Play, Ranked, or a difficulty, already translated", "examples": ["Free Play", "Ranked", "Hard"] }

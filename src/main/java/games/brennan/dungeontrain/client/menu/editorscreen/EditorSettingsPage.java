@@ -96,9 +96,9 @@ public final class EditorSettingsPage {
     }
 
     /**
-     * Water blocks | Half solid | Solid | Water — whether water in the editor acts like a block.
+     * Liquid blocks | Half solid | Solid | Liquid — whether liquids in the editor act like blocks.
      *
-     * <p>The Empty blocks modes, for water: anything but Water can also be pointed at, built against
+     * <p>The Empty blocks modes, for liquids: anything but Liquid can also be pointed at, built against
      * and broken. See {@link games.brennan.dungeontrain.editor.EditorWaterBlocks} for where it applies.</p>
      */
     static CommandMenuEntry waterBlocksRow() {
@@ -111,7 +111,7 @@ public final class EditorSettingsPage {
             0.46, 0.64, 0.82);
     }
 
-    /** One cell of the Water blocks row: highlighted while it is the active mode, a switch otherwise. */
+    /** One cell of the Liquid blocks row: highlighted while it is the active mode, a switch otherwise. */
     private static CommandMenuEntry waterBlocksCell(PlaceholderCollision cell, String labelKey,
                                                     PlaceholderCollision active) {
         return new CommandMenuEntry.ClientAction(EditorScreenLang.text(labelKey),

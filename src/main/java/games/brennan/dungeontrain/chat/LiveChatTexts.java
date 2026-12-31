@@ -7,6 +7,8 @@ import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.regex.Pattern;
+
 /**
  * What the Live chat says about a death and the flowers planted for it, for both sides: the chat prints it on the
  * client, the book of flowers ({@code narrative.FlowerTributeBook}) is written on the server.
@@ -21,6 +23,8 @@ public final class LiveChatTexts {
     /** How many of each the lang files hold; the relay picks one of each ({@code live-chat-honour.js}, same order). */
     public static final int VERBS = 3;
     public static final int PHRASES = 7;
+    /** The mushrooms of the {@code tribute_flowers} tag, by id or English name. The relay goes by the same words. */
+    private static final Pattern MUSHROOM = Pattern.compile("shroom|fungus|toadstool|lucis.spore", Pattern.CASE_INSENSITIVE);
 
     private LiveChatTexts() {}
 
@@ -32,14 +36,19 @@ public final class LiveChatTexts {
     /**
      * "Alice planted a Poppy to honour Steve": the opening holds the flower and the ending, each its own lang line.
      * {@code flower} is the flower as the reader will see it, {@code article} the words its English article is read
-     * from. Null when the relay used words this build hasn't got.
+     * from. Null when the relay used words this build hasn't got. A mushroom's ending doubts that it is respect at all.
      */
     @Nullable
     public static MutableComponent tribute(Honour h, Component flower, String article) {
         if (h.verb() < 0 || h.verb() >= VERBS || h.phrase() < 0 || h.phrase() >= PHRASES) return null;
         return Component.translatable(HONOUR_KEY + "verb." + h.verb(), h.name(),
             Component.translatable(HONOUR_KEY + (startsWithVowel(article) ? "flower.an" : "flower.a"), flower),
-            Component.translatable(HONOUR_KEY + "phrase." + h.phrase(), h.target()));
+            Component.translatable(HONOUR_KEY + (isMushroom(h) ? "mushroom_phrase." : "phrase.") + h.phrase(), h.target()));
+    }
+
+    /** Whether {@code h} was paid with a mushroom, by its lang key, or by its name when the relay kept no key. */
+    public static boolean isMushroom(Honour h) {
+        return MUSHROOM.matcher(h.flowerKey() == null ? h.flower() : h.flowerKey()).find();
     }
 
     /** Which English article a flower takes; other languages word both lines the same. */

@@ -121,6 +121,33 @@ final class ArchiveCanvas {
         return font.split(Component.literal(s), Math.max(1, Math.round(maxW / scale))).size();
     }
 
+    /** {@code s} wrapped to {@code maxW} at {@code scale}. */
+    List<FormattedCharSequence> split(String s, float scale, int maxW) {
+        return font.split(Component.literal(s), Math.max(1, Math.round(maxW / scale)));
+    }
+
+    /** One wrapped line, centred on {@code cx}. */
+    void line(FormattedCharSequence s, int cx, int y, float scale, int colour) {
+        g.pose().pushPose();
+        g.pose().translate(cx - Math.round(font.width(s) * scale) / 2, y, 0);
+        g.pose().scale(scale, scale, 1);
+        g.drawString(font, s, 0, 0, colour, false);
+        g.pose().popPose();
+    }
+
+    /** A straight line, {@code thick} wide, between two points. */
+    void link(double x1, double y1, double x2, double y2, float thick, int colour) {
+        double dx = x2 - x1;
+        double dy = y2 - y1;
+        g.pose().pushPose();
+        g.pose().translate(x1, y1, 0);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotation((float) Math.atan2(dy, dx)));
+        g.pose().scale((float) Math.sqrt(dx * dx + dy * dy), thick, 1);
+        g.pose().translate(0, -0.5f, 0);
+        g.fill(0, 0, 1, 1, colour);
+        g.pose().popPose();
+    }
+
     /** Wrap {@code s} to {@code maxW} and draw up to {@code maxLines}. Returns the height used. */
     int wrapped(String s, int x, int y, float scale, int maxW, int maxLines, int colour) {
         List<FormattedCharSequence> lines = font.split(Component.literal(s), Math.max(1, Math.round(maxW / scale)));

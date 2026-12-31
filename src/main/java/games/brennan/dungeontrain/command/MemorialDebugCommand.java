@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * {@code /dungeontrain debug memorial}: try the Live chat's memorial rooms without a relay.
  * <ul>
- *   <li>{@code add <flowers>}: owe you a made-up one (dev builds). It goes in the next pen carriage built ahead.</li>
+ *   <li>{@code add <flowers> [mushrooms]}: owe you a made-up one (dev builds). It goes in the next pen carriage built ahead.</li>
  *   <li>{@code goto}: stand just inside yours (dev builds).</li>
  *   <li>{@code status}: how many you are owed, and every room standing.</li>
  * </ul>
@@ -31,17 +31,24 @@ final class MemorialDebugCommand {
     static LiteralArgumentBuilder<CommandSourceStack> build() {
         return Commands.literal("memorial")
             .then(Commands.literal("add")
-                .then(Commands.argument("flowers", IntegerArgumentType.integer(1, MAX_FLOWERS))
-                    .executes(ctx -> add(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "flowers")))))
+                .then(Commands.argument("flowers", IntegerArgumentType.integer(0, MAX_FLOWERS))
+                    .executes(ctx -> add(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "flowers"), 0))
+                    .then(Commands.argument("mushrooms", IntegerArgumentType.integer(0, MAX_FLOWERS))
+                        .executes(ctx -> add(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "flowers"),
+                            IntegerArgumentType.getInteger(ctx, "mushrooms"))))))
             .then(Commands.literal("goto").executes(ctx -> goTo(ctx.getSource())))
             .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())));
     }
 
-    private static int add(CommandSourceStack source, int flowers) throws CommandSyntaxException {
+    private static int add(CommandSourceStack source, int flowers, int mushrooms) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         if (refuseRelease(source)) return 0;
-        int now = FlowerTributePool.addDevStub(player, flowers);
-        source.sendSuccess(() -> Component.literal("Owed a memorial of " + flowers + " flowers (" + now + " owed)."), false);
+        if (flowers + mushrooms == 0) {
+            source.sendFailure(Component.literal("A memorial needs at least one flower or mushroom."));
+            return 0;
+        }
+        int now = FlowerTributePool.addDevStub(player, flowers, mushrooms);
+        source.sendSuccess(() -> Component.literal("Owed a memorial of " + flowers + " flowers and " + mushrooms + " mushrooms (" + now + " owed)."), false);
         return now;
     }
 

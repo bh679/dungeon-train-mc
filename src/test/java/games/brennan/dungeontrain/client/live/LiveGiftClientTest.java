@@ -47,7 +47,7 @@ class LiveGiftClientTest {
     }
 
     @Test
-    @DisplayName("/offereye refusals: 409 already offered, 404 not watching, bare 404 = older relay")
+    @DisplayName("/liveeye gift refusals: 409 already offered, 404 not watching, bare 404 = older relay")
     void offerFailureKeys() {
         String k = LiveGiftClient.OFFER_KEY;
         assertEquals(k + "already_offered", LiveGiftClient.offerFailureKey(409, "already_offered"));
@@ -58,7 +58,7 @@ class LiveGiftClientTest {
     }
 
     @Test
-    @DisplayName("/offereye all refusals never name a viewer; already given wins over already offered")
+    @DisplayName("/liveeye gift all refusals never name a viewer; already given wins over already offered")
     void offerAllFailureKeys() {
         String k = LiveGiftClient.OFFER_KEY;
         assertEquals(k + "none", LiveGiftClient.offerAllFailureKey(404, "not_watching"));
@@ -135,7 +135,7 @@ class LiveGiftClientTest {
     }
 
     @Test
-    @DisplayName("a new /offereye list stops the last list's buttons")
+    @DisplayName("a new /liveeye gift list stops the last list's buttons")
     void newListClearsOld() {
         List<String> a = args(LiveGiftClient.offerClick(LiveGiftClient.OFFER, "Steve"));
         long b = LiveGiftClient.buttonOf(a);

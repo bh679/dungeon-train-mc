@@ -56898,6 +56898,216 @@
       "released": true,
       "released_in": "v0.3055.0",
       "released_at": "2026-12-30T16:39:09Z"
+    },
+    {
+      "id": "another-chest-book",
+      "version": "0.3059.0",
+      "type": "content",
+      "tags": [
+        "content",
+        "books"
+      ],
+      "title": "Another book to find",
+      "summary": "Another new book is hiding in chests along the train.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3060.0",
+      "released_at": "2026-12-30T17:45:11Z",
+      "pr": 3988
+    },
+    {
+      "id": "dead-players-watch-party",
+      "version": "0.3057.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer"
+      ],
+      "title": "Watch your party after you fall",
+      "summary": "Die while friends are still alive and you now watch them play on until the whole party falls. Then everyone starts again together on the train.",
+      "highlights": [
+        "You watch through the eyes of the nearest living player and can fly free nearby",
+        "When the last player falls, the whole party returns to the train together",
+        "Beds no longer save your place in a shared world"
+      ],
+      "pr": 3986,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3060.0",
+      "released_at": "2026-12-30T17:45:11Z"
+    },
+    {
+      "id": "editor-liquid-blocks-setting",
+      "version": "0.3058.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "editor"
+      ],
+      "title": "Solid liquids in the editor",
+      "summary": "The editor's Water blocks setting is now called Liquid blocks, and works on lava and every other liquid too. Thanks to SharkishBlue for reporting this!",
+      "highlights": [],
+      "pr": 3987,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3060.0",
+      "released_at": "2026-12-30T17:45:11Z"
+    },
+    {
+      "id": "shared-world-tidy",
+      "version": "0.3056.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Shared world fix",
+      "summary": "A small shared world improvement.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3060.0",
+      "released_at": "2026-12-30T17:45:11Z"
+    },
+    {
+      "id": "train-fix-spread-out-players",
+      "version": "0.3060.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Train fix",
+      "summary": "The train holds together better when players spread out along it.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3060.0",
+      "released_at": "2026-12-30T17:45:11Z"
+    },
+    {
+      "id": "viewers-named-on-the-train",
+      "version": "0.3061.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community",
+        "mobs"
+      ],
+      "title": "Meet your viewers on the train",
+      "summary": "While you're live with the Live Eye, mobs you meet may be named after people in your chat. Their names can turn up in the names and descriptions of items too.",
+      "highlights": [],
+      "pr": 3990,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3061.0",
+      "released_at": "2026-12-30T18:09:31Z"
+    },
+    {
+      "id": "live-chat-emojis-on-the-train",
+      "version": "0.3063.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Your chat can send things to your train",
+      "summary": "While you're live with the Live Eye, a flower emoji in the Live chat puts that flower on the train ahead of you, with its sender's name over it. Trees, mushrooms, lanterns, pumpkins and some animals work too, so try a few.",
+      "highlights": [
+        "Everyone can send one at a time, and another once you've passed it.",
+        "Flowers left in a grave room show who left them."
+      ],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3063.0",
+      "released_at": "2026-12-30T18:41:02Z"
+    },
+    {
+      "id": "more-stream-shots",
+      "version": "0.3062.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "More cinematic shots on streams",
+      "summary": "If your computer runs the game smoothly while you stream, viewers now see outside shots of you more often and for longer.",
+      "highlights": [],
+      "pr": 3991,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3063.0",
+      "released_at": "2026-12-30T18:41:02Z"
+    },
+    {
+      "id": "mushroom-tributes-in-doubt",
+      "version": "0.3065.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Mushrooms for the dead raise eyebrows",
+      "summary": "Plant a mushroom for someone who died in the Live chat, and the game is no longer so sure you meant it as respect. The Live chat and their book of flowers both have their doubts.",
+      "highlights": [],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3065.0",
+      "released_at": "2026-12-30T19:09:57Z"
+    },
+    {
+      "id": "reverse-one-perk-point",
+      "version": "0.3064.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Reverse one perk point",
+      "summary": "Archive Bots can now take one level off a single perk for 1 Cosmic Apple, instead of resetting them all. You get that level's Advancement Points back when you die.",
+      "highlights": [
+        "Pick the perk from a list or from your constellation."
+      ],
+      "pr": 3993,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3065.0",
+      "released_at": "2026-12-30T19:09:57Z"
+    },
+    {
+      "id": "early-stream-shots",
+      "version": "0.3066.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Stream cameras see you coming",
+      "summary": "Outside shots on your live stream can now start just before you walk into view, so viewers see you step out of a carriage.",
+      "highlights": [],
+      "pr": 3995,
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3067.0",
+      "released_at": "2026-12-30T19:39:11Z"
+    },
+    {
+      "id": "liveeye-gift-command",
+      "version": "0.3067.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Live Eye gift command renamed",
+      "summary": "Passing your Live Eye to a viewer is now /liveeye gift. Start typing the old /offereye, or /gift, and the game suggests the new one.",
+      "highlights": [
+        "/liveeye gift lists the viewers who can take your Live Eye",
+        "/liveeye gift <name> offers it to one viewer, /liveeye gift all to everyone watching"
+      ],
+      "date": "2026-12-30",
+      "released": true,
+      "released_in": "v0.3067.0",
+      "released_at": "2026-12-30T19:39:11Z"
     }
   ]
 }

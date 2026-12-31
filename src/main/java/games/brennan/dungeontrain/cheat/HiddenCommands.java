@@ -60,7 +60,8 @@ public final class HiddenCommands {
         return prune(root, HIDDEN_ROOTS);
     }
 
-    static int prune(RootCommandNode<?> root, Set<String> hidden) {
+    /** Remove every literal in {@code hidden} from {@code root}; returns as {@link #prune(RootCommandNode)}. */
+    public static int prune(RootCommandNode<?> root, Set<String> hidden) {
         Map<String, ?> children = map(root, "children");
         Map<String, ?> literals = map(root, "literals");
         if (children == null || literals == null) return -1;

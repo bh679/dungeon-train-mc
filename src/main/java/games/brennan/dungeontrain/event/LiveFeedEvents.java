@@ -11,6 +11,7 @@ import games.brennan.dungeontrain.net.LiveClaimResultPacket;
 import games.brennan.dungeontrain.player.LifeKey;
 import games.brennan.dungeontrain.player.LiveWatchTally;
 import games.brennan.dungeontrain.player.LiveStreamers;
+import games.brennan.dungeontrain.train.chatplant.ChatPlantGrower;
 import games.brennan.dungeontrain.player.ServerLiveStatus;
 import games.brennan.dungeontrain.compat.vista.TvItems;
 import games.brennan.dungeontrain.item.LiveEyeId;
@@ -281,6 +282,8 @@ public final class LiveFeedEvents {
         LiveStreamers.add(server, player.getUUID(), player.getGameProfile().getName());
         for (UUID previous : demoted(others, cutOff)) {
             LiveStreamers.clearIf(server, previous);
+            ChatPlantGrower.forget(previous);
+            StreamViewerNameEvents.onStreamEnded(previous, false);
             ServerLiveStatus.requestPoll();
             ServerPlayer old = server.getPlayerList().getPlayer(previous);
             if (old != null) {
@@ -289,6 +292,7 @@ public final class LiveFeedEvents {
                     player.getGameProfile().getName()));
             }
         }
+        StreamViewerNameEvents.onStreamStarted(player);
         LiveTvAdvancements.onStreamStarted(player);
         if (fromWatching) LiveTvAdvancements.onTookOverFromTv(player);
         ServerLevel level = player.serverLevel();
@@ -392,6 +396,8 @@ public final class LiveFeedEvents {
         // A pending wearer (still claiming, or watching while deciding on a takeover) ends the same way:
         // taking the Live Eye off burns it.
         boolean held = LiveStreamers.clearIf(server, player.getUUID());
+        ChatPlantGrower.forget(player.getUUID());
+        if (held) StreamViewerNameEvents.onStreamEnded(player.getUUID(), exit == Exit.LEFT);
         if (held) ServerLiveStatus.requestPoll(); // a second stream may have just ended: don't keep Stream 2 up on a stale answer
         if (!held && LiveStreamers.takePending(server, player.getUUID()) == null) return false;
         if (becomesTv(exit)) {

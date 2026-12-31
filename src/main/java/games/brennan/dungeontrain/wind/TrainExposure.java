@@ -84,7 +84,7 @@ public final class TrainExposure {
 
         if (!overDeck(plot, feet, e.getBbWidth() / 2.0)) return Result.NOT_ON_TRAIN;
         if (underTerrain(e)) return Result.IN_TUNNEL;
-        Result cover = carriageCover(plot, feet, e);
+        Result cover = carriageCover(plot, feet, eyeRise(e));
         if (cover != Result.EXPOSED) return cover;
         double eye = eyeRise(e);
 
@@ -115,14 +115,22 @@ public final class TrainExposure {
         LevelPlot plot = sub.getPlot();
         if (plot == null) return Result.NOT_ON_TRAIN;
         Vector3d feet = sub.logicalPose().transformPositionInverse(new Vector3d(e.getX(), e.getY() + 0.05, e.getZ()));
-        if (!overDeck(plot, feet, e.getBbWidth() / 2.0)) return Result.NOT_ON_TRAIN;
-        return carriageCover(plot, feet, e);
+        return classifyCover(plot, feet, e.getBbWidth() / 2.0, eyeRise(e));
+    }
+
+    /**
+     * {@link #classifyCover(SubLevel, Entity)} for a spot nobody stands on yet: {@code feet} in the
+     * carriage's own frame, for someone {@code halfWidth} wide each way with eyes {@code eye} above the feet.
+     */
+    public static Result classifyCover(LevelPlot plot, Vector3d feet, double halfWidth, double eye) {
+        if (!overDeck(plot, feet, halfWidth)) return Result.NOT_ON_TRAIN;
+        return carriageCover(plot, feet, eye);
     }
 
     /** Between the side walls, or something solid within {@link #COVER_SCAN} above the head: {@code UNDER_COVER}. */
-    private static Result carriageCover(LevelPlot plot, Vector3d feet, Entity e) {
+    private static Result carriageCover(LevelPlot plot, Vector3d feet, double eye) {
         if (walledIn(plot, feet)) return Result.UNDER_COVER;
-        BlockPos head = BlockPos.containing(feet.x, feet.y + eyeRise(e), feet.z);
+        BlockPos head = BlockPos.containing(feet.x, feet.y + eye, feet.z);
         for (int dy = 1; dy <= COVER_SCAN; dy++) {
             if (solid(plot, head.above(dy))) return Result.UNDER_COVER;
         }
@@ -225,8 +233,12 @@ public final class TrainExposure {
      * train's own roof can't count here. Unloaded chunks read as air.
      */
     public static boolean underTerrain(Entity e) {
-        Level level = e.level();
-        BlockPos.MutableBlockPos pos = BlockPos.containing(e.getX(), e.getEyeY(), e.getZ()).mutable();
+        return underTerrain(e.level(), e.getX(), e.getEyeY(), e.getZ());
+    }
+
+    /** {@link #underTerrain(Entity)} for eyes at a world position. */
+    public static boolean underTerrain(Level level, double x, double eyeY, double z) {
+        BlockPos.MutableBlockPos pos = BlockPos.containing(x, eyeY, z).mutable();
         for (int dy = 1; dy <= TERRAIN_COVER_SCAN; dy++) {
             pos.move(0, 1, 0);
             BlockState s = level.getBlockState(pos);
