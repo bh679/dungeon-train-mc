@@ -113,6 +113,24 @@ public final class FallingBlockAnchor {
     }
 
     /**
+     * Like {@link #anchorIfUnsupported}, but only for the loose ground materials with a real solid twin
+     * (sand, gravel, their suspicious forms, concrete powder). Anything else that can fall — pointed
+     * dripstone, anvils, scaffolding — returns {@code null} rather than turning into plain stone. Used
+     * by {@code StacksFeature}, whose towers are built from whole structure pieces that should keep
+     * their looks.
+     */
+    @Nullable
+    public static BlockState anchorLooseIfUnsupported(BlockState state, BlockState below) {
+        BlockState stable = STABLE.get(state.getBlock());
+        return stable != null && FallingBlock.isFree(below) ? stable : null;
+    }
+
+    /** True for the loose ground materials {@link #anchorLooseIfUnsupported} can anchor. */
+    public static boolean isLoose(BlockState state) {
+        return STABLE.containsKey(state.getBlock());
+    }
+
+    /**
      * Runtime anchor — checks {@link Shipyards#of(ServerLevel)} to avoid
      * overwriting ship-owned voxels. No-op when the block at {@code pos}
      * isn't a {@link FallingBlock}.
