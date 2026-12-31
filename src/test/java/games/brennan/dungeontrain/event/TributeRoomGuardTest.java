@@ -152,12 +152,22 @@ class TributeRoomGuardTest {
                 Blocks.CHISELED_BOOKSHELF, Blocks.DECORATED_POT, Blocks.CRAFTING_TABLE, Blocks.CHEST, Blocks.LEVER,
                 Blocks.STONE_BUTTON, Blocks.RED_BED, Blocks.LECTERN}) {
             var state = block.defaultBlockState();
-            assertFalse(TributeRoomGuard.blockUseAllowed(TributeRoomGuard.passage(state), TributeRoomGuard.readsLectern(state)),
+            assertFalse(TributeRoomGuard.blockUseAllowed(TributeRoomGuard.passage(state), TributeRoomGuard.readsLectern(state), false),
                 block.toString());
         }
         var withBook = Blocks.LECTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LecternBlock.HAS_BOOK, true);
         assertTrue(TributeRoomGuard.readsLectern(withBook));
         assertFalse(TributeRoomGuard.readsLectern(Blocks.LECTERN.defaultBlockState()), "an empty lectern takes a book: refused");
+    }
+
+    @Test
+    void onlyTheOwnerSwitchesATv() {
+        assertTrue(TributeRoomGuard.switchesTv(true, true, false), "the owner, at any TV in their room");
+        assertFalse(TributeRoomGuard.switchesTv(false, true, false), "somebody else's room");
+        assertFalse(TributeRoomGuard.switchesTv(true, false, false), "not a TV");
+        assertFalse(TributeRoomGuard.switchesTv(true, true, true), "sneaking could take the cassette out");
+        assertTrue(TributeRoomGuard.blockUseAllowed(false, false, true));
+        assertFalse(TributeRoomGuard.blockUseAllowed(false, false, false));
     }
 
     @Test
