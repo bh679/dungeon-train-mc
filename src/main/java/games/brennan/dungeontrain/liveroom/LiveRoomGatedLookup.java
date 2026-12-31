@@ -42,6 +42,8 @@ public final class LiveRoomGatedLookup implements LiveRoomLookup {
     private final String room;
     private final Supplier<LiveRoomGates.Verdict> gate;
     private final LiveRoomListener listener;
+    /** Opens the next lookup for this room, already inside. Null: this lookup cannot look again. */
+    private final Supplier<LiveRoomLookup> restart;
     private final LiveRoomListener forwarding = new Forwarding();
 
     private LiveRoomLookup inner;
@@ -53,15 +55,28 @@ public final class LiveRoomGatedLookup implements LiveRoomLookup {
     /** The listener has been told of a match, so it is owed {@link LiveRoomListener#onGateClosed} if the gate closes. */
     private boolean toldMatched;
     private String closedWhy = "";
+    private LiveRoomLookup next;
 
     /**
      * @param room for logs
      * @param gate the world's rules, read afresh on every call: the riders with the train right now
      */
     public LiveRoomGatedLookup(String room, Supplier<LiveRoomGates.Verdict> gate, LiveRoomListener listener) {
+        this(room, gate, listener, null);
+    }
+
+    /** @param restart for {@link #again}: open a new lookup for this room, same listener, already inside */
+    public LiveRoomGatedLookup(String room, Supplier<LiveRoomGates.Verdict> gate, LiveRoomListener listener,
+                               Supplier<LiveRoomLookup> restart) {
         this.room = room;
         this.gate = gate;
         this.listener = listener;
+        this.restart = restart;
+    }
+
+    /** Is a player inside the room, as far as this lookup was told? */
+    public boolean isInside() {
+        return inside;
     }
 
     /** Begin. Call once, right after making it, having just asked the gate. */
@@ -124,6 +139,13 @@ public final class LiveRoomGatedLookup implements LiveRoomLookup {
         cancelled = true;
         allowed = false;
         if (inner != null) inner.cancel();
+    }
+
+    @Override public LiveRoomLookup again() {
+        if (next != null) return next;
+        if (restart == null || state() != State.PEER_GONE) return this;
+        next = restart.get();
+        return next;
     }
 
     /** True when the world may still look. On a no, this lookup is closed before it returns. */

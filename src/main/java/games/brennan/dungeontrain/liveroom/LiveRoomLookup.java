@@ -51,4 +51,15 @@ public interface LiveRoomLookup {
 
     /** Stop looking, or leave the match. No listener call follows. Safe to call twice. */
     void cancel();
+
+    /**
+     * Look again, for a room whose match has ended while a player is still inside it: without this
+     * nobody can join them again. Only after {@link State#PEER_GONE}. It opens a fresh lookup for the same
+     * room with the same listener, already marked inside, and returns it; asked twice, it returns that
+     * same one. In any other state nothing is sent and this lookup itself comes back: a lookup or a
+     * match that is still open must never be looked for again, because the relay would end it.
+     */
+    default LiveRoomLookup again() {
+        return this;
+    }
 }

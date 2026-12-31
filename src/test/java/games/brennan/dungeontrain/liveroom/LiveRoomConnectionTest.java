@@ -48,7 +48,17 @@ class LiveRoomConnectionTest {
     }
 
     private static LiveRoomRequest request(String room, boolean allowed, String ticket) {
-        return new LiveRoomRequest(room, "test-build", LiveRoomStrength.carriage(10), List.of(UUID.randomUUID()), ticket, () -> allowed);
+        return request(room, StubRelay.FIT, false, allowed, ticket);
+    }
+
+    /** A Ranked world, each call a different player. */
+    private static LiveRoomRequest request(String room, LiveRoomFit fit, boolean inside) {
+        return request(room, fit, inside, true, "dtr1.player-" + UUID.randomUUID());
+    }
+
+    private static LiveRoomRequest request(String room, LiveRoomFit fit, boolean inside, boolean allowed, String ticket) {
+        return new LiveRoomRequest(room, "test-build", fit, LiveRoomStrength.carriage(10), List.of(UUID.randomUUID()), ticket,
+            inside, () -> allowed);
     }
 
     /** Drain both, as two server threads would each tick, until {@code done} or 10 s. */
@@ -71,11 +81,13 @@ class LiveRoomConnectionTest {
             Heard heardA = new Heard();
             Heard heardB = new Heard();
             LiveRoomLookup first = a.lookup(request("garden", true), heardA);
+            first.inside(true);
             assertTrue(until(() -> heardA.states.contains(State.NOBODY_YET), a),
                 "the first world is told nobody yet; link: " + a.status() + ", loopback " + InetAddress.getLoopbackAddress());
-            LiveRoomLookup second = b.lookup(request("garden", true), heardB);
+            // A different room: any room can be joined, as long as a copy of it fits.
+            LiveRoomLookup second = b.lookup(request("library", true), heardB);
             assertTrue(until(() -> first.state().matched() && second.state().matched(), a, b), "both are matched");
-            assertEquals(State.MATCHED_HOST, first.state(), "the one that waited is the host");
+            assertEquals(State.MATCHED_HOST, first.state(), "the world that is inside its room is the host");
             assertEquals(State.MATCHED_JOINER, second.state());
             assertEquals(1, first.session().peers().size(), "each is told who the other is");
             assertEquals(0, first.session().side());
@@ -99,14 +111,17 @@ class LiveRoomConnectionTest {
             LiveRoomSession joinerSession = second.session();
             joinerSession.leave();
             assertTrue(until(() -> first.state() == State.PEER_GONE, a, b), "the host is told the joiner left");
-            assertFalse(first.reason().isEmpty());
+            assertEquals("the other side left", first.reason(), "the relay took the LEAVE: it ended with the joiner's side key");
 
-            RoomResult hostAccount = new RoomResult(30, 2, 0, RoomResult.ME, RoomResult.NOBODY, 10, 1, 0);
-            RoomResult joinerAccount = new RoomResult(30, 1, 0, RoomResult.THEM, RoomResult.NOBODY, 12, 2, 0);
+            RoomResult hostAccount = new RoomResult(30, 2, 0, RoomResult.ME, RoomResult.NOBODY, 10, 1, 0, false, false);
+            RoomResult joinerAccount = new RoomResult(30, 1, 0, RoomResult.THEM, RoomResult.NOBODY, 12, 2, 0, false, false);
             hostSession.sendResult(hostAccount);
             joinerSession.sendResult(joinerAccount);
             assertTrue(until(() -> relay.results.size() >= 2, a, b), "both hand in their account of the room");
             assertTrue(relay.results.contains(hostAccount) && relay.results.contains(joinerAccount));
+            assertEquals(0, relay.dropped.get(), "every LEAVE and RESULT ended with its own side's key");
+            assertTrue(until(() -> a.status().contains("results taken 1") && b.status().contains("results taken 1"), a, b),
+                "each world heard the relay take its result: " + a.status() + " / " + b.status());
         }
     }
 
@@ -195,6 +210,94 @@ class LiveRoomConnectionTest {
             });
             assertTrue(until(() -> seen.contains(State.NOBODY_YET), connection));
             assertEquals(State.NOBODY_YET, lookup.state());
+        }
+    }
+
+    /** Both keep looking for a while and neither is matched. */
+    private static void assertNeverMeet(LiveRoomConnection a, LiveRoomLookup one, LiveRoomConnection b, LiveRoomLookup two)
+        throws InterruptedException {
+        assertTrue(until(() -> one.state() == State.NOBODY_YET && two.state() == State.NOBODY_YET, a, b));
+        Thread.sleep(1_500);
+        a.drain();
+        b.drain();
+        assertEquals(State.NOBODY_YET, one.state());
+        assertEquals(State.NOBODY_YET, two.state());
+    }
+
+    @Test
+    @DisplayName("two worlds both outside their rooms are never matched, nor two both inside")
+    void oneInsideOneOutside() throws Exception {
+        try (StubRelay relay = new StubRelay();
+             LiveRoomConnection a = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()));
+             LiveRoomConnection b = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()))) {
+            LiveRoomLookup one = a.lookup(request("garden", StubRelay.FIT, false), new Heard());
+            LiveRoomLookup two = b.lookup(request("garden", StubRelay.FIT, false), new Heard());
+            assertNeverMeet(a, one, b, two);
+            one.inside(true);
+            assertTrue(until(() -> one.state() == State.MATCHED_HOST && two.state() == State.MATCHED_JOINER, a, b),
+                "one steps inside: its next LOOK says so, and they meet");
+        }
+        try (StubRelay relay = new StubRelay();
+             LiveRoomConnection a = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()));
+             LiveRoomConnection b = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()))) {
+            // Inside from the very first LOOK, so there is no moment when only one of them is.
+            LiveRoomLookup one = a.lookup(request("garden", StubRelay.FIT, true), new Heard());
+            LiveRoomLookup two = b.lookup(request("garden", StubRelay.FIT, true), new Heard());
+            assertNeverMeet(a, one, b, two);
+        }
+    }
+
+    @Test
+    @DisplayName("worlds whose carriage size or block list differ are never matched")
+    void differentFitNeverMeets() throws Exception {
+        try (StubRelay relay = new StubRelay();
+             LiveRoomConnection a = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()));
+             LiveRoomConnection b = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()));
+             LiveRoomConnection c = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()))) {
+            LiveRoomLookup host = a.lookup(request("garden", new LiveRoomFit(9, 7, 7, 1), true), new Heard());
+            LiveRoomLookup wider = b.lookup(request("garden", new LiveRoomFit(9, 9, 7, 1), false), new Heard());
+            assertNeverMeet(a, host, b, wider);
+            LiveRoomLookup otherBlocks = c.lookup(request("garden", new LiveRoomFit(9, 7, 7, 2), false), new Heard());
+            assertNeverMeet(a, host, c, otherBlocks);
+            assertEquals(State.NOBODY_YET, wider.state());
+        }
+    }
+
+    @Test
+    @DisplayName("the relay says this world is not Ranked: solo, and it stops asking")
+    void notRankedStopsLooking() throws Exception {
+        try (StubRelay relay = new StubRelay();
+             LiveRoomConnection connection = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()))) {
+            Heard heard = new Heard();
+            LiveRoomLookup lookup = connection.lookup(request("garden", true, StubRelay.NOT_RANKED_TICKET), heard);
+            assertTrue(until(() -> lookup.state() == State.SOLO, connection));
+            assertTrue(lookup.reason().contains("not Ranked"), lookup.reason());
+            String then = connection.status();
+            Thread.sleep(1_500);
+            assertEquals(then, connection.status(), "nothing more is sent");
+        }
+    }
+
+    @Test
+    @DisplayName("after the other side leaves, a host still inside looks again and a third world joins it")
+    void hostIsJoinedAgain() throws Exception {
+        try (StubRelay relay = new StubRelay();
+             LiveRoomConnection a = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()));
+             LiveRoomConnection b = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()));
+             LiveRoomConnection c = new LiveRoomConnection(new LiveRoomRelayAddress("127.0.0.1", relay.port()))) {
+            LiveRoomRequest hostRequest = request("garden", StubRelay.FIT, true);
+            LiveRoomLookup host = a.lookup(hostRequest, new Heard());
+            LiveRoomLookup firstGuest = b.lookup(request("library", StubRelay.FIT, false), new Heard());
+            assertTrue(until(() -> host.state() == State.MATCHED_HOST && firstGuest.state() == State.MATCHED_JOINER, a, b));
+            firstGuest.session().leave();
+            assertTrue(until(() -> host.state() == State.PEER_GONE, a, b));
+
+            LiveRoomLookup again = a.lookup(hostRequest, new Heard());
+            LiveRoomLookup secondGuest = c.lookup(request("cellar", StubRelay.FIT, false), new Heard());
+            assertTrue(until(() -> again.state() == State.MATCHED_HOST && secondGuest.state() == State.MATCHED_JOINER, a, c),
+                "the new look went out already inside, so the host hosts again");
+            assertEquals(State.PEER_GONE, host.state(), "the ended lookup stays ended");
+            assertEquals(0, relay.dropped.get());
         }
     }
 }

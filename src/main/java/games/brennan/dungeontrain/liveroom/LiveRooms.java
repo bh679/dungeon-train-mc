@@ -8,9 +8,16 @@ import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.event.ContentModeMirror;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.train.CarriageDims;
+import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -66,13 +73,18 @@ public final class LiveRooms {
     private static final List<LiveRoomTicketedLookup> TICKETED = new ArrayList<>();
     /** Made on the first fetch: a world that never looks never opens an HTTP client. Server thread only. */
     private static LiveRoomTicketFetcher tickets;
+    /** {@link #blockList()}, once worked out. */
+    private static volatile Integer blockList;
 
     private LiveRooms() {}
 
     /**
-     * Look for another world stamping the same room.
+     * Look for another world to share a room with. Any room can be joined: two worlds are paired when
+     * a room copy from one fits the other (same carriage size, same block list), whatever their rooms.
+     * After a match ends with a player still inside, {@link LiveRoomLookup#again} makes the room
+     * joinable once more.
      *
-     * @param room     the room's name
+     * @param room     the room's name, for logs
      * @param riders   everyone with the train right now; their order is their pose slot, 0 first. Asked
      *                 again every server tick while the lookup or its match is open, so a rider who joins
      *                 or leaves the train is seen by the gate
@@ -80,18 +92,28 @@ public final class LiveRooms {
      */
     public static LiveRoomLookup lookup(String room, Supplier<List<ServerPlayer>> riders, LiveRoomStrength strength,
                                         LiveRoomListener listener) {
+        return begin(room, riders, strength, listener, false);
+    }
+
+    /** @param inside a player is already in the room: true only for {@link LiveRoomLookup#again} */
+    private static LiveRoomLookup begin(String room, Supplier<List<ServerPlayer>> riders, LiveRoomStrength strength,
+                                        LiveRoomListener listener, boolean inside) {
         Optional<LiveRoomRelayAddress> relay = relay();
         List<ServerPlayer> aboard = now(riders);
         LiveRoomGates.Verdict verdict = gate(aboard, relay.isPresent());
         if (!verdict.allowed()) return solo(room, verdict.why(), listener);
         OPEN.removeIf(LiveRoomGatedLookup::over);
         if (!OPEN.isEmpty()) return solo(room, "another lookup is already open", listener);
-        LiveRoomGatedLookup gated = new LiveRoomGatedLookup(room, () -> gate(now(riders), relay().isPresent()), listener);
+        LiveRoomGatedLookup gated = new LiveRoomGatedLookup(room, () -> gate(now(riders), relay().isPresent()), listener,
+            () -> begin(room, riders, strength, listener, true));
+        gated.inside(inside);
+        LiveRoomFit fit = fit(aboard.get(0));
         // A dev run may be handed a ticket (LiveRoomTicket); otherwise the world fetches its own.
         Optional<String> handed = LiveRoomTicket.fromEnvironment();
         if (handed.isPresent()) {
             OPEN.add(gated);
-            return gated.start((allowed, to) -> open(relay.get(), room, aboard, strength, handed.get(), allowed, to));
+            return gated.start((allowed, to) -> open(relay.get(), room, aboard, fit, strength, handed.get(),
+                gated.isInside(), allowed, to));
         }
         // Only a player's own game can prove who they are, so the ticket is the host's.
         Optional<ServerPlayer> host = aboard.stream()
@@ -100,7 +122,7 @@ public final class LiveRooms {
         if (host.isEmpty()) return solo(room, "the world's host is not with the train", listener);
         OPEN.add(gated);
         return gated.start((allowed, to) -> {
-            LiveRoomTicketedLookup ticketed = ticketed(relay.get(), room, riders, strength, host.get(), gated, allowed, to);
+            LiveRoomTicketedLookup ticketed = ticketed(relay.get(), room, riders, fit, strength, host.get(), gated, allowed, to);
             TICKETED.add(ticketed);
             return ticketed.start();
         });
@@ -120,20 +142,50 @@ public final class LiveRooms {
     }
 
     /** Start the real lookup. Server thread. */
-    private static LiveRoomLookup open(LiveRoomRelayAddress relay, String room, List<ServerPlayer> riders,
-                                       LiveRoomStrength strength, String ticket, BooleanSupplier allowed,
+    private static LiveRoomLookup open(LiveRoomRelayAddress relay, String room, List<ServerPlayer> riders, LiveRoomFit fit,
+                                       LiveRoomStrength strength, String ticket, boolean inside, BooleanSupplier allowed,
                                        LiveRoomListener listener) {
         if (connection == null) {
             connection = new LiveRoomConnection(relay);
             LOGGER.info("[DungeonTrain] Live room: link to the relay started");
         }
-        return connection.lookup(new LiveRoomRequest(room, DungeonTrainNet.PROTOCOL_VERSION, strength,
-            riders.stream().map(ServerPlayer::getUUID).toList(), ticket, allowed), listener);
+        return connection.lookup(new LiveRoomRequest(room, DungeonTrainNet.PROTOCOL_VERSION, fit, strength,
+            riders.stream().map(ServerPlayer::getUUID).toList(), ticket, inside, allowed), listener);
+    }
+
+    /** What a room copy must match to fit this rider's world: its carriage size and its block list. */
+    private static LiveRoomFit fit(ServerPlayer rider) {
+        CarriageDims dims = DungeonTrainWorldData.get(rider.getServer().overworld()).dims();
+        return new LiveRoomFit(dims.length(), dims.width(), dims.height(), blockList());
+    }
+
+    /**
+     * {@link LiveRoomBlockList#hash} of every block this game knows. Worked out once: the block list
+     * cannot change while the game runs.
+     */
+    private static int blockList() {
+        Integer known = blockList;
+        if (known != null) return known;
+        List<String> lines = new ArrayList<>();
+        for (Block block : BuiltInRegistries.BLOCK) {
+            Map<String, List<String>> properties = new HashMap<>();
+            for (Property<?> property : block.getStateDefinition().getProperties()) {
+                properties.put(property.getName(), valueNames(property));
+            }
+            lines.add(LiveRoomBlockList.line(BuiltInRegistries.BLOCK.getKey(block).toString(), properties));
+        }
+        int hash = LiveRoomBlockList.hash(lines);
+        blockList = hash;
+        return hash;
+    }
+
+    private static <T extends Comparable<T>> List<String> valueNames(Property<T> property) {
+        return property.getPossibleValues().stream().map(property::getName).toList();
     }
 
     /** A lookup that fetches the host's ticket from the website relay, then looks, and keeps the ticket fresh. */
     private static LiveRoomTicketedLookup ticketed(LiveRoomRelayAddress relay, String room, Supplier<List<ServerPlayer>> riders,
-                                                   LiveRoomStrength strength, ServerPlayer host, LiveRoomGatedLookup gated,
+                                                   LiveRoomFit fit, LiveRoomStrength strength, ServerPlayer host, LiveRoomGatedLookup gated,
                                                    BooleanSupplier allowed, LiveRoomListener listener) {
         String baseUrl = DungeonTrain.relayBaseUrl();
         UUID uuid = host.getUUID();
@@ -144,7 +196,7 @@ public final class LiveRooms {
         };
         LiveRoomTicketedLookup.Link link = new LiveRoomTicketedLookup.Link() {
             @Override public LiveRoomLookup open(String ticket, LiveRoomListener to) {
-                return LiveRooms.open(relay, room, now(riders), strength, ticket, allowed, to);
+                return LiveRooms.open(relay, room, now(riders), fit, strength, ticket, gated.isInside(), allowed, to);
             }
 
             @Override public void renew(LiveRoomLookup open, String ticket) {

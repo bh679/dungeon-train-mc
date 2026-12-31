@@ -28,6 +28,13 @@ class LiveRoomWireTest {
         return grant;
     }
 
+    /** A side key of 00..0f, as the relay's own tests use. */
+    private static byte[] key() {
+        byte[] key = new byte[LiveRoomWire.SIDE_KEY_BYTES];
+        for (int i = 0; i < key.length; i++) key[i] = (byte) i;
+        return key;
+    }
+
     private static String hex(ByteBuffer packet) {
         return HexFormat.of().formatHex(packet.array(), packet.position(), packet.limit());
     }
@@ -113,17 +120,39 @@ class LiveRoomWireTest {
     }
 
     @Test
-    @DisplayName("RESULT is the relay's 14 bytes, and RESULT_ACK reads")
+    @DisplayName("RESULT is the relay's 43 bytes: the account, the order byte, the side key; and RESULT_ACK reads")
     void result() {
-        RoomResult account = new RoomResult(60, 3, 1, RoomResult.ME, RoomResult.NOBODY, 42, 0, 0);
-        ByteBuffer packet = LiveRoomWire.result(new LiveRoomWire.Result(SESSION, 1, account));
-        assertEquals("0b0100000102030405060708003c000300010100002a00000000", hex(packet));
-        assertEquals(new LiveRoomWire.Result(SESSION, 1, account), LiveRoomWire.decode(packet));
-        RoomResult full = new RoomResult(70_000, 65_535, 2, RoomResult.THEM, RoomResult.ME, 9, 7, 8);
+        // The relay's own bytes (its test/wire.test.js): session 0x99, side 0, both order bits, key 00..0f.
+        RoomResult pinned = new RoomResult(1, 2, 3, RoomResult.ME, RoomResult.THEM, 4, 5, 6, true, true);
+        ByteBuffer relays = LiveRoomWire.result(new LiveRoomWire.Result(0x99, 0, pinned, key()));
+        assertEquals("0b0000000000000000000099" + "0001" + "0002" + "0003" + "01" + "02" + "0004" + "0005" + "0006" + "03"
+            + "000102030405060708090a0b0c0d0e0f", hex(relays));
+        assertEquals(43, relays.remaining());
+        assertEquals(new LiveRoomWire.Result(0x99, 0, pinned, key()), LiveRoomWire.decode(relays));
+
+        RoomResult account = new RoomResult(60, 3, 1, RoomResult.ME, RoomResult.NOBODY, 42, 0, 0, false, false);
+        ByteBuffer packet = LiveRoomWire.result(new LiveRoomWire.Result(SESSION, 1, account, key()));
+        assertEquals("0b0100000102030405060708003c000300010100002a0000000000" + "000102030405060708090a0b0c0d0e0f", hex(packet));
+        assertEquals(new LiveRoomWire.Result(SESSION, 1, account, key()), LiveRoomWire.decode(packet));
+        RoomResult full = new RoomResult(70_000, 65_535, 2, RoomResult.THEM, RoomResult.ME, 9, 7, 8, false, true);
         RoomResult back = assertInstanceOf(LiveRoomWire.Result.class,
-            LiveRoomWire.decode(LiveRoomWire.result(new LiveRoomWire.Result(SESSION, 0, full)))).result();
-        assertEquals(new RoomResult(65_535, 65_535, 2, RoomResult.THEM, RoomResult.ME, 9, 7, 8), back);
-        assertThrows(IllegalArgumentException.class, () -> new RoomResult(1, 0, 0, 3, 0, 0, 0, 0));
+            LiveRoomWire.decode(LiveRoomWire.result(new LiveRoomWire.Result(SESSION, 0, full, key())))).result();
+        assertEquals(new RoomResult(65_535, 65_535, 2, RoomResult.THEM, RoomResult.ME, 9, 7, 8, false, true), back);
+        RoomResult mineOnly = new RoomResult(1, 1, 1, RoomResult.ME, RoomResult.NOBODY, 1, 0, 0, true, false);
+        assertEquals("01", hex(LiveRoomWire.result(new LiveRoomWire.Result(SESSION, 0, mineOnly, key()))).substring(52, 54),
+            "bit 0 is this side's own gift-first");
+        assertEquals(mineOnly, assertInstanceOf(LiveRoomWire.Result.class,
+            LiveRoomWire.decode(LiveRoomWire.result(new LiveRoomWire.Result(SESSION, 0, mineOnly, key())))).result());
+
+        // The relay drops a result with any other order bit, a missing order byte, or a short key.
+        assertNull(LiveRoomWire.decode(packet("0b0000000000000000000099" + "0001000200030102000400050006" + "04"
+            + "000102030405060708090a0b0c0d0e0f")), "an unknown order bit");
+        assertNull(LiveRoomWire.decode(packet("0b0000000000000000000099" + "0001000200030102000400050006"
+            + "000102030405060708090a0b0c0d0e0f")), "the 42 bytes of relay v0.04, with no order byte");
+        assertNull(LiveRoomWire.decode(packet("0b0000000000000000000099" + "0001000200030102000400050006" + "03")), "no side key");
+        assertThrows(IllegalArgumentException.class,
+            () -> LiveRoomWire.result(new LiveRoomWire.Result(SESSION, 0, account, new byte[15])));
+        assertThrows(IllegalArgumentException.class, () -> new RoomResult(1, 0, 0, 3, 0, 0, 0, 0, false, false));
         LiveRoomWire.ResultAck ack = new LiveRoomWire.ResultAck(SESSION, 1);
         assertEquals(ack, LiveRoomWire.decode(LiveRoomWire.resultAck(ack)));
     }
@@ -133,9 +162,13 @@ class LiveRoomWireTest {
     void smallPackets() {
         assertEquals(new LiveRoomWire.Ping(0x1122334455667788L), LiveRoomWire.decode(LiveRoomWire.ping(0x1122334455667788L)));
         assertEquals(new LiveRoomWire.Pong(-5L, 3), LiveRoomWire.decode(LiveRoomWire.pong(-5L, 3)));
-        LiveRoomWire.Leave leave = new LiveRoomWire.Leave(99, 1);
+        // The relay's own bytes (its test/wire.test.js): session 0x99, side 1, key 00..0f.
+        LiveRoomWire.Leave leave = new LiveRoomWire.Leave(0x99, 1, key());
+        assertEquals("080100000000000000000099" + "000102030405060708090a0b0c0d0e0f", hex(LiveRoomWire.leave(leave)));
         assertEquals(leave, LiveRoomWire.decode(LiveRoomWire.leave(leave)));
-        assertEquals(12, LiveRoomWire.leave(leave).remaining());
+        assertEquals(28, LiveRoomWire.leave(leave).remaining());
+        assertNull(LiveRoomWire.decode(packet("080100000000000000000099")), "version 1's bare LEAVE is not one any more");
+        assertThrows(IllegalArgumentException.class, () -> LiveRoomWire.leave(new LiveRoomWire.Leave(0x99, 1, new byte[4])));
         LiveRoomWire.PeerGone gone = new LiveRoomWire.PeerGone(99, LiveRoomWire.GONE_SILENT);
         assertEquals(gone, LiveRoomWire.decode(LiveRoomWire.peerGone(gone)));
     }
@@ -226,5 +259,17 @@ class LiveRoomWireTest {
         assertEquals(16, packet.remaining());
         assertEquals(LiveRoomWire.TYPE_WAITING, LiveRoomWire.typeOf(packet));
         assertEquals(-1, LiveRoomWire.typeOf(ByteBuffer.allocate(3)));
+    }
+
+    @Test
+    @DisplayName("the side key is the last 16 bytes of the 45-byte grant")
+    void sideKeyIsTheGrantsEnd() {
+        byte[] grant = grant();
+        LiveRoomWire.Matched matched = new LiveRoomWire.Matched(SESSION, 1, 0, LiveRoomWire.ROLE_HOST, 1, new byte[4], 0, 0,
+            grant, List.of());
+        assertEquals(16, matched.sideKey().length);
+        assertArrayEquals(java.util.Arrays.copyOfRange(grant, 29, 45), matched.sideKey());
+        assertEquals("Leave[session=102030405060708, side=0]", new LiveRoomWire.Leave(SESSION, 0, matched.sideKey()).toString(),
+            "a key is never printed");
     }
 }
