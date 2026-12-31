@@ -57010,8 +57010,8 @@
         "feature",
         "community"
       ],
-      "title": "Your chat can send things to your train",
-      "summary": "While you're live with the Live Eye, a flower emoji in the Live chat puts that flower on the train ahead of you, with its sender's name over it. Trees, mushrooms, lanterns, pumpkins and some animals work too, so try a few.",
+      "title": "Audience Participation",
+      "summary": "A Live Eye's viewers on TikTok, Twitch, YouTube, Kick and the website can now send the streamer decorations like flowers, plants, mushrooms, bees, bats and more by putting emojis in chat. They appear on the player's train, with the sender's name tag.",
       "highlights": [
         "Everyone can send one at a time, and another once you've passed it.",
         "Flowers left in a grave room show who left them."
@@ -57019,7 +57019,79 @@
       "date": "2026-12-30",
       "released": true,
       "released_in": "v0.3063.0",
-      "released_at": "2026-12-30T18:41:02Z"
+      "released_at": "2026-12-30T18:41:02Z",
+      "major": true,
+      "description": "A Live Eye's viewers on TikTok, Twitch, YouTube, Kick and the website can now send the streamer decorations like flowers, plants, mushrooms, bees, bats and more by putting emojis in chat.\n\nThey appear on the player's train, with the sender's name tag.\n\n- Everyone can send one at a time, and another once you've passed it.\n- Flowers left in a grave room show who left them.",
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/audience-participation.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/audience-participation.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/audience-participation.loop.mp4",
+      "video_cover": 1.2,
+      "video_captions": [
+        {
+          "until": 2.1,
+          "text": "In this modpack, players can stream"
+        },
+        {
+          "until": 3.7,
+          "text": "to the official TikTok, Twitch,"
+        },
+        {
+          "until": 4.8,
+          "text": "YouTube and Kick"
+        },
+        {
+          "until": 6.4,
+          "text": "by putting on a helmet."
+        },
+        {
+          "until": 8.8,
+          "text": "The audience can send them gifts"
+        },
+        {
+          "until": 11.0,
+          "text": "with emojis in chat"
+        }
+      ],
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/audience-participation-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/audience-participation-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/audience-participation-tiktok.mp4"
+      },
+      "bilibili": {
+        "title": {
+          "zh": "\u5730\u7262\u5217\u8f66 \u66f4\u65b0\uff1a\u89c2\u4f17\u4e92\u52a8 | \u6211\u7684\u4e16\u754c\u6a21\u7ec4",
+          "en": "Dungeon Train Update: Audience Participation | Minecraft Mod"
+        },
+        "description": {
+          "zh": "\u5728\u8fd9\u4e2a\u6574\u5408\u5305\u91cc\uff0c\u73a9\u5bb6\u6234\u4e0a\u4e00\u9876\u5934\u76d4\uff0c\u5c31\u80fd\u76f4\u64ad\u5230\u5730\u7262\u5217\u8f66\u5b98\u65b9\u7684 TikTok\u3001Twitch\u3001YouTube \u548c Kick \u9891\u9053\u3002\u73b0\u5728\uff0c\u8fd9\u4e9b\u5e73\u53f0\u548c\u5b98\u7f51\u4e0a\u7684\u89c2\u4f17\u53ea\u8981\u5728\u804a\u5929\u91cc\u53d1\u9001\u8868\u60c5\u7b26\u53f7\uff0c\u5c31\u80fd\u7ed9\u4e3b\u64ad\u9001\u53bb\u82b1\u6735\u3001\u690d\u7269\u3001\u8611\u83c7\u3001\u871c\u8702\u3001\u8759\u8760\u7b49\u5404\u79cd\u88c5\u9970\u3002\u5b83\u4eec\u4f1a\u51fa\u73b0\u5728\u73a9\u5bb6\u7684\u5217\u8f66\u4e0a\uff0c\u5e76\u5e26\u6709\u8d60\u9001\u8005\u7684\u540d\u724c\u3002\n\n\u5b8c\u6574\u66f4\u65b0\u8bf4\u660e\uff1adungeon.training/update\n\u4e0b\u8f7d\uff1a\u5728 CurseForge \u6216 Modrinth \u641c\u7d22 Dungeon Train\n\u5730\u7262\u5217\u8f66\u662f\u4e00\u4e2a Minecraft\uff08\u6211\u7684\u4e16\u754c\uff09NeoForge 1.21.1 \u6a21\u7ec4\uff1a\u5728\u4e00\u5217\u6c38\u4e0d\u505c\u6b47\u7684\u5217\u8f66\u4e0a\u5192\u9669\u3001\u641c\u522e\u3001\u751f\u5b58\u3002",
+          "en": "In this modpack, players can stream to the official TikTok, Twitch, YouTube and Kick by putting on a helmet. Viewers there and on the website can now send the streamer decorations like flowers, plants, mushrooms, bees, bats and more by putting emojis in chat. They appear on the player's train, with the sender's name tag.\n\nFull notes: dungeon.training/update\nDownload: search Dungeon Train on CurseForge or Modrinth\nDungeon Train is a Minecraft NeoForge 1.21.1 mod: loot, fight and survive aboard a train that never stops."
+        },
+        "tags": {
+          "zh": [
+            "\u6211\u7684\u4e16\u754c",
+            "Minecraft",
+            "\u6a21\u7ec4",
+            "\u5730\u7262\u5217\u8f66",
+            "\u76f4\u64ad",
+            "\u89c2\u4f17\u4e92\u52a8",
+            "\u8868\u60c5\u7b26\u53f7",
+            "\u6e38\u620f\u66f4\u65b0",
+            "NeoForge",
+            "MOD"
+          ],
+          "en": [
+            "Minecraft",
+            "mod",
+            "Dungeon Train",
+            "livestream",
+            "emoji",
+            "audience",
+            "game update",
+            "NeoForge"
+          ]
+        },
+        "by": "Claude Opus 5.6"
+      }
     },
     {
       "id": "more-stream-shots",
