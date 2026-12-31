@@ -99,7 +99,20 @@ these never affects Ranked play.
 | `spawn-monsters` | `true` | `false` ends Ranked play for the world, for good |
 | `gamemode` | `survival` | Creative or spectator as the default ends Ranked play for the world, for good |
 
+`pvp` can stay as it is: Dungeon Train already stops players hurting each other (next section).
+
 An existing world never changes type. To start over, stop the server and move the `world` folder away.
+
+## Friends can't hurt friends
+
+Everyone on a server is one party, so by default a player can't hurt, push, burn or slow another
+player, nor another player's pets, summoned mobs or converted mobs. Arrows and throws fly past them,
+blasts leave them out, and harmful potions don't take. Healing still works, and your own TNT still
+hurts you.
+
+To allow it, set `friendlyFire = true` under `[server]` in `config/dungeontrain-multiplayer-server.toml`.
+The host of a LAN world has the same file and the same setting. With `friendlyFire = true`,
+`pvp=false` in `server.properties` still stops players hurting players.
 
 ## Server Test (every server, for now)
 

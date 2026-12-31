@@ -30,8 +30,9 @@ import java.util.UUID;
  *   projectile). Explosions are let through on purpose: TNT the owner lit still hurts the pet.</li>
  * </ul>
  *
- * <p>"Pet" is any {@link OwnableEntity} ({@code TamableAnimal} and {@code AbstractHorse}). Other
- * players, mobs and the world can still hurt it.</p>
+ * <p>"Pet" is any {@link OwnableEntity} ({@code TamableAnimal} and {@code AbstractHorse}). Mobs
+ * and the world can still hurt it; other players can't unless the server allows friendly fire
+ * ({@code event/friendly/FriendlyFire}).</p>
  *
  * <p>On by default; each player can switch it off for themselves in Options &gt; Dungeon Train &gt;
  * General ({@link PetProtectionMirror}).</p>
