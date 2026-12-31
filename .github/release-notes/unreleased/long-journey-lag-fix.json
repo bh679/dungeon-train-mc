@@ -1,0 +1,19 @@
+{
+  "id": "long-journey-lag-fix",
+  "version": "0.3072.0",
+  "type": "perf",
+  "tags": [
+    "performance"
+  ],
+  "title": "Less lag on long journeys",
+  "summary": "Fixed a sudden, heavy lag spike that could hit far down the line. It applies to places you haven't visited yet.",
+  "highlights": [],
+  "addresses": [
+    "lag"
+  ],
+  "pr": 4002,
+  "date": "2026-12-31",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
