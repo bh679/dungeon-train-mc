@@ -13,7 +13,14 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * room on a relay, says a line once matched, prints what it hears, and exits 0 when it has both been
  * matched and heard the other side.
  *
- * <pre>java … LiveRoomProbe &lt;host:port&gt; &lt;room&gt; &lt;name&gt; &lt;ticket | ticket relay URL&gt; [inside]</pre>
+ * <pre>java … LiveRoomProbe &lt;host:port&gt; &lt;room&gt; &lt;name&gt; &lt;ticket | ticket relay URL&gt; [inside]
+ *     [freeplay-after=&lt;ms&gt;] [alone-for=&lt;ms&gt;]</pre>
+ *
+ * <p>{@code freeplay-after}: this world turns Free Play that long after it starts, as a rider's run
+ * would mid-look. {@code alone-for}: this world expects no match; it exits 0 when it was never matched
+ * (and, with {@code freeplay-after}, was told the gate closed) by then.</p>
+ *
+ * <p>Every lookup is gated as the game's are ({@link LiveRoomGatedLookup}), ticked each pass of the loop.</p>
  *
  * <p>Handed a ticket, it looks with it. Handed an {@code http://…} address instead, it fetches its own
  * from there first, with the same code the game uses ({@link LiveRoomTicketedLookup}).</p>
@@ -33,7 +40,17 @@ public final class LiveRoomProbe {
         String room = args[1];
         String name = args[2];
         String ticketOrUrl = args[3];
-        boolean inside = args.length > 4 && args[4].equals("inside");
+        boolean inside = false;
+        long freePlayAfter = -1;
+        long aloneFor = -1;
+        for (int i = 4; i < args.length; i++) {
+            if (args[i].equals("inside")) inside = true;
+            else if (args[i].startsWith("freeplay-after=")) freePlayAfter = Long.parseLong(args[i].substring(15));
+            else if (args[i].startsWith("alone-for=")) aloneFor = Long.parseLong(args[i].substring(10));
+        }
+        long startedAt = System.currentTimeMillis();
+        long freePlayAt = freePlayAfter < 0 ? Long.MAX_VALUE : startedAt + freePlayAfter;
+        boolean[] matched = {false};
         boolean[] heard = {false};
         boolean[] said = {false};
         LiveRoomConnection connection = new LiveRoomConnection(relay);
@@ -43,6 +60,7 @@ public final class LiveRoomProbe {
                 String why = changed.reason().isEmpty() ? "" : " (" + changed.reason() + ")";
                 System.out.println(name + " STATE " + changed.state() + why);
                 if (changed.state().matched()) {
+                    matched[0] = true;
                     System.out.println(name + " PEERS " + changed.session().peers().stream()
                         .map(peer -> peer.name()).toList());
                 }
@@ -55,36 +73,41 @@ public final class LiveRoomProbe {
                 }
             }
         };
+        // This world's rules: Ranked, until the moment it is told to turn Free Play.
+        LiveRoomGatedLookup gated = new LiveRoomGatedLookup(room, () -> System.currentTimeMillis() >= freePlayAt
+            ? LiveRoomGates.Verdict.FREE_PLAY : LiveRoomGates.Verdict.ALLOWED, listener);
         LiveRoomTicketedLookup.Link link = new LiveRoomTicketedLookup.Link() {
             @Override public LiveRoomLookup open(String ticket, LiveRoomListener to) {
-                return connection.lookup(new LiveRoomRequest(room, "probe-build", false, 1, List.of(UUID.randomUUID()), ticket), to);
+                return connection.lookup(new LiveRoomRequest(room, "probe-build", LiveRoomStrength.carriage(1),
+                    List.of(UUID.randomUUID()), ticket, gated::allowed), to);
             }
 
             @Override public void renew(LiveRoomLookup open, String ticket) { connection.renew(open, ticket); }
 
             @Override public boolean ticketRanOut(LiveRoomLookup ended) { return connection.ticketRanOut(ended); }
         };
-        LiveRoomTicketedLookup ticketed = null;
-        LiveRoomLookup lookup;
+        LiveRoomTicketedLookup[] ticketed = {null};
+        LiveRoomLookup lookup = gated;
         if (ticketOrUrl.startsWith("http://") || ticketOrUrl.startsWith("https://")) {
             LiveRoomTicketFetcher fetcher = LiveRoomTicketFetcher.overHttp();
             UUID player = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
-            ticketed = new LiveRoomTicketedLookup(room,
+            gated.start((allowed, to) -> ticketed[0] = new LiveRoomTicketedLookup(room,
                 wanted -> fetcher.fetch(ticketOrUrl, player, name, refused -> CompletableFuture.completedFuture("probe-proof"), wanted),
-                () -> null, link, server::add, System::currentTimeMillis, listener).start();
-            lookup = ticketed;
+                gated::refusal, link, server::add, System::currentTimeMillis, to).start());
         } else {
-            lookup = link.open(LiveRoomTicket.usable(ticketOrUrl).orElseThrow(() -> new IllegalArgumentException("not a ticket")), listener);
+            String ticket = LiveRoomTicket.usable(ticketOrUrl).orElseThrow(() -> new IllegalArgumentException("not a ticket"));
+            gated.start((allowed, to) -> link.open(ticket, to));
         }
         lookup.inside(inside);
-        long end = System.currentTimeMillis() + GIVE_UP_MS;
+        long end = aloneFor < 0 ? System.currentTimeMillis() + GIVE_UP_MS : startedAt + aloneFor;
         long heardAt = 0;
         LiveRoomSession session = null;
         while (System.currentTimeMillis() < end) {
             Runnable work;
             while ((work = server.poll()) != null) work.run();
-            if (ticketed != null) ticketed.tick();
             connection.drain();
+            gated.tick();
+            if (ticketed[0] != null && !ticketed[0].over()) ticketed[0].tick();
             if (lookup.state() == LiveRoomLookup.State.SOLO) break;
             if (lookup.state().matched() && !said[0]) {
                 session = lookup.session();
@@ -101,7 +124,8 @@ public final class LiveRoomProbe {
         }
         System.out.println(name + " LINK " + connection.status());
         connection.close();
-        boolean ok = heard[0] && said[0];
+        boolean ok = aloneFor < 0 ? heard[0] && said[0]
+            : !matched[0] && !heard[0] && (freePlayAfter < 0 || lookup.state() == LiveRoomLookup.State.GATE_CLOSED);
         System.out.println(name + (ok ? " OK" : " FAILED"));
         System.exit(ok ? 0 : 1);
     }

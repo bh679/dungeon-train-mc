@@ -41,10 +41,10 @@ class LiveRoomWireTest {
     @Test
     @DisplayName("LOOK is byte for byte what the relay's own code writes, and reads back whole")
     void look() {
-        LiveRoomWire.Look sent = new LiveRoomWire.Look(0x12345678, 0xCAFEBABE, 0x0BADF00D, LiveRoomWire.MODE_FREE_PLAY,
+        LiveRoomWire.Look sent = new LiveRoomWire.Look(0x12345678, 0xCAFEBABE, 0x0BADF00D,
             true, 300, 2, List.of(new LiveRoomWire.RegionPing(2, 65535), new LiveRoomWire.RegionPing(1, 12)), "dtr1.abc.def");
         ByteBuffer packet = LiveRoomWire.look(sent);
-        assertEquals("03000000000000000000000012345678cafebabe0badf00d0101012c020202ffff01000c000c647472312e6162632e646566",
+        assertEquals("03000000000000000000000012345678cafebabe0badf00d0001012c020202ffff01000c000c647472312e6162632e646566",
             hex(packet));
         assertEquals(sent, LiveRoomWire.decode(packet));
     }
@@ -52,11 +52,11 @@ class LiveRoomWireTest {
     @Test
     @DisplayName("a LOOK whose ticket would not fit in 600 bytes is refused, and its text form never shows the ticket")
     void lookLimits() {
-        LiveRoomWire.Look fits = new LiveRoomWire.Look(1, 2, 3, 0, false, 4, 1, List.of(), "t".repeat(600 - 12 - 20));
+        LiveRoomWire.Look fits = new LiveRoomWire.Look(1, 2, 3, false, 4, 1, List.of(), "t".repeat(600 - 12 - 20));
         assertEquals(600, LiveRoomWire.look(fits).remaining());
-        LiveRoomWire.Look over = new LiveRoomWire.Look(1, 2, 3, 0, false, 4, 1, List.of(), "t".repeat(600 - 12 - 19));
+        LiveRoomWire.Look over = new LiveRoomWire.Look(1, 2, 3, false, 4, 1, List.of(), "t".repeat(600 - 12 - 19));
         assertThrows(IllegalArgumentException.class, () -> LiveRoomWire.look(over));
-        assertFalse(new LiveRoomWire.Look(1, 2, 3, 0, false, 4, 1, List.of(), "dtr1.secret").toString().contains("secret"));
+        assertFalse(new LiveRoomWire.Look(1, 2, 3, false, 4, 1, List.of(), "dtr1.secret").toString().contains("secret"));
     }
 
     @Test

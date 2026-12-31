@@ -266,4 +266,47 @@ class LiveRoomTicketFetcherTest {
         rig.answers.add(OK);
         assertNotSame(first, rig.fetch());
     }
+
+    @Test
+    @DisplayName("two lookups share one fetch: the first no longer wanting it does not stop the second getting its ticket")
+    void sharedFetchKeepsEachAskersOwnWish() {
+        Rig rig = new Rig();
+        rig.answers.add(UNAVAILABLE);
+        rig.answers.add(OK);
+        boolean[] firstWants = {true};
+        boolean[] secondWants = {true};
+        CompletableFuture<Outcome> first = rig.fetcher.fetch(BASE, HOST, "Host",
+            refused -> CompletableFuture.completedFuture(rig.proof), () -> firstWants[0]);
+        CompletableFuture<Outcome> second = rig.fetcher.fetch(BASE, HOST, "Host",
+            refused -> CompletableFuture.completedFuture(rig.proof), () -> secondWants[0]);
+        assertSame(first, second, "one fetch for both");
+        assertEquals(1, rig.urls.size());
+
+        firstWants[0] = false;   // the first lookup was cancelled; the second is still waiting
+        rig.fire();
+        assertEquals(2, rig.urls.size(), "asked again for the one who still wants it");
+        assertTrue(second.join().issued(), second.join().why());
+    }
+
+    @Test
+    @DisplayName("a shared fetch stops only when none of its askers wants it, and a later asker starts a new one")
+    void sharedFetchStopsWhenNobodyWantsIt() {
+        Rig rig = new Rig();
+        rig.answers.add(UNAVAILABLE);
+        boolean[] wants = {true, true};
+        CompletableFuture<Outcome> first = rig.fetcher.fetch(BASE, HOST, "Host",
+            refused -> CompletableFuture.completedFuture(rig.proof), () -> wants[0]);
+        rig.fetcher.fetch(BASE, HOST, "Host", refused -> CompletableFuture.completedFuture(rig.proof), () -> wants[1]);
+        wants[0] = false;
+        wants[1] = false;
+        rig.fire();
+        assertEquals("nobody is waiting for it any more", first.join().why());
+        assertEquals(1, rig.urls.size(), "no further call");
+
+        rig.answers.add(OK);
+        CompletableFuture<Outcome> later = rig.fetch();
+        assertNotSame(first, later);
+        assertTrue(later.join().issued());
+        assertEquals(2, rig.urls.size());
+    }
 }

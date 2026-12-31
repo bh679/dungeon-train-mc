@@ -185,7 +185,11 @@ final class LiveRoomLink {
         repeatResults(now);
         switch (phase) {
             case LOOKING -> {
-                if (ensureOpen(now) && now >= nextLookAt) sendLook(now);
+                if (ensureOpen(now) && now >= nextLookAt) {
+                    // A world that may no longer look sends nothing; the server thread cancels this lookup on its next tick.
+                    if (lookup.request.allowed().getAsBoolean()) sendLook(now);
+                    else nextLookAt = now + LOOK_EVERY_MS;
+                }
             }
             case ARRIVING -> {
                 if (!transport.isOpen()) {
@@ -242,7 +246,7 @@ final class LiveRoomLink {
         ByteBuffer packet;
         try {
             packet = LiveRoomWire.look(new LiveRoomWire.Look(lookup.id, request.buildKey(), request.roomKey(),
-                request.mode(), lookup.inside, request.carriage(), request.partySize(), List.of(), lookup.ticket));
+                lookup.inside, lookup.carriage, request.partySize(), List.of(), lookup.ticket));
         } catch (IllegalArgumentException tooBig) {
             stopLooking("the room ticket is too long to send");
             return;
@@ -335,8 +339,9 @@ final class LiveRoomLink {
     private void onMatched(LiveRoomWire.Matched matched, long now) {
         if (session != null && matched.session() == session.id) return;   // a repeat
         InetSocketAddress relay = relayOf(matched);
-        if (phase != Phase.LOOKING || matched.lookId() != lookup.id) {
-            // A match for a lookup that was cancelled, or an older one: nobody here is coming, so say so.
+        if (phase != Phase.LOOKING || matched.lookId() != lookup.id || !lookup.request.allowed().getAsBoolean()) {
+            // A match for a lookup that was cancelled, an older one, or a world that may no longer share
+            // a room: nobody here is coming, so say so.
             if (relay != null) {
                 repeat(matched.session(), relay, LEAVE_REPEATS, List.of(
                     LiveRoomWire.hello(new LiveRoomWire.Hello(matched.session(), matched.side(), matched.grant())),
@@ -675,6 +680,8 @@ final class LiveRoomLink {
         final LiveRoomRequest request;
         final LiveRoomListener listener;
         final int id;
+        /** The look's {@code carriage}: {@link LiveRoomStrength}, read once, by the thread that opened the lookup. */
+        final int carriage;
         volatile boolean inside;
         volatile State state = State.LOOKING;
         volatile String reason = "";
@@ -691,6 +698,7 @@ final class LiveRoomLink {
             this.request = request;
             this.listener = listener;
             this.id = id;
+            this.carriage = request.strength().now();
             this.ticket = request.ticket();
         }
 
