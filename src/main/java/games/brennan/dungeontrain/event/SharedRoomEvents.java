@@ -291,6 +291,8 @@ public final class SharedRoomEvents {
             SharedRoomRegistry.relocate(pairKey, roomOrigin);
             return;
         }
+        // A room copied from another world is that world's: it is not registered to drift from here.
+        if (games.brennan.dungeontrain.portal.PortalTurnedCopies.isCopy(level, pairKey)) return;
         if (!SharedCarriageGate.canDiscover()) return;
         // Same gate the planner used — mode, author's setting, test rig and the drift roll.
         if (!games.brennan.dungeontrain.portal.PortalRoomDriftPlanner.driftsHere(level, pairKey, structure.settings())) return;
