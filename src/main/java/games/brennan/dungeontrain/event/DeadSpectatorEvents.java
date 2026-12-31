@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.event;
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.player.SharedRun;
+import games.brennan.dungeontrain.player.leave.LeftBodySpawner;
 import games.brennan.dungeontrain.player.spectate.DeadSpectators;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
@@ -138,7 +139,8 @@ public final class DeadSpectatorEvents {
             Entity target = DeadSpectators.nearest(player, watchable);
             if (target == null) continue;
             boolean same = target.level() == player.level();
-            if (DeadSpectators.strayed(same, same ? target.distanceToSqr(player) : 0.0)) {
+            double leash = DeadSpectators.leashFor(LeftBodySpawner.isBody(target));
+            if (DeadSpectators.strayed(same, same ? target.distanceToSqr(player) : 0.0, leash)) {
                 DeadSpectators.watch(player, target);
             }
             // The first camera message can reach a client before it knows the player it names
