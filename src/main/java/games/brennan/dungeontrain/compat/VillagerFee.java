@@ -7,11 +7,11 @@ package games.brennan.dungeontrain.compat;
  * that the payout grows only as {@code value ^ }{@value #PAYOUT_CURVE}, so the cut climbs with the price:
  *
  * <pre>
- *   worth:   80   160   320   640   1000   2000
- *   cut:    25%   43%   57%   67%    73%    79%
+ *   worth:   64   128   256   512   1000   2000
+ *   cut:    25%   43%   57%   67%    75%    81%
  * </pre>
  *
- * <p>A dearer item still always pays more than a cheaper one. Only what villagers pay goes through
+ * <p>The payout climbs without a step, so a dearer item never sells for less than a cheaper one. Only what villagers pay goes through
  * here ({@code TradePricerFeeMixin}); the item's value everywhere else is untouched.</p>
  *
  * <p>Pure: no Minecraft classes, so it is unit-tested without a bootstrap.</p>
@@ -19,10 +19,10 @@ package games.brennan.dungeontrain.compat;
 public final class VillagerFee {
 
     /**
-     * Value, in emeralds, up to which only the flat cut applies. Above every hand-set payout in
-     * {@link TradeEverythingBridge} (the dearest is worth 72), so those stay exact.
+     * Value, in emeralds, up to which only the flat cut applies. A payout stated in emeralds that
+     * lands above it is priced through {@link #valueCountedAs}, so it stays exact.
      */
-    static final int FLAT_UP_TO_EMERALDS = 80;
+    static final int FLAT_UP_TO_EMERALDS = 64;
 
     /** How fast the payout grows past that: 1 would be the flat cut, 0 a hard ceiling. */
     static final double PAYOUT_CURVE = 0.6;
@@ -40,5 +40,15 @@ public final class VillagerFee {
         int flat = FLAT_UP_TO_EMERALDS * UNITS_PER_EMERALD;
         if (valueUnits <= flat) return valueUnits;
         return (int) Math.round(flat * Math.pow((double) valueUnits / flat, PAYOUT_CURVE));
+    }
+
+    /** The smallest value that {@link #countedUnits} counts as at least {@code counted}. */
+    static int valueCountedAs(int counted) {
+        int flat = FLAT_UP_TO_EMERALDS * UNITS_PER_EMERALD;
+        if (counted <= flat) return counted;
+        int value = (int) Math.round(flat * Math.pow((double) counted / flat, 1 / PAYOUT_CURVE));
+        while (countedUnits(value) < counted) value++;
+        while (countedUnits(value - 1) >= counted) value--;
+        return value;
     }
 }

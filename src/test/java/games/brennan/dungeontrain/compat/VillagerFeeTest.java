@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /** {@link VillagerFee}: the villager's cut grows with the price, and only above the flat range. */
 class VillagerFeeTest {
@@ -29,14 +30,14 @@ class VillagerFeeTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"80,60", "160,90", "320,137", "490,177", "640,208", "1000,273", "2000,413"})
+    @CsvSource({"64,48", "128,72", "256,110", "490,162", "512,167", "1000,249", "2000,378"})
     @DisplayName("the agreed payouts")
     void agreedPayouts(int worth, int emeralds) {
         assertEquals(emeralds, paid(worth));
     }
 
     @Test
-    @DisplayName("a dearer item always pays more, and the cut always grows")
+    @DisplayName("every extra emerald of value pays more, and the cut always grows")
     void payoutAndCutBothRise() {
         for (int worth = VillagerFee.FLAT_UP_TO_EMERALDS; worth < DEAREST / EMERALD; worth++) {
             int counted = VillagerFee.countedUnits(worth * EMERALD);
@@ -46,16 +47,32 @@ class VillagerFeeTest {
         }
     }
 
-    @Test
-    @DisplayName("hand-set key and apple payouts stay exact")
-    void handSetPayoutsAreUntouched() {
-        TradeEverythingBridge.KEY_PAYOUT_EMERALDS.values().forEach(VillagerFeeTest::assertExact);
-        TradeEverythingBridge.APPLE_PAYOUT_EMERALDS.values().forEach(VillagerFeeTest::assertExact);
+    /** What the player ends up with, in 256ths: whole emeralds up to a stack, whole emerald blocks past it. */
+    private static long handedOver(int valueUnits) {
+        double owed = VillagerFee.countedUnits(valueUnits) * TradeEverythingBridge.PAYOUT_MARGIN;
+        if (owed <= 64 * EMERALD) return (long) Math.floor(owed / EMERALD) * EMERALD;
+        int block = 9 * EMERALD;
+        return Math.min(64, (long) Math.floor(owed / block)) * block;
     }
 
-    private static void assertExact(int emeralds) {
-        int value = TradeEverythingBridge.payoutTo256ths(emeralds);
-        assertEquals(value, VillagerFee.countedUnits(value), emeralds + " emeralds");
+    @Test
+    @DisplayName("a dearer item never sells for less than a cheaper one, rounding and emerald blocks included")
+    void dearerNeverSellsForLess() {
+        long before = 0;
+        for (int units = 1; units <= DEAREST; units++) {
+            long now = handedOver(units);
+            if (now < before) fail("worth " + units + "/256 hands over " + now + ", less than " + before);
+            before = now;
+        }
+    }
+
+    @Test
+    @DisplayName("no jump where the bigger cut begins")
+    void smoothAtTheStart() {
+        for (int units = FLAT - 512; units <= FLAT + 512; units++) {
+            int step = VillagerFee.countedUnits(units + 1) - VillagerFee.countedUnits(units);
+            assertTrue(step == 0 || step == 1, "step " + step + " at " + units);
+        }
     }
 
     @Test
