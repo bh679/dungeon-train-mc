@@ -57144,6 +57144,77 @@
       "released": true,
       "released_in": "v0.3069.0",
       "released_at": "2026-12-31T06:24:57Z"
+    },
+    {
+      "id": "friends-cant-hurt-friends",
+      "version": "0.3070.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer"
+      ],
+      "title": "Friends can't hurt friends",
+      "summary": "Players on the same train can no longer hurt each other, or each other's pets and summoned mobs.",
+      "highlights": [
+        "Arrows, throws and blasts leave your friends alone. Healing potions still work on them.",
+        "Server owners and LAN hosts can allow it again with friendlyFire = true in dungeontrain-multiplayer-server.toml."
+      ],
+      "pr": 4001,
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3073.0",
+      "released_at": "2026-12-31T07:50:28Z"
+    },
+    {
+      "id": "live-eye-fix-2026-12-31",
+      "version": "0.3071.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Live Eye fix",
+      "summary": "A small fix for the Live Eye.",
+      "highlights": [],
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3073.0",
+      "released_at": "2026-12-31T07:50:28Z"
+    },
+    {
+      "id": "long-journey-lag-fix",
+      "version": "0.3072.0",
+      "type": "perf",
+      "tags": [
+        "performance"
+      ],
+      "title": "Less lag on long journeys",
+      "summary": "Fixed a sudden, heavy lag spike that could hit far down the line. It applies to places you haven't visited yet.",
+      "highlights": [],
+      "addresses": [
+        "lag"
+      ],
+      "pr": 4002,
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3073.0",
+      "released_at": "2026-12-31T07:50:28Z"
+    },
+    {
+      "id": "steadier-stream-shots",
+      "version": "0.3073.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Steadier cinematic shots on streams",
+      "summary": "Outside shots on your live stream now stay up for at least 6 seconds unless a fight starts or the game slows down. After a slowdown, the next one waits longer.",
+      "highlights": [],
+      "pr": 4003,
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3073.0",
+      "released_at": "2026-12-31T07:50:28Z"
     }
   ]
 }
