@@ -1,0 +1,17 @@
+{
+  "id": "steadier-stream-shots",
+  "version": "0.3073.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "community"
+  ],
+  "title": "Steadier cinematic shots on streams",
+  "summary": "Outside shots on your live stream now stay up for at least 6 seconds unless a fight starts or the game slows down. After a slowdown, the next one waits longer.",
+  "highlights": [],
+  "pr": 4003,
+  "date": "2026-12-31",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

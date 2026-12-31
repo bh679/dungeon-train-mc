@@ -84,6 +84,8 @@ public final class CinematicProbe {
     /** The shake case climbs to the roof itself, so it need not wait for an open landing spot. */
     private static final int LANDING_TIMEOUT = SHAKE ? 1600 : 14000;
     private static final CinematicShakeMeter SHAKE_METER = new CinematicShakeMeter();
+    /** Only how soon shots end: a menu and a step inside after the minimum, a teleport, a mob and a slowdown at once. */
+    private static final boolean MINIMUM = "minimum".equals(System.getProperty(PROPERTY));
     private static ClientSubLevel insideCarriage;
     private static org.joml.Vector3d insideLocal;
     private static float outYaw = 90f;
@@ -159,6 +161,10 @@ public final class CinematicProbe {
             addApproach(s);
             return s;
         }
+        if (MINIMUM) {
+            addMinimum(s);
+            return s;
+        }
         if (WALK_ONLY) {
             s.add(new Step("live", () -> {
                 LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
@@ -205,7 +211,7 @@ public final class CinematicProbe {
         s.add(wait("after-mob-mid", 40));
         s.add(new Step("before-menu-starts", () -> { }, CinematicShotDirector::shooting, 2400));
         s.add(new Step("menu-cuts", () -> mc.setScreen(new InventoryScreen(mc.player)),
-            () -> !CinematicShotDirector.shooting(), 60));
+            () -> !CinematicShotDirector.shooting(), CinematicShotRules.MIN_SHOT + 20));
         s.add(new Step("after-menu-starts", () -> mc.setScreen(null), CinematicShotDirector::shooting, 2400));
         s.add(new Step("off-cuts", () -> LiveFeedClientConfig.setCinematicShots(CinematicShots.OFF),
             () -> !CinematicShotDirector.shooting(), 40));
@@ -243,6 +249,48 @@ public final class CinematicProbe {
             LOGGER.info("[DungeonTrain] CINEMATIC PROBE shake pacing: {}", SHAKE_METER.take());
             mc.options.keyUp.setDown(false);
         }, () -> timer > 20, 40));
+    }
+
+    /** Each case disturbs a one-second-old shot; the director logs how long the shot ran. */
+    private static void addMinimum(List<Step> s) {
+        Minecraft mc = Minecraft.getInstance();
+        s.add(new Step("live", () -> {
+            LiveFeedClientConfig.setCinematicShots(CinematicShots.OFF);
+            command("item replace entity @s armor.head with dungeontrain:live_headpiece");
+            command("dungeontrain speed 0.3");
+            CinematicShotDirector.probeSkipsLoad = true;
+        }, LiveStreamController.get()::broadcastingLive, 2400));
+        s.add(new Step("walk-to-closed-carriage", () -> strides = 0, CinematicProbe::walk, MAX_STRIDES * 20 + 100));
+        s.add(new Step("up-to-the-roof", () -> {
+            insideCarriage = CinematicShotFinder.carriageUnder(mc.level, mc.player);
+            if (insideCarriage != null) insideLocal = CinematicShotFinder.feetLocal(insideCarriage, mc.player);
+            command("tp @s ~ ~6 ~");
+            LiveFeedClientConfig.setCinematicShots(CinematicShots.HIGH);
+        }, () -> timer > 30, 60));
+        int whole = CinematicShotRules.MIN_SHOT + 20;
+        addMinimumCase(s, "menu", () -> mc.setScreen(new InventoryScreen(mc.player)), whole);
+        addMinimumCase(s, "inside", CinematicProbe::backInside, whole);
+        s.add(new Step("roof-again", () -> command("tp @s ~ ~6 ~"), () -> timer > 30, 60));
+        addMinimumCase(s, "teleport", () -> command("tp @s ~ ~20 ~"), 40);
+        s.add(new Step("landed-again", CinematicProbe::backInside, () -> timer > 30, 60));
+        s.add(new Step("roof-for-mob", () -> command("tp @s ~ ~6 ~"), () -> timer > 30, 60));
+        addMinimumCase(s, "mob", () -> {
+            keepMobs = true;
+            command("summon minecraft:zombie ~3 ~ ~ {NoAI:1b,PersistenceRequired:1b}");
+        }, 40);
+        s.add(new Step("mob-gone", () -> keepMobs = false, () -> timer > 40, 60));
+        addMinimumCase(s, "slowdown", () -> {
+            CinematicShotDirector.probeSkipsLoad = false;
+            LiveFeedClientConfig.setCinematicShots(CinematicShots.AUTO);
+            mc.options.framerateLimit().set(30);
+        }, 100);
+        s.add(new Step("done", () -> mc.options.framerateLimit().set(120), () -> true, 20));
+    }
+
+    private static void addMinimumCase(List<Step> s, String name, Runnable disturb, int timeout) {
+        s.add(new Step(name + "-shot-starts", CinematicProbe::logPlace, CinematicShotDirector::shooting, 1200));
+        s.add(wait(name + "-one-second-in", 20));
+        s.add(new Step(name + "-ends-it", disturb, () -> !CinematicShotDirector.shooting(), timeout));
     }
 
     private static void addApproach(List<Step> s) {
@@ -295,7 +343,7 @@ public final class CinematicProbe {
         s.add(new Step("menu-cuts-the-wait", () -> {
             backInside();
             mc.setScreen(new InventoryScreen(mc.player));
-        }, () -> !CinematicShotDirector.shooting(), 60));
+        }, () -> !CinematicShotDirector.shooting(), CinematicShotRules.MIN_SHOT + 20));
         s.add(new Step("done", () -> {
             mc.options.keyShift.setDown(false);
             mc.setScreen(null);
@@ -513,7 +561,7 @@ public final class CinematicProbe {
             }
             if (!mc.player.isAlive() || mc.player.getHealth() <= 0) return;
             // The train's speed is saved, and the early-shot run leaves it crawling.
-            if (APPROACH) command("dungeontrain speed 2");
+            if (APPROACH || MINIMUM) command("dungeontrain speed 2");
             if (!FIRST_BOOT_WEAK) command("dtp " + OPEN_TRACK_X);
             command("time set 1000");
             command("gamemode creative");

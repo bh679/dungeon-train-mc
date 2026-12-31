@@ -488,6 +488,7 @@ neoForge {
                 // -PcinematicProbe=rhythm: three minutes on Auto, logs the share of time in outside shots.
                 // -PcinematicProbe=approach: only shots that start before the player walks into view.
                 // -PcinematicProbe=shake: one shot standing still, then pacing; logs what tilts the picture.
+                // -PcinematicProbe=minimum: only how soon a menu, a step inside, a teleport, a mob and a slowdown end a shot.
                 // -PcinematicProbe=variety: only wide shots, one at each of several distances.
                 systemProperty 'dungeontrain.cinematicProbe', (project.property('cinematicProbe').toString() ?: 'true')
             }

@@ -37,7 +37,8 @@ import java.util.OptionalInt;
  * ({@link CinematicShotFinder}), nothing is attacking them ({@link CombatWatch}), no menu is open
  * and the game has frame rate and tick speed to spare ({@link CinematicLoadGate}). It ends when any
  * of those stops being true, or when its time is up ({@link CinematicShotRules}); then the stream
- * stays on the player's view for a while. Carriages the player has already passed
+ * stays on the player's view for a while. A menu or a hidden player ends it only once it has run
+ * {@link CinematicShotRules#MIN_SHOT}, so viewers never get a shot too short to read. Carriages the player has already passed
  * ({@link CarriageTrail}) get longer shots, more often, and so does a computer that stayed smooth
  * through its last shot ({@link CinematicHeadroom}).</p>
  *
@@ -65,6 +66,10 @@ public final class CinematicShotDirector {
     private static final int MISSED_LIMIT = 3;
     /** Walking this far along the train from where the shot was framed ends it, on whichever carriage. */
     private static final double LEASH = 16.0;
+    /** This far from where the shot was framed there is nothing left to show, minimum or not. */
+    private static final double FAR = 32.0;
+    /** Moving this far along or off the carriage in one tick is a teleport: the camera must not follow. */
+    private static final double JUMP = 8.0;
     /** A jump or the gap between carriages hides the player for less than this; longer ends the shot (1 s). */
     private static final int HIDDEN_GRACE = 20;
     /** A tree going past may hide the player for this long before the shot is cut (0.6 s). */
@@ -88,6 +93,8 @@ public final class CinematicShotDirector {
     /** Ticks in a row the running shot has been below its bar. */
     private static int slowTicks;
     private static long shotStartTick;
+    /** Where the player was last tick, in the shot's carriage's frame. */
+    @Nullable private static Vector3d lastFeet;
     private static int lowestFps;
     private static double lowestTps;
     private static CinematicHeadroom headroom = CinematicHeadroom.UNKNOWN;
@@ -146,6 +153,7 @@ public final class CinematicShotDirector {
         loadOkStreak = loadOk ? loadOkStreak + 1 : 0;
 
         if (plan != null) {
+            if (reason != null && !endsNow(reason)) reason = null;
             if (reason == null && !loadOk) reason = Cut.LOAD;
             if (reason == null) reason = shotProblem(level, player);
             if (reason == null && arriveBy == 0 && tick >= shotEndTick) reason = Cut.TIME;
@@ -205,6 +213,7 @@ public final class CinematicShotDirector {
         shotOnPassedCarriage = onPassedCarriage();
         shotEndTick = tick + CinematicShotRules.shotTicks(mode, shotOnPassedCarriage, headroom);
         shotStartTick = tick;
+        lastFeet = null;
         slowTicks = 0;
         lowestFps = Integer.MAX_VALUE;
         lowestTps = Double.MAX_VALUE;
@@ -247,8 +256,8 @@ public final class CinematicShotDirector {
         nextShotTick = tick + CinematicShotRules.waitTicks(mode, onPassedCarriage(), headroom, reason);
         if (reason == Cut.LOAD) loadOkStreak = 0;
         status = "waiting: after " + reason;
-        log("[DungeonTrain] cinematic shot cut: {}, {} frames, last draw {} ms, {} fps, {} ticks/s, lowest {} fps, {}, next in {} s",
-            reason, frames, Math.round(drawNanos / 10_000.0) / 100.0, lastFps, Math.round(lastTps * 10) / 10.0,
+        log("[DungeonTrain] cinematic shot cut: {} after {} s, {} frames, last draw {} ms, {} fps, {} ticks/s, lowest {} fps, {}, next in {} s",
+            reason, (tick - shotStartTick) / 20.0, frames, Math.round(drawNanos / 10_000.0) / 100.0, lastFps, Math.round(lastTps * 10) / 10.0,
             lowestFps, headroom, (nextShotTick - tick) / 20);
     }
 
@@ -256,7 +265,6 @@ public final class CinematicShotDirector {
     @Nullable
     private static Cut blockedBy(Minecraft mc, LocalPlayer player) {
         if (!player.isAlive() || player.isSpectator() || player.isSleeping()) return Cut.STOPPED;
-        if (mc.screen != null) return Cut.SCREEN;
         if (!CombatWatch.quiet()) return Cut.COMBAT;
         // An intro, death or arrival camera is already moving the player's own view.
         if (CinematicCameraController.isActive()) return Cut.STOPPED;
@@ -264,7 +272,14 @@ public final class CinematicShotDirector {
         if (!mc.isWindowActive() && !DungeonTrain.isDevBuild()) return Cut.STOPPED;
         // A shader pack's extra passes double with the world draw, and its effects bleed between the two.
         if (GraphicsCapabilities.shaderPackActive()) return Cut.STOPPED;
+        // Last: a new shot waits a menu out, and must still see everything above.
+        if (mc.screen != null) return Cut.SCREEN;
         return null;
+    }
+
+    /** Whether the running shot ends for {@code cut} already, or runs out its minimum first. */
+    private static boolean endsNow(Cut cut) {
+        return CinematicShotRules.endsNow(cut, tick - shotStartTick);
     }
 
     /** What is wrong with the running shot, or null. */
@@ -273,11 +288,16 @@ public final class CinematicShotDirector {
         CinematicShotFinder.Plan p = plan;
         CinematicShotCamera cam = camera;
         if (p == null || cam == null) return Cut.STOPPED;
+        if (endsNow(Cut.VIEW_BLOCKED)) cam.minimumOver();
+        // No picture at all is never waited out.
         if (CinematicStreamPass.missed() >= MISSED_LIMIT) return Cut.VIEW_BLOCKED;
         // The camera rides the carriage it was framed on, even once the player is on the next one.
         ClientSubLevel carriage = p.carriage();
         if (carriage.isRemoved()) return Cut.LEFT_SPOT;
         Vector3d feet = CinematicShotFinder.feetLocal(carriage, player);
+        boolean jumped = lastFeet != null && feet.distance(lastFeet) > JUMP;
+        lastFeet = feet;
+        if (jumped || feet.distance(p.anchorLocal()) > FAR) return Cut.LEFT_SPOT;
         double fromAnchor = Math.abs(feet.x - p.anchorLocal().x);
         if (arriveBy > 0 && tick % VIEW_CHECK_EVERY == 0 && fromAnchor <= LEASH
                 && visibleFrom(p.side(), level, player)
@@ -288,14 +308,14 @@ public final class CinematicShotDirector {
         if (waiting && tick >= arriveBy) return Cut.NO_SHOW;
         if (!waiting) {
             if (tick % FIND_EVERY == 0 && visibleFrom(p.side(), level, player)) lastVisibleTick = tick;
-            if (tick - lastVisibleTick >= HIDDEN_GRACE) return Cut.LEFT_SPOT;
+            if (tick - lastVisibleTick >= HIDDEN_GRACE && endsNow(Cut.LEFT_SPOT)) return Cut.LEFT_SPOT;
         }
         if (tick % VIEW_CHECK_EVERY != 0) return null;
-        if (!waiting && fromAnchor > LEASH) return Cut.LEFT_SPOT;
+        if (!waiting && fromAnchor > LEASH && endsNow(Cut.LEFT_SPOT)) return Cut.LEFT_SPOT;
         Vector3d lens = cam.cameraLocalNow();
         if (!CinematicShotFinder.cameraClear(level, player, carriage, lens)) return Cut.VIEW_BLOCKED;
         if (CinematicShotFinder.sightClear(level, player, carriage, waiting ? p.anchorLocal() : feet, lens)) lastSightTick = tick;
-        if (tick - lastSightTick >= SIGHT_GRACE) return Cut.VIEW_BLOCKED;
+        if (tick - lastSightTick >= SIGHT_GRACE && endsNow(Cut.VIEW_BLOCKED)) return Cut.VIEW_BLOCKED;
         return null;
     }
 
