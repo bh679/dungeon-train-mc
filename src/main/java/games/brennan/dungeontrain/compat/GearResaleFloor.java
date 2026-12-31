@@ -19,7 +19,8 @@ import java.util.Optional;
  * selling to another prints emeralds.
  *
  * <p>The floor is the item's value × Trade Everything's payout margin, rounded up to whole
- * emeralds. Past a stack it switches to emerald blocks: cost A first, then B when the offer leaves
+ * emeralds. Villagers pay less than that for dear gear ({@link VillagerFee}); the floor leaves that
+ * out on purpose, so what they sell keeps its price. Past a stack it switches to emerald blocks: cost A first, then B when the offer leaves
  * it free, then as many extra costs ({@link ExtraTradeCosts}) of a stack each as it needs. Offers
  * paid in goods are left alone.</p>
  */
