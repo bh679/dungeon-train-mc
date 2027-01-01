@@ -40,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p><b>Why this exists.</b> Sable binds an entity to a moving sub-level only through per-tick
  * hooks injected into {@code Entity.move} and {@code Entity.tick} (its collision sweep records a
  * plot position; a second hook re-anchors the entity to the sub-level's pose each tick). End
- * Crystals and hanging entities (paintings, item frames) override {@code tick()} without calling
+ * Crystals override {@code tick()} without calling
  * {@code super.tick()} and never call {@code move()} at all, so <b>none of Sable's carry hooks ever
  * run for them</b> — they sit at their spawn coordinate while the carriage drives away. The player
  * sees the crystal "left behind" by the train.</p>
@@ -75,9 +75,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * contents entities), single digits in practice and zero when no such decor exists. Entities on
  * culled carriages resolve to {@code null} and are skipped.</p>
  *
- * <p><b>Known limitation.</b> Position is corrected; a hanging entity's facing is not rotated on
- * the rare curved / reversing track sections. Trains are overwhelmingly straight-line translation,
- * so this is cosmetic.</p>
+ * <p><b>Hanging entities are not carried.</b> Item frames and paintings don't move themselves either, but
+ * Sable keeps them in the carriage's plot and draws them on the carriage from there, steady. Carrying one
+ * breaks it: it snaps to whole blocks, so it jitters as the train moves, and its wall check then reads
+ * the world beside the track, finds no wall, and drops it within 5 seconds. One that an older build
+ * carried, and saved out in the world, is put back on its wall once ({@link #onLevelTick}).</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class TrainStaticContentsCarrier {
@@ -105,8 +107,7 @@ public final class TrainStaticContentsCarrier {
      * Persistent marker written by {@link #adoptPlacedDecor} on a decoration a player hung inside a
      * carriage. Distinguishes an adopted armor stand — which this class carries — from one DT's own
      * {@link CarriageContentsPlacer} spawned, which carries the same anchor keys but is left to
-     * Sable. Crystals and hanging entities don't need it: their type alone says they must be
-     * carried.
+     * Sable. Crystals don't need it: their type alone says they must be carried.
      */
     private static final String NBT_PLACED_DECOR = "DungeonTrainPlacedDecor";
 
@@ -119,17 +120,25 @@ public final class TrainStaticContentsCarrier {
     private TrainStaticContentsCarrier() {}
 
     /**
-     * True for the entity classes whose {@code tick()} never reaches Sable's carry hooks — End
-     * Crystals and hanging entities (paintings, item frames). Kept as one predicate so the carried
+     * True for the entity classes whose {@code tick()} never reaches Sable's carry hooks and that Sable
+     * does not keep in the plot — End Crystals, mainly. Kept as one predicate so the carried
      * set is easy to widen if another static content type surfaces the same bug.
      */
     private static boolean isCarriableType(Entity entity) {
-        return entity instanceof EndCrystal || entity instanceof HangingEntity || isCushion(entity)
+        return entity instanceof EndCrystal || isCushion(entity)
             || entity instanceof games.brennan.dungeontrain.train.chatplant.PlantTagEntity;
     }
 
     /**
-     * VanillaBackport's cushion: a {@code BlockAttachedEntity} that, like a hanging entity, never
+     * Whether a hanging entity is away from the plot spot it was hung at, as a build that still carried
+     * them left it. Half a block, because a hanging entity only ever moves by whole ones.
+     */
+    static boolean isOffItsWall(double x, double y, double z, Vector3d anchor) {
+        return anchor.distanceSquared(x, y, z) > 0.25;
+    }
+
+    /**
+     * VanillaBackport's cushion: a {@code BlockAttachedEntity} that, like a crystal, never
      * calls {@code move()}, so Sable does not carry it. Matched by type id, not class.
      */
     private static boolean isCushion(Entity entity) {
@@ -154,15 +163,10 @@ public final class TrainStaticContentsCarrier {
      * <p>Armor stands only, for now. They tick, so Sable's carry hooks would ordinarily run — but
      * Sable tags {@code minecraft:armor_stand} into {@code sable:retain_in_sub_level}, which means
      * it deliberately does <em>not</em> kick a stand out of the plot into world space when one
-     * spawns there. Retained entities stay at plot coordinates, and Sable draws plot <i>block
-     * entities</i> at the carriage's pose but has no equivalent for ordinary entities — so a stand
-     * placed on a carriage exists, correctly, somewhere no player will ever see. Carrying it is
-     * DT's job.</p>
+     * spawns there. DT carries it instead.</p>
      *
      * <p>Paintings and item frames are retained by the same Sable tag (via
-     * {@code #sable:wall_entities}) and are invisible on a carriage for the same reason, but they
-     * are <b>not</b> fixed here — carrying them this way produced a frame that flickers, and the
-     * cause is still open. See the known-issue note in the PR.</p>
+     * {@code #sable:wall_entities}) and are left there on purpose: see the class note.</p>
      */
     private static boolean isAdoptableType(Entity entity) {
         return entity instanceof ArmorStand;
@@ -183,12 +187,20 @@ public final class TrainStaticContentsCarrier {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         Entity entity = event.getEntity();
         boolean contentsType = isCarriableType(entity);
-        if (!contentsType && !isAdoptableType(entity)) return;
+        boolean hanging = entity instanceof HangingEntity;
+        if (!contentsType && !hanging && !isAdoptableType(entity)) return;
 
         CompoundTag persistent = entity.getPersistentData();
         double x = persistent.getDouble(CarriageContentsPlacer.NBT_SPAWN_SHIPYARD_X);
         double y = persistent.getDouble(CarriageContentsPlacer.NBT_SPAWN_SHIPYARD_Y);
         double z = persistent.getDouble(CarriageContentsPlacer.NBT_SPAWN_SHIPYARD_Z);
+
+        if (hanging) {
+            if ((x == 0.0 && y == 0.0 && z == 0.0)
+                || !isOffItsWall(entity.getX(), entity.getY(), entity.getZ(), new Vector3d(x, y, z))) return;
+            track(level, entity, new Vector3d(x, y, z)); // until onLevelTick has put it back
+            return;
+        }
 
         // (0,0,0) means no anchor was ever persisted — a contents entity from before the spawn NBT
         // existed (nothing to anchor to), or a stand or crystal a player just placed on a carriage.
@@ -216,8 +228,12 @@ public final class TrainStaticContentsCarrier {
             return;
         }
 
+        track(level, entity, new Vector3d(x, y, z));
+    }
+
+    private static void track(ServerLevel level, Entity entity, Vector3d plotPos) {
         TRACKED.computeIfAbsent(level.dimension(), k -> new ConcurrentHashMap<>())
-            .put(entity.getUUID(), new Carried<>(new Vector3d(x, y, z), entity));
+            .put(entity.getUUID(), new Carried<>(plotPos, entity));
     }
 
     /**
@@ -345,6 +361,7 @@ public final class TrainStaticContentsCarrier {
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         Entity target = event.getTarget();
+        if (target instanceof HangingEntity) return; // about to go back to its plot, where Sable draws it
         Map<UUID, Carried<Entity>> byUuid = TRACKED.get(player.level().dimension());
         if (byUuid == null) return;
         Carried<Entity> carried = byUuid.get(target.getUUID());
@@ -381,6 +398,12 @@ public final class TrainStaticContentsCarrier {
             ManagedShip ship = Shipyards.of(level).findAt(
                 BlockPos.containing(shipyardPos.x, shipyardPos.y, shipyardPos.z));
             if (ship == null || !ship.isResident()) continue;
+
+            if (entity instanceof HangingEntity) {
+                entity.setPos(shipyardPos.x, shipyardPos.y, shipyardPos.z);
+                byUuid.remove(e.getKey(), e.getValue());
+                continue;
+            }
 
             // shipToWorld mutates the passed vector, so hand it a throwaway copy and keep the stored
             // shipyard coordinate intact for next tick.
