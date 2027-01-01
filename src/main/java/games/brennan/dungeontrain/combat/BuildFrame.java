@@ -7,7 +7,7 @@ import games.brennan.dungeontrain.train.NearbyCarriages;
 import games.brennan.dungeontrain.train.PlayerPlacedTrainBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,13 +26,15 @@ record BuildFrame(ServerLevel level, SableManagedShip ship) {
     /** Padding around a carriage's box when looking for the carriages next to a point. */
     private static final double CARRIAGE_PAD = 2.0;
     private static final double FOOT_INSET = 1.0e-3;
+    /** Lifts the feet off the block line before finding their cell: a moving carriage jitters the height. */
+    static final double FEET_PROBE = 0.2;
 
-    /** The carriage under {@code mob}'s feet (its centre first, then its corners), else the world. */
-    static BuildFrame under(ServerLevel level, Mob mob) {
-        List<ManagedShip> ships = NearbyCarriages.nearestTwo(level, mob.getX(), mob.getY(), mob.getZ(), CARRIAGE_PAD);
+    /** The carriage under {@code body}'s feet (its centre first, then its corners), else the world. */
+    static BuildFrame under(ServerLevel level, Entity body) {
+        List<ManagedShip> ships = NearbyCarriages.nearestTwo(level, body.getX(), body.getY(), body.getZ(), CARRIAGE_PAD);
         if (ships.isEmpty()) return new BuildFrame(level, null);
-        AABB box = mob.getBoundingBox().deflate(FOOT_INSET, 0, FOOT_INSET);
-        List<Vec3> feet = List.of(mob.position(), new Vec3(box.minX, box.minY, box.minZ),
+        AABB box = body.getBoundingBox().deflate(FOOT_INSET, 0, FOOT_INSET);
+        List<Vec3> feet = List.of(body.position(), new Vec3(box.minX, box.minY, box.minZ),
                 new Vec3(box.minX, box.minY, box.maxZ), new Vec3(box.maxX, box.minY, box.minZ),
                 new Vec3(box.maxX, box.minY, box.maxZ));
         for (Vec3 foot : feet) {
@@ -45,6 +47,13 @@ record BuildFrame(ServerLevel level, SableManagedShip ship) {
             }
         }
         return new BuildFrame(level, null);
+    }
+
+    /** The cell {@code body}'s legs are in: above the feet's own cell when that holds part of the floor (a slab). */
+    BlockPos feetCell(Entity body) {
+        Vec3 at = toFrame(body.position());
+        BlockPos feet = BlockPos.containing(at.x, at.y + FEET_PROBE, at.z);
+        return solid(feet) ? feet.above() : feet;
     }
 
     /** Its carriage has been taken away: nothing here can be read or built on any more. */

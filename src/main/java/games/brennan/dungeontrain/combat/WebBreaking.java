@@ -84,11 +84,11 @@ final class WebBreaking {
     }
 
     /**
-     * The web {@code mob} is stuck in, the nearest to its middle, or null. A rider is stuck when its mount is.
+     * The web {@code stuck} is caught in, the nearest to its middle, or null. A rider is stuck when its mount is.
      * Spiders never are: webs don't slow them.
      */
-    static Web touching(ServerLevel level, Mob mob) {
-        Entity body = mob.getRootVehicle();
+    static Web touching(ServerLevel level, Entity stuck) {
+        Entity body = stuck.getRootVehicle();
         if (body instanceof Spider) return null;
         Web best = nearestIn(new BuildFrame(level, null), body);
         if (best != null) return best;
