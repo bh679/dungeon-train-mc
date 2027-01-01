@@ -32,7 +32,9 @@ public final class TributeArrivalScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         float overlay = TributeTvVisit.overlayAlpha(System.currentTimeMillis());
         ResourceLocation picture = TributeTvVisit.textureLocation();
-        if (overlay > 0f && picture != null) {
+        if (overlay > 0f && TributeTvVisit.coveredInBlack()) {
+            g.fill(0, 0, width, height, Mth.clamp(Math.round(overlay * 255f), 0, 255) << 24);
+        } else if (overlay > 0f && picture != null) {
             // The menu's picture is not opaque everywhere (the sky's lens is clear where the world
             // shows through it), so a solid sky-coloured sheet goes under it at the same alpha: the
             // whole frame holds solid while the room loads behind, then fades as one.

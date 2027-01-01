@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.vehicle.AbstractMinecartContainer;
 import net.minecraft.world.entity.vehicle.ChestBoat;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -29,7 +30,8 @@ import snownee.jade.api.WailaPlugin;
  * ({@link LiveEyeContainerEvents#see}) before Jade's own item-storage provider (priority 1000) reads
  * the contents, so the tooltip shows what the player would find on opening it.
  *
- * <p>It also notes which books Jade names on a chiseled bookshelf ({@link ShelfBookNameJadeProvider}).</p>
+ * <p>It also notes which books Jade names on a chiseled bookshelf ({@link ShelfBookNameJadeProvider}),
+ * and shows a mob's absorption as gold hearts ({@link AbsorptionHeartsJadeProvider}).</p>
  *
  * <p>On the client it also moves Jade's tooltip down under the Live stream's name pill while this
  * player is live ({@link LiveEyeJadeClient}) and under the editor status bar
@@ -53,6 +55,7 @@ public final class LiveEyeJadePlugin implements IWailaPlugin {
         registration.registerBlockDataProvider(ShelfBookNameJadeProvider.INSTANCE, ChiseledBookShelfBlockEntity.class);
         registration.registerEntityDataProvider(LiveEyeEntityProvider.INSTANCE, AbstractMinecartContainer.class);
         registration.registerEntityDataProvider(LiveEyeEntityProvider.INSTANCE, ChestBoat.class);
+        registration.registerEntityDataProvider(AbsorptionHeartsJadeProvider.ServerData.INSTANCE, LivingEntity.class);
     }
 
     @Override
@@ -67,6 +70,7 @@ public final class LiveEyeJadePlugin implements IWailaPlugin {
         ConstellationHiddenJadeClient.register(registration);
         registration.registerBlockComponent(PhotoFrameJadeProvider.INSTANCE, PhotographFrameBlock.class);
         registration.registerBlockComponent(TributeTvButtonJadeProvider.INSTANCE, ButtonBlock.class);
+        registration.registerEntityComponent(AbsorptionHeartsJadeProvider.INSTANCE, LivingEntity.class);
     }
 
     /** As {@link LiveEyeProvider}, for chest and hopper minecarts and chest boats. */

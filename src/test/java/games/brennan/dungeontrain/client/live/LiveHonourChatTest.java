@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.live;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import games.brennan.dungeontrain.RepoPaths;
+import games.brennan.dungeontrain.net.relay.LiveFeedClient;
 import games.brennan.dungeontrain.net.relay.LiveFeedClient.Honour;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -19,6 +20,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LiveHonourChatTest {
 
@@ -47,6 +49,44 @@ class LiveHonourChatTest {
         assertEquals("Alice planted a Poppy to honour Steve", render(en, LiveHonourChat.sentence(honour("Poppy", 0, 0), k -> false)));
         assertEquals("Alice offered an Allium to pay respects to Steve", render(en, LiveHonourChat.sentence(honour("Allium", 1, 2), k -> false)));
         assertEquals("Alice presented a Poppy to give Steve safe passage", render(en, LiveHonourChat.sentence(honour("Poppy", 2, 6), k -> false)));
+    }
+
+    private static LiveFeedClient.Result answer(int status, String json) {
+        return new LiveFeedClient.Result(status, json == null ? null : JsonParser.parseString(json).getAsJsonObject(), null);
+    }
+
+    @Test
+    @DisplayName("a refusal says why when the relay does, and nothing more when it does not")
+    void failures() throws IOException {
+        assertEquals(LiveHonourChat.Failure.NO_ANSWER, LiveHonourChat.failureOf(answer(0, null)));
+        assertEquals(LiveHonourChat.Failure.NO_ANSWER, LiveHonourChat.failureOf(answer(502, null)));
+        assertEquals(LiveHonourChat.Failure.TOO_LATE, LiveHonourChat.failureOf(answer(200, "{\"posted\":false,\"reason\":\"gone\"}")));
+        assertEquals(LiveHonourChat.Failure.ALREADY, LiveHonourChat.failureOf(answer(200, "{\"posted\":false,\"reason\":\"already\"}")));
+        assertEquals(LiveHonourChat.Failure.OTHER, LiveHonourChat.failureOf(answer(200, "{\"posted\":false}")));
+        assertEquals(LiveHonourChat.Failure.OTHER, LiveHonourChat.failureOf(answer(429, "{\"error\":\"rate_limited\"}")));
+        assertTrue(LiveHonourChat.forgotten(answer(200, "{\"posted\":false,\"reason\":\"not_joined\"}")));
+        assertFalse(LiveHonourChat.forgotten(answer(200, "{\"posted\":false}")));
+        JsonObject en = lang(LANG.resolve("en_us.json"));
+        for (LiveHonourChat.Failure f : LiveHonourChat.Failure.values()) assertTrue(en.has(f.key), f.key);
+    }
+
+    @Test
+    @DisplayName("the join is renewed every hour, well inside the relay's six")
+    void rejoin() {
+        long joined = 1_000_000L;
+        assertFalse(LiveChatBridge.joinDue("a", "a", joined, joined + LiveChatBridge.REJOIN_MS - 1));
+        assertTrue(LiveChatBridge.joinDue("a", "a", joined, joined + LiveChatBridge.REJOIN_MS));
+        assertTrue(LiveChatBridge.REJOIN_MS <= 3 * 60 * 60 * 1000);
+    }
+
+    @Test
+    @DisplayName("a join the chat's relay never confirmed is sent again soon, not in an hour")
+    void lostJoin() {
+        long joined = 1_000_000L;
+        for (String confirmed : new String[] {null, "the other relay"}) {
+            assertFalse(LiveChatBridge.joinDue(confirmed, "a", joined, joined + LiveChatBridge.JOIN_RETRY_MS - 1));
+            assertTrue(LiveChatBridge.joinDue(confirmed, "a", joined, joined + LiveChatBridge.JOIN_RETRY_MS));
+        }
     }
 
     @Test
