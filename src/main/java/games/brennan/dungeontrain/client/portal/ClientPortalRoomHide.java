@@ -25,7 +25,7 @@ import java.util.List;
  *
  * <p><b>Why not just skip the blocks.</b> The room stands <i>in</i> the sunk sea. Left out, it is a
  * room-shaped hole in the water. So the chunk mesher is told each of its cells holds what stands beside the
- * room at the same X and height: the sea, the rock, or the open air. Both renderers read blocks through one
+ * room at the same X and height (or stands on it, for a track pillar): the sea, the rock, or the open air. Both renderers read blocks through one
  * method while meshing, so their faces, light and block entities all follow from that.</p>
  *
  * <p><b>Nothing but the mesh is fooled.</b> The client's level keeps the real blocks, so collision, clicks and
@@ -45,10 +45,32 @@ public final class ClientPortalRoomHide {
     /** Every room the server named. Client thread only. */
     private static List<BoundingBox> rooms = List.of();
 
-    /** The ones hidden this frame. Read from chunk-build threads for every block meshed. */
-    private static volatile BoundingBox[] hidden = NONE;
+    /** This frame's answer. Read from chunk-build threads for every block meshed. */
+    private static volatile View view = View.ALL_DRAWN;
 
     private ClientPortalRoomHide() {}
+
+    /**
+     * The rooms hidden, and the ones open to the camera. Both, because a room can be stamped over one an
+     * earlier session left standing: the cells they share belong to the open one.
+     */
+    private record View(BoundingBox[] hidden, BoundingBox[] open) {
+
+        static final View ALL_DRAWN = new View(NONE, NONE);
+
+        /** The hidden room holding the cell, or {@code null} for a cell drawn as it is. */
+        BoundingBox roomAt(int x, int y, int z) {
+            BoundingBox room = holding(hidden, x, y, z);
+            return room == null || open.length > 0 && holding(open, x, y, z) != null ? null : room;
+        }
+
+        private static BoundingBox holding(BoundingBox[] rooms, int x, int y, int z) {
+            for (BoundingBox room : rooms) {
+                if (room.isInside(x, y, z)) return room;
+            }
+            return null;
+        }
+    }
 
     /** Apply a server update. What it changes is re-meshed on the next frame. */
     public static void update(List<BoundingBox> named) {
@@ -58,23 +80,23 @@ public final class ClientPortalRoomHide {
     /** Forget everything. Wired to logging out. */
     public static void reset() {
         rooms = List.of();
-        hidden = NONE;
+        view = View.ALL_DRAWN;
     }
 
     /** Decide which rooms are hidden this frame, and re-mesh any whose answer changed. */
     public static void beginFrame(boolean enabled, double cameraX, double cameraY, double cameraZ) {
-        BoundingBox[] before = hidden;
-        if (rooms.isEmpty() && before.length == 0) return;
+        List<BoundingBox> was = List.of(view.hidden());
+        if (rooms.isEmpty() && was.isEmpty()) return;
         List<BoundingBox> next = new ArrayList<>();
+        List<BoundingBox> open = new ArrayList<>();
         if (enabled) {
             PortalRoomDepthPacket around = ClientPortalRoomDepth.structureAt(cameraX, cameraY, cameraZ);
             for (BoundingBox room : rooms) {
-                if (!isOpenTo(room, around, cameraX, cameraY, cameraZ)) next.add(room);
+                (isOpenTo(room, around, cameraX, cameraY, cameraZ) ? open : next).add(room);
             }
         }
-        List<BoundingBox> was = List.of(before);
         if (next.equals(was)) return;
-        hidden = next.toArray(NONE);
+        view = new View(next.toArray(NONE), open.toArray(NONE));
         for (BoundingBox room : was) if (!next.contains(room)) remesh(room);
         for (BoundingBox room : next) if (!was.contains(room)) remesh(room);
     }
@@ -109,15 +131,17 @@ public final class ClientPortalRoomHide {
 
     /** Whether the cell is in a room hidden this frame. Any thread. */
     public static boolean hides(int x, int y, int z) {
-        return roomAt(hidden, x, y, z) != null;
+        return view.roomAt(x, y, z) != null;
     }
 
     /** What to draw at a cell holding {@code actual}: itself, or the land beside the hidden room it is in. */
     public static BlockState stateFor(BlockState actual, int x, int y, int z) {
-        BoundingBox[] now = hidden;
-        if (now.length == 0) return actual;
-        BoundingBox room = roomAt(now, x, y, z);
+        View now = view;
+        BoundingBox room = now.roomAt(x, y, z);
         if (room == null) return actual;
+        // A track pillar stands in the room's own columns, so nothing beside the room can tell of it.
+        BlockState pillar = rockOver(now, room, x, z);
+        if (pillar != null) return pillar;
         BlockPos beside = beside(now, room, x, y, z);
         LevelChunk chunk = beside == null ? null : chunkAt(beside);
         if (chunk == null) return Blocks.AIR.defaultBlockState();
@@ -129,30 +153,32 @@ public final class ClientPortalRoomHide {
 
     /** The light to draw that cell in: the land's own, since the room's walls keep its cells dark. */
     public static int lightFor(int actual, LightLayer layer, int x, int y, int z) {
-        BoundingBox[] now = hidden;
-        if (now.length == 0) return actual;
-        BoundingBox room = roomAt(now, x, y, z);
+        View now = view;
+        BoundingBox room = now.roomAt(x, y, z);
         if (room == null) return actual;
         BlockPos beside = beside(now, room, x, y, z);
         ClientLevel level = Minecraft.getInstance().level;
         return beside == null || level == null ? actual : level.getBrightness(layer, beside);
     }
 
-    private static BoundingBox roomAt(BoundingBox[] now, int x, int y, int z) {
-        for (BoundingBox room : now) {
-            if (room.isInside(x, y, z)) return room;
-        }
-        return null;
+    /** The solid block standing on the room's box in this column, or {@code null} for open water or air. */
+    private static BlockState rockOver(View now, BoundingBox room, int x, int z) {
+        BlockPos over = new BlockPos(x, room.maxY() + 1, z);
+        if (now.roomAt(x, over.getY(), z) != null) return null;
+        LevelChunk chunk = chunkAt(over);
+        if (chunk == null) return null;
+        BlockState state = chunk.getBlockState(over);
+        return state.isSolidRender(chunk, over) ? state : null;
     }
 
     /** The nearest cell beside the room at the same X and height, past any other hidden room there. */
-    private static BlockPos beside(BoundingBox[] now, BoundingBox room, int x, int y, int z) {
+    private static BlockPos beside(View now, BoundingBox room, int x, int y, int z) {
         boolean low = z - room.minZ() <= room.maxZ() - z;
         BoundingBox in = room;
         int at = z;
         for (int look = 0; look < MAX_LOOKS; look++) {
             at = low ? in.minZ() - 1 : in.maxZ() + 1;
-            in = roomAt(now, x, y, at);
+            in = now.roomAt(x, y, at);
             if (in == null) return new BlockPos(x, y, at);
         }
         return null;

@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.portal.PortalEdgeRooms;
 import games.brennan.dungeontrain.portal.PortalStructure;
 import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import games.brennan.dungeontrain.world.PortalEdgeRoomData;
 import games.brennan.dungeontrain.worldgen.SunkZone;
 import games.brennan.dungeontrain.worldgen.WorldFloor;
 import games.brennan.dungeontrain.worldgen.legacy.preset.AmplifiedDrop;
@@ -20,8 +21,6 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +29,10 @@ import java.util.Optional;
 /**
  * Tells clients which rooms stand across the sunk band's edge ({@link PortalEdgeRooms}), so they can leave
  * them undrawn. Like {@link PortalTwinBoxSync}, looked at every tick and sent only on a change.
+ *
+ * <p>The list lives with the world ({@link PortalEdgeRoomData}): a room left standing when the world closes is
+ * still there when it opens, with no structure record behind it. {@code PortalCarriageBuilder.eraseTwin}, which
+ * every removal goes through, takes a room off it.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class PortalEdgeRoomSync {
@@ -67,23 +70,19 @@ public final class PortalEdgeRoomSync {
         measured = new IdentityHashMap<>();
     }
 
+    /** Bring the world's list up to date with the structures standing this session, and read it. */
     private static List<BoundingBox> snapshot(MinecraftServer server) {
-        Collection<PortalStructure> standing = PortalCarriageEvents.liveStructures();
-        if (standing.isEmpty()) {
-            measured = new IdentityHashMap<>();
-            return List.of();
-        }
         ServerLevel level = server.overworld();
+        PortalEdgeRoomData kept = PortalEdgeRoomData.get(level);
         Map<PortalStructure, Optional<BoundingBox>> next = new IdentityHashMap<>();
-        List<BoundingBox> rooms = new ArrayList<>();
-        for (PortalStructure structure : standing) {
+        for (PortalStructure structure : PortalCarriageEvents.liveStructures()) {
             Optional<BoundingBox> known = measured.get(structure);
             Optional<BoundingBox> room = known != null ? known : measure(level, structure);
             next.put(structure, room);
-            room.ifPresent(rooms::add);
+            room.ifPresentOrElse(box -> kept.put(structure.origin(), box), () -> kept.remove(structure.origin()));
         }
         measured = next;
-        return List.copyOf(rooms);
+        return kept.rooms();
     }
 
     private static Optional<BoundingBox> measure(ServerLevel level, PortalStructure structure) {
