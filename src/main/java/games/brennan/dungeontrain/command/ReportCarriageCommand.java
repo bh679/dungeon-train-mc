@@ -75,7 +75,7 @@ public final class ReportCarriageCommand {
             source.sendFailure(Component.translatable("command.dungeontrain.report_carriage.not_shared"));
             return 0;
         }
-        Integer relayId = inst.relayId();
+        Integer relayId = inst.reportId();
         if (relayId == null) {
             source.sendFailure(Component.translatable("command.dungeontrain.report_carriage.not_on_relay"));
             return 0;

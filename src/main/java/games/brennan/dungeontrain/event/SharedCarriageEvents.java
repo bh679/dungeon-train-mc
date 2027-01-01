@@ -102,7 +102,10 @@ public final class SharedCarriageEvents {
         // The pool is re-read on every flush tick, before anything uploads: a switch to Free Play hands
         // held leases back within half a second, and SharedCarriageMode.uploadMode() is current for
         // every upload that follows (the relay moves a carriage a Free Play upload touches).
-        if (t % FLUSH_INTERVAL_TICKS == 0) detectModeFlip(level);
+        if (t % FLUSH_INTERVAL_TICKS == 0) {
+            keepAllHere(); // ahead of the flip, which reports a build's fuel and visits as it returns it
+            detectModeFlip(level);
+        }
         if (t % PREFETCH_INTERVAL_TICKS == 0) prefetch(level);
         if (t % FLUSH_INTERVAL_TICKS == 0) {
             flushAll(level);
@@ -234,9 +237,18 @@ public final class SharedCarriageEvents {
                 DungeonTrainWorldData.get(level.getServer().overworld()).markCarriageUsed(id));
     }
 
+    /** In a world that sends nothing back, cut every drifting build loose from the relay. */
+    private static void keepAllHere() {
+        if (SharedCarriageGate.sendsBack()) return;
+        SharedCarriageRegistry.all().forEach(SharedUploadFlow::keepHere);
+        SharedRoomRegistry.all().forEach(SharedUploadFlow::keepHere);
+    }
+
     /** A flusher pass outside its usual turn. */
     static void flushNow(MinecraftServer server) {
-        if (server.isRunning() && SharedCarriageGate.canDiscover()) flushAll(server.overworld());
+        if (!server.isRunning() || !SharedCarriageGate.canDiscover()) return;
+        keepAllHere();
+        flushAll(server.overworld());
     }
 
     /**

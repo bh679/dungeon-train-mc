@@ -32,6 +32,8 @@ class SharedUploadFlowTest {
 
     @AfterEach
     void tidy() {
+        games.brennan.dungeontrain.cheat.ServerTest.setWorldForTests(false);
+        games.brennan.dungeontrain.train.SharedCarriageRegistry.clear();
         SharedRoomRegistry.clear();
     }
 
@@ -122,5 +124,57 @@ class SharedUploadFlowTest {
         build.editors().touched(GUEST, now);
         build.enqueue(new BlockPos(1, 1, 1));
         assertEquals(List.of(GUEST), build.editors().take(false));
+    }
+
+    /** A capture that must not be asked: nothing may leave this world, so nothing is read for it. */
+    private static final SharedUploadFlow.Capture NEVER = new SharedUploadFlow.Capture() {
+        @Override public SharedUploadFlow.CapturedBlob full() { throw new AssertionError("captured"); }
+        @Override public SharedUploadFlow.CapturedBlob delta(Set<BlockPos> drained) { throw new AssertionError("captured"); }
+    };
+
+    @Test
+    void aServerTestWorldSendsNothingBack() {
+        assertTrue(SharedCarriageGate.sendsBack());
+        games.brennan.dungeontrain.cheat.ServerTest.setWorldForTests(true);
+        assertFalse(SharedCarriageGate.sendsBack());
+
+        SharedUploadFlow.submitFresh(build, NEVER, null, EDITS, GUEST, "stone", "normal", uploaded::add);
+        SharedUploadFlow.flushDelta(build, NEVER, EDITS, true);
+        SharedUploadFlow.saveFull(build, NEVER);
+        SharedUploadFlow.heartbeat(build);
+        build.enqueue(new BlockPos(1, 1, 1));
+        assertFalse(SharedUploadFlow.finalFlushAndReturn(build, NEVER, true));
+
+        assertFalse(build.isCallInFlight());
+        assertTrue(build.isCulled());
+        assertTrue(uploaded.isEmpty());
+    }
+
+    @Test
+    void aBorrowedBuildIsHandedBackOnceAndCanStillBeReported() {
+        var inst = carriage();
+        List<String> returned = new ArrayList<>();
+        SharedUploadFlow.keepHere(inst, (id, token) -> returned.add(id + token));
+        SharedUploadFlow.keepHere(inst, (id, token) -> returned.add(id + token));
+        assertEquals(List.of("42tok"), returned);
+        assertFalse(inst.isOnRelay());
+        assertTrue(inst.isDetached());
+        assertEquals(42, inst.reportId());
+    }
+
+    @Test
+    void aBuildMadeHereIsNeverUploaded() {
+        SharedUploadFlow.keepHere(build, (id, token) -> { throw new AssertionError("nothing to hand back"); });
+        assertTrue(build.isDetached());
+    }
+
+    @Test
+    void anUploadThatLandsLateIsHandedBackToo() {
+        List<Integer> returned = new ArrayList<>();
+        SharedUploadFlow.keepHere(build, (id, token) -> returned.add(id));
+        answer(Optional.of(new LeaseResult(43, "late", false)), null);
+        SharedUploadFlow.keepHere(build, (id, token) -> returned.add(id));
+        assertEquals(List.of(43), returned);
+        assertFalse(build.isOnRelay());
     }
 }

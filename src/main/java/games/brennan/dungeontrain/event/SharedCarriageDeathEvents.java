@@ -39,7 +39,7 @@ public final class SharedCarriageDeathEvents {
     public static void onPlayerDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!(player.level() instanceof ServerLevel level)) return;
-        if (!SharedCarriageGate.canDiscover()) return;
+        if (!SharedCarriageGate.canDiscover() || !SharedCarriageGate.sendsBack()) return;
 
         SharedCarriageRegistry.Instance inst = carriageUnder(level, player);
         if (inst == null) return;

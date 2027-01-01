@@ -101,6 +101,8 @@ public final class SharedCarriageRegistry {
 
         /** Relay row id once this carriage exists on the relay (via submit or lease); null until then. */
         private volatile Integer relayId;
+        /** The relay id it was lent under, kept after the lease is gone; null when it was made here. */
+        private final Integer lentId;
         /** Active lease token for save/heartbeat/return; null until submitted/leased. */
         private volatile String leaseToken;
         /**
@@ -148,6 +150,7 @@ public final class SharedCarriageRegistry {
             this.authoredHere = authoredHere;
             this.authorUuid = authorUuid == null ? "" : authorUuid;
             this.relayId = relayId;
+            this.lentId = relayId;
             this.leaseToken = leaseToken;
             this.seq = new AtomicInteger(Math.max(0, seqSeed));
             this.stageId = stageId;
@@ -195,6 +198,9 @@ public final class SharedCarriageRegistry {
         }
 
         @Override public Integer relayId() { return relayId; }
+
+        /** The relay id to report this build under: also of one handed back, whose copy still stands here. */
+        public Integer reportId() { return relayId != null ? relayId : lentId; }
         @Override public String leaseToken() { return leaseToken; }
         @Override public boolean isOnRelay() { return relayId != null && leaseToken != null; }
         @Override public String stageId() { return stageId; }

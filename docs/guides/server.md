@@ -196,9 +196,12 @@ In a Server Test world:
 - Advancements, Ender Chest, Dungeon Chest, tribute rooms and perks are saved to a separate Server
   Test profile. They never mix with a player's Ranked or Free Play saves, in either direction.
 - Nothing is shared out: no books, photos or notes leave the server, and nothing goes to Discord.
+- Drifting carriages and rooms from other players still turn up, but only to look at and use: nothing
+  done to them on the server is sent back, and ones first built on the server stay there.
 - Cheat commands and restricted items stay locked, exactly as in Ranked. [Live and Free
   Play](#live-or-free-play) work already: a Live server warns, kicks and bans.
-- Bug reports (`/bug`) still work. Please send them; that is what the testing is for.
+- Bug reports (`/bug`) still work. Please send them; that is what the testing is for. So does
+  `/reportcarriage`, for a carriage that should not be there.
 
 You cannot turn it off, and there is no setting for it. The mark is saved in the world and is
 permanent: a world a server has run stays Server Test for good, also in later versions and when

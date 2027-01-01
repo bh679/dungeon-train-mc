@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.event;
 
+import games.brennan.dungeontrain.cheat.OffRecordWorld;
 import games.brennan.dungeontrain.config.DungeonTrainConfig;
 import games.brennan.dungeontrain.narrative.WorldLanguage;
 import net.minecraft.server.level.ServerPlayer;
@@ -70,6 +71,15 @@ public final class SharedCarriageGate {
     public static boolean canLease() {
         return DungeonTrainConfig.isSharedCarriagesEnabled()
                 && DungeonTrainConfig.isSharedCarriageLeasingEnabled();
+    }
+
+    /**
+     * Whether what happens to a drifting build here goes back to the relay. Not in a world that plays apart
+     * ({@link OffRecordWorld}: every server while servers are being tested, and perks test worlds): it is shown
+     * other players' builds as they are, and keeps its changes to itself ({@link SharedUploadFlow#keepHere}).
+     */
+    public static boolean sendsBack() {
+        return !OffRecordWorld.isApart();
     }
 
     /**

@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
 
 /**
@@ -85,6 +86,7 @@ public final class SharedUploadFlow {
     public static void submitFresh(SharedBuild build, Capture capture, SubmitSpec spec,
                                    Set<BlockPos> drained, VisitLog.Visitor owner,
                                    String stage, String mode, IntConsumer onUploaded) {
+        if (!SharedCarriageGate.sendsBack()) return;
         CapturedBlob blob = capture.full();
         if (blob == null) { build.reenqueue(drained); return; }
         if (blob.base64().length() > MAX_BLOB_CHARS) {
@@ -142,7 +144,7 @@ public final class SharedUploadFlow {
      */
     public static void flushDelta(SharedBuild build, Capture capture, Set<BlockPos> drained,
                                   boolean entitiesOnly) {
-        if (drained.isEmpty() && !entitiesOnly) return;
+        if (!SharedCarriageGate.sendsBack() || (drained.isEmpty() && !entitiesOnly)) return;
         int seq = build.nextSeq();
         CapturedBlob blob = capture.delta(drained);
         if (blob == null) {
@@ -185,6 +187,7 @@ public final class SharedUploadFlow {
 
     /** Full save of a leased build — re-baselines the relay (clears its delta log, advances baseSeq). */
     public static void saveFull(SharedBuild build, Capture capture) {
+        if (!SharedCarriageGate.sendsBack()) return;
         long now = System.currentTimeMillis();
         build.timing().startOver(now); // whatever waits is in this save too; a failed one is tried after the hold
         CapturedBlob blob = capture.full();
@@ -266,6 +269,7 @@ public final class SharedUploadFlow {
 
     /** Keep an idle lease alive, attributed to the world's host. */
     public static void heartbeat(SharedBuild build) {
+        if (!SharedCarriageGate.sendsBack()) return;
         build.setCallInFlight(true);
         long now = System.currentTimeMillis();
         JsonArray visits = build.visits().takeUnsent();
@@ -286,6 +290,26 @@ public final class SharedUploadFlow {
     }
 
     /**
+     * Cut {@code build} loose from the relay, in a world that sends nothing back
+     * ({@link SharedCarriageGate#sendsBack}). A borrowed one goes back as it was lent, so other worlds can have
+     * it; its copy stays standing here. One made here is never uploaded.
+     */
+    static void keepHere(SharedBuild build) {
+        keepHere(build, (id, token) -> {
+            SharedCarriageClient.returnLease(id, token, null, null, 0);
+            LOGGER.info("[DungeonTrain] Shared build id={} handed back unchanged: this world sends nothing back.", id);
+        });
+    }
+
+    static void keepHere(SharedBuild build, BiConsumer<Integer, String> giveBack) {
+        if (build.isDetached() && !build.isOnRelay()) return;
+        Integer id = build.relayId();
+        String token = build.leaseToken();
+        build.clearRelayLease();
+        if (id != null && token != null) giveBack.accept(id, token);
+    }
+
+    /**
      * Final flush + lease return for a build about to go away. Marks it culled first, so nothing new
      * is queued or POSTed; then, when {@code allowCapture} and edits are still un-flushed, captures the
      * whole build SYNCHRONOUSLY (the blocks may be about to be destroyed) and hands the lease back
@@ -294,6 +318,10 @@ public final class SharedUploadFlow {
      */
     public static boolean finalFlushAndReturn(SharedBuild build, Capture capture, boolean allowCapture) {
         build.markCulled();
+        if (!SharedCarriageGate.sendsBack()) {
+            keepHere(build);
+            return false;
+        }
         Integer id = build.relayId();
         String token = build.leaseToken();
         if (id == null || token == null) return false;

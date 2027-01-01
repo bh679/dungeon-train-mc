@@ -26,7 +26,7 @@ public final class DriftingStorage {
 
     /** Whether something {@code player} leaves at {@code pos} will reach another world: the build is shared, and not out of fuel. */
     public static boolean travelsOn(ServerPlayer player, ServerLevel level, BlockPos pos) {
-        if (!SharedCarriageGate.canContribute(player) || !isDrifting(level, pos)) return false;
+        if (!SharedCarriageGate.sendsBack() || !SharedCarriageGate.canContribute(player) || !isDrifting(level, pos)) return false;
         SharedCarriageRegistry.Instance carriage = SharedCarriageLookup.byBlockPos(level, pos);
         if (carriage != null) return SharedCarriageAdvancementEvents.isFuelled(EngineFuelTracker.fuelOf(level, carriage));
         SharedRoomRegistry.Instance room = room(level, pos);
