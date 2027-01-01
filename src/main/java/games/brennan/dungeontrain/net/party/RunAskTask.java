@@ -4,6 +4,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.nap.NapSlot;
 import games.brennan.dungeontrain.nap.party.LanRun;
 import games.brennan.dungeontrain.nap.party.PartySave;
+import games.brennan.dungeontrain.player.restart.PartyRestart;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ConfigurationTask;
@@ -41,6 +42,10 @@ public record RunAskTask(RunAskPacket ask) implements ICustomConfigurationTask {
         if (!event.getListener().hasChannel(RunAskPacket.TYPE) || !event.getListener().hasChannel(RunOfferPacket.TYPE)) return;
         if (PartySave.worldClosed()) {
             event.getListener().disconnect(PartySave.closedReason());
+            return;
+        }
+        if (PartyRestart.closing()) {
+            event.getListener().disconnect(PartyRestart.closingReason());
             return;
         }
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();

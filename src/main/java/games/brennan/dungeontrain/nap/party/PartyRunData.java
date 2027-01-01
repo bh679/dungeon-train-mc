@@ -80,6 +80,13 @@ public final class PartyRunData extends SavedData {
         setDirty();
     }
 
+    /** This new world is the one guests were told to look for ({@link NextPartyRun}). */
+    void startAs(java.util.UUID runId) {
+        host = NapParty.Host.begin(runId);
+        shared = true;
+        setDirty();
+    }
+
     public void update(UnaryOperator<NapParty.Host> change) {
         host = change.apply(host);
         setDirty();
