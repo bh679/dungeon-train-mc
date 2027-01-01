@@ -16,6 +16,7 @@ import games.brennan.dungeontrain.train.CarriageDims;
 import games.brennan.dungeontrain.train.CarriageEntitySnapshot;
 import games.brennan.dungeontrain.train.SharedRoomPool;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
+import games.brennan.dungeontrain.train.visits.VisitLog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -80,8 +81,8 @@ public final class SharedRoomEvents {
         if (demand == null) return; // no pair has planned a drifting room yet
         List<Integer> exclude = SharedCarriageEvents.leaseExcludeIds(level);
         String mode = SharedCarriageMode.current(level);
-        SharedRoomPool.refreshAsync(demand, games.brennan.dungeontrain.train.SharedCarriagePool.hostUuid(),
-                games.brennan.dungeontrain.train.SharedCarriagePool.hostName(), exclude, mode);
+        games.brennan.dungeontrain.train.SharedCarriagePool.Host host = games.brennan.dungeontrain.train.SharedCarriagePool.host();
+        SharedRoomPool.refreshAsync(demand, host.uuid(), host.name(), exclude, mode);
         List<ServerPlayer> players = level.players();
         if (!players.isEmpty()) {
             int idx = Math.floorMod(ownPrefetchCursor++, players.size());
@@ -172,7 +173,7 @@ public final class SharedRoomEvents {
         // A heartbeat carries the fuel count, which must not get ahead of the save either.
         if (inst.hasPending() && !inst.timing().due(now, false)) return;
         if (inst.isOnRelay() && !inst.isAttributed()
-                && !games.brennan.dungeontrain.train.SharedCarriagePool.hostUuid().isEmpty()) {
+                && !games.brennan.dungeontrain.train.SharedCarriagePool.host().uuid().isEmpty()) {
             inst.markAttributed();
             SharedUploadFlow.heartbeat(inst);
             return;
@@ -187,13 +188,12 @@ public final class SharedRoomEvents {
         ServerPlayer contributor = firstConsentingPlayer(inst.level);
         if (contributor == null) return; // edits stay queued until someone who has consented is present
         Set<BlockPos> covered = inst.drainPending();
-        String ownerUuid = contributor.getUUID().toString().replace("-", "");
-        String ownerName = contributor.getGameProfile().getName();
+        VisitLog.Visitor owner = SharedUploadFlow.creatorOf(inst, contributor);
         String mode = SharedCarriageMode.current(inst.level);
         SharedUploadFlow.submitFresh(inst, captureOf(inst),
                 new SharedUploadFlow.SubmitSpec(PoolLease.KIND_PORTAL_ROOM, inst.roomName,
                         inst.size.getX(), inst.size.getY(), inst.size.getZ()),
-                covered, ownerUuid, ownerName, inst.stageId(), mode,
+                covered, owner, inst.stageId(), mode,
                 id -> SharedCarriageEvents.rememberUploaded(inst.level, id));
     }
 

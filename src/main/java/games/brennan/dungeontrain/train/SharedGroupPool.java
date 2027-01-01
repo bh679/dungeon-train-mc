@@ -152,7 +152,8 @@ public final class SharedGroupPool {
         if (until != null && System.currentTimeMillis() < until) return;
         ownFetchInFlight = true;
         try {
-            SharedCarriageClient.lease(SharedCarriagePool.hostUuid(), SharedCarriagePool.hostName(),
+            SharedCarriagePool.Host host = SharedCarriagePool.host();
+            SharedCarriageClient.lease(host.uuid(), host.name(),
                             d.box().length(), d.box().height(), d.box().width(),
                             exclude, d.stage(), ownerUuid, mode, PoolLease.KIND_CARRIAGE_GROUP, null)
                     .whenComplete((opt, err) -> {

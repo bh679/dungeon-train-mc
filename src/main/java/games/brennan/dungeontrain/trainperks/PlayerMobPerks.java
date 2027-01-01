@@ -24,7 +24,8 @@ import java.util.Map;
 
 /**
  * Gives a new PlayerMob the perks a player this deep might have: a share of the apples lying on the way there
- * ({@link LikelyApples}), spent at random along the perk paths ({@link MobPerkRoll}). They are stored like an
+ * ({@link LikelyApples}), spent along the perk paths ({@link MobPerkRoll}): at random near the start, mostly on hearts,
+ * damage and armour deep in the train. They are stored like an
  * echo's ({@link EchoPerks}), so Dungeon Perks switches them on when the mob joins the world and saves them.
  *
  * <p>An echo is never touched, even one without perks: it carries what its player died with.</p>
@@ -39,7 +40,10 @@ public final class PlayerMobPerks {
 
     private PlayerMobPerks() {}
 
-    /** Call once per spawn, after the mob is finalized and before it joins the world. Never throws. */
+    /**
+     * Call once per spawn, after the mob is finalized and dressed (its hat counts) and before it joins the world.
+     * Never throws.
+     */
     public static void rollFor(ServerLevel level, Entity entity) {
         if (!(entity instanceof PlayerMobEntity mob)) return;
         try {
@@ -48,7 +52,8 @@ public final class PlayerMobPerks {
             RandomSource rng = mob.getRandom();
             int points = pointsFound(LikelyApples.pointsBy(diffLevel), rng);
             PerkRegistry.bootstrap();
-            Map<String, Integer> ranks = MobPerkRoll.roll(PerkTreeLoader.get(), PerkRegistry::isBuilt, points, rng);
+            Map<String, Integer> ranks = MobPerkRoll.roll(PerkTreeLoader.get(), PerkRegistry::isBuilt, points, diffLevel,
+                MobLiveArmour.wearsLiveHat(mob), rng);
             if (ranks.isEmpty()) return;
             EchoPerks.set(mob, new EchoPerks(ranks, auraPicks(ranks, rng)));
             LOGGER.debug("[DungeonTrain] PlayerMob perks: level {} points {} -> {}", diffLevel, points, ranks);

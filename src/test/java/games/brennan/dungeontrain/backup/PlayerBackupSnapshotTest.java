@@ -148,4 +148,21 @@ final class PlayerBackupSnapshotTest {
         assertFalse(sent.has("progress"));
         assertFalse(sent.has("blob"));
     }
+
+    @Test
+    @DisplayName("a backup says which vault it is a copy of; a Free Play one never does")
+    void vaultFieldTravelsOnlyWithRankedBackups() {
+        JsonObject vault = new JsonObject();
+        vault.addProperty("tag", "0123456789abcdef0123456789abcdef");
+        PlayerBackupSnapshot.Captured plain = captured("survival|hard", null);
+        assertFalse(JsonParser.parseString(PlayerBackupSnapshot.finish(plain, null, null)).getAsJsonObject().has("vault"));
+        for (boolean freePlay : new boolean[] {false, true}) {
+            PlayerBackupSnapshot.Meta meta = new PlayerBackupSnapshot.Meta("logout", "New World", "hard", freePlay, false,
+                "0.2191.0", "survival|hard", vault);
+            PlayerBackupSnapshot.Captured c = new PlayerBackupSnapshot.Captured(plain.uuid(), plain.name(), meta, plain.items(),
+                plain.liveChest(), plain.playerdata(), plain.perks(), plain.takenAt(), plain.chests());
+            JsonObject body = JsonParser.parseString(PlayerBackupSnapshot.finish(c, null, null)).getAsJsonObject();
+            assertEquals(!freePlay, body.has("vault"));
+        }
+    }
 }

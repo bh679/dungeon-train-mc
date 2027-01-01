@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.train;
 import games.brennan.dungeontrain.train.visits.VisitArea;
 import games.brennan.dungeontrain.train.visits.VisitLog;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 
 import java.util.Collection;
 import java.util.Set;
@@ -135,6 +136,12 @@ public interface SharedBuild {
 
     /** Who has been aboard and what they did, for the Logbook on its Drifting Engine Block. */
     VisitLog visits();
+
+    /** Who changed it since its last upload, for the credit that upload carries. */
+    BuildEditors editors();
+
+    /** The level it stands in. */
+    ServerLevel level();
 
     /** Which part of the build the block at level position {@code pos} is in ({@link VisitArea}). */
     String areaAt(BlockPos pos);

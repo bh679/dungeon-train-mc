@@ -1,0 +1,18 @@
+{
+  "id": "deep-mobs-brace-for-wind",
+  "version": "0.3104.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "mobs"
+  ],
+  "title": "Deep mobs are wiser to the wind",
+  "summary": "Far down the line, monsters have learned to respect the wind. They crouch before a gust hits, and think twice before jumping when it could carry them off the train.",
+  "highlights": [
+    "Don't count on the wind to clear the roof for you."
+  ],
+  "date": "2027-01-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

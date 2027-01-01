@@ -76,6 +76,22 @@ public final class WindServer {
                     .scaled(WindZones.bandFactor(worldX));
         }
 
+        /** The wind at {@code worldX} for each of the {@code ticks} ticks from {@code tick} on, times {@code factor}. */
+        WindSample[] ahead(double worldX, long tick, int ticks, double factor) {
+            WindSample[] out = new WindSample[ticks];
+            if (!active()) {
+                java.util.Arrays.fill(out, WindSample.CALM);
+                return out;
+            }
+            double distance = WindDistance.at(profile, worldX, startX);
+            WindField.Style style = WindZones.styleAt(worldX);
+            double band = WindZones.bandFactor(worldX) * factor;
+            for (int i = 0; i < ticks; i++) {
+                out[i] = WindField.sample(profile, distance, tick + i, seed, style).scaled(band);
+            }
+            return out;
+        }
+
         public WindProfilePacket packet() {
             return new WindProfilePacket(profile.toJson(), seed, startX, !forcedOff);
         }
@@ -107,6 +123,7 @@ public final class WindServer {
     public static void onServerStopped(ServerStoppedEvent event) {
         state = new State(WindProfile.CALM, 0, Long.MIN_VALUE, false);
         startOverride = null;
+        MobWindSense.clear();
     }
 
     /** Re-read the profile and wind start, then resend to every player. Returns a one-line summary. */
@@ -200,6 +217,7 @@ public final class WindServer {
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) return;
         logProbes(level);
+        MobWindSense.relax(level.getGameTime());
         State s = state;
         if (!s.active()) return;
         List<ServerPlayer> players = level.players().stream().filter(p -> !p.isSpectator()).toList();
@@ -219,6 +237,7 @@ public final class WindServer {
             Entity e = entry.getKey();
             List<Trains.Carriage> near = entry.getValue();
             boolean full = withinReach(e, players, reach);
+            if (full) MobWindSense.look(level, s, e, near, tick);
             WindSample w = full
                     ? s.sampleAt(e.getX(), tick).scaled(WindZones.positionFactor(level, e.blockPosition()))
                     : groupWind.computeIfAbsent(near.get(0), c -> groupSample(level, c, s, tick));
@@ -226,7 +245,7 @@ public final class WindServer {
             String verdict = full ? nearVerdict(near, e, w) : farVerdict(near, e);
             if (!"EXPOSED".equals(verdict)) continue;
             done.add(e);
-            double a = WindPush.apply(e, w, s.profile(), 1.0);
+            double a = WindPush.apply(e, w, s.profile(), MobWindSense.bracing(e) ? s.profile().sneakFactor() : 1.0);
             if (trace) trace(e, full, near, w, a, tick);
         }
         pushedSinceReport += done.size();
@@ -275,7 +294,7 @@ public final class WindServer {
      * Full test near a player ({@link TrainExposure}) against every nearby group: any shelter wins; otherwise
      * exposed if at least one group has it out in the open. Returns the verdict name (for the trace).
      */
-    private static String nearVerdict(List<Trains.Carriage> near, Entity e, WindSample w) {
+    static String nearVerdict(List<Trains.Carriage> near, Entity e, WindSample w) {
         // The carriage layout first: anything in the body of a walled carriage is indoors, whatever its roof or
         // windows look like (an open roof, glassless windows and a long room otherwise fool the block scans).
         for (Trains.Carriage c : near) {

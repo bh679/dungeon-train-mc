@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LiveRecentDeathsTest {
 
@@ -46,5 +47,16 @@ class LiveRecentDeathsTest {
         assertEquals("P11", names(d, T0).getFirst());
         d.clear();
         assertEquals(List.of(), names(d, T0));
+    }
+
+    @Test
+    @DisplayName("a button lasts until its death closes, inside the relay's 8 minutes, and a listed name has time left")
+    void closes() {
+        LiveRecentDeaths.Entry steve = new LiveRecentDeaths.Entry(1, "Steve", 1_000_000L);
+        assertTrue(steve.openForMs(1_000_000L + 3 * 60 * 1000) > 0);
+        assertEquals(1, steve.openForMs(1_000_000L + LiveRecentDeaths.CLOSES_MS - 1));
+        assertEquals(0, steve.openForMs(1_000_000L + LiveRecentDeaths.CLOSES_MS));
+        assertTrue(LiveRecentDeaths.CLOSES_MS < 8 * 60 * 1000);
+        assertTrue(LiveRecentDeaths.CLOSES_MS - LiveRecentDeaths.WINDOW_MS >= 2 * 60 * 1000);
     }
 }

@@ -222,9 +222,21 @@ public final class SharedCarriageRegistry {
         /** Record a changed shipyard-space position for the next delta flush (no-op once culled). */
         public void enqueue(BlockPos pos) {
             if (culled) return;
+            editors.changed(System.currentTimeMillis());
+            queue(pos);
+        }
+
+        /** Queue a cell without asking who changed it. */
+        private void queue(BlockPos pos) {
+            if (culled) return;
             outbox.add(pos.immutable());
             timing.changed(System.currentTimeMillis());
         }
+
+        private final BuildEditors editors = new BuildEditors();
+
+        @Override public BuildEditors editors() { return editors; }
+        @Override public ServerLevel level() { return level; }
 
         @Override public UploadTiming timing() { return timing; }
 
@@ -331,7 +343,9 @@ public final class SharedCarriageRegistry {
          * @return how many cells were queued
          */
         public int releaseParked(Function<BlockPos, StorageContents.Snapshot> live) {
-            return parkedContainers.release(isOnRelay(), blockEditedThisSession, live, this::enqueue);
+            int queued = parkedContainers.release(isOnRelay(), blockEditedThisSession, live, this::queue);
+            if (parkedContainers.isEmpty()) editors.parkedReleased(queued > 0);
+            return queued;
         }
 
         /**

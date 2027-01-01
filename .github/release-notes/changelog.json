@@ -57746,6 +57746,130 @@
       "released": true,
       "released_in": "v0.3096.0",
       "released_at": "2027-01-01T10:51:09Z"
+    },
+    {
+      "id": "deeper-player-mobs-tougher",
+      "version": "0.3103.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Player mobs get tougher the deeper you go",
+      "summary": "The further along the train you are, the more player mobs put their perks into hearts, damage and armour. Ones wearing a TV or Live Eye can have Live Armour too.",
+      "highlights": [],
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3103.0",
+      "released_at": "2027-01-01T14:07:23Z"
+    },
+    {
+      "id": "drifting-carriage-credit-fix",
+      "version": "0.3102.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "multiplayer",
+        "community"
+      ],
+      "title": "Drifting carriage credit fix",
+      "summary": "When you play with friends, changes to a drifting carriage are now credited to the player who made them.",
+      "highlights": [],
+      "pr": 4031,
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3103.0",
+      "released_at": "2027-01-01T14:07:23Z"
+    },
+    {
+      "id": "friends-jump-across-to-you",
+      "version": "0.3097.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Friends follow you across the train",
+      "summary": "A player mob that loves you now jumps the gap between carriages to reach you, instead of stopping at the edge.",
+      "highlights": [],
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3103.0",
+      "released_at": "2027-01-01T14:07:23Z"
+    },
+    {
+      "id": "gold-hearts-on-mob-tooltips",
+      "version": "0.3100.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "See a mob's extra hearts",
+      "summary": "Looking at a mob with Absorption now shows its extra hearts in gold, next to its health.",
+      "highlights": [],
+      "pr": 4029,
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3103.0",
+      "released_at": "2027-01-01T14:07:23Z"
+    },
+    {
+      "id": "immediate-respawn-tribute-room",
+      "version": "0.3098.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "Immediate Respawn has three choices: Off, Tribute room or New world",
+      "summary": "Choose what happens when you die, in the Game Rules when you make a world. Tribute room takes you straight there with no screens in between, in singleplayer, for LAN hosts and guests, and on servers.",
+      "highlights": [
+        "New world skips the tribute room too. You can choose it once you have visited the room, and it tells you what you lose first.",
+        "In the tribute room, the TV shows your perk unlocks, then your run recap.",
+        "In Free Play, a host who is alone on an open world can put items in the Tribute Chest."
+      ],
+      "pr": 4023,
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3103.0",
+      "released_at": "2027-01-01T14:07:23Z"
+    },
+    {
+      "id": "save-storage-groundwork",
+      "version": "0.3101.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Behind-the-scenes storage work",
+      "summary": "Groundwork for keeping your chests safer. Nothing changes in game.",
+      "highlights": [],
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3103.0",
+      "released_at": "2027-01-01T14:07:23Z"
+    },
+    {
+      "id": "tribute-button-lasts",
+      "version": "0.3099.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community"
+      ],
+      "title": "Live chat tributes",
+      "summary": "Tributes in the Live chat are easier to give, and if one can't be sent the chat tells you why.",
+      "highlights": [
+        "Plant a flower and take your time: you can pick a name until the tribute closes.",
+        "Pay tribute to several people in a row without waiting."
+      ],
+      "pr": 4028,
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3103.0",
+      "released_at": "2027-01-01T14:07:23Z"
     }
   ]
 }

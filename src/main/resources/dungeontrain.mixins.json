@@ -273,6 +273,8 @@
     "WalkNodeEvaluatorObeliskMixin",
     "StructureManagerNoSyncLoadMixin",
     "LivingEntityClimbPushMixin",
+    "LivingEntityWindJumpMixin",
+    "LeapAtTargetWindMixin",
     "CombatRulesArmorCurveMixin",
     "CombatRulesMagicAbsorbMixin",
     "FishingHookLureMixin",
@@ -325,6 +327,7 @@
   ],
   "client": [
     "client.AlbumScreenCreditMixin",
+    "client.EditGameRulesListMixin",
     "client.StashScreenWhileDeadMixin",
     "client.AlbumScreenPageAccessor",
     "client.ClientCommonListenerServerDataAccessor",
