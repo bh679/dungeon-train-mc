@@ -35,8 +35,11 @@ final class WindForecast {
 
     /** The train around the mob. */
     interface Deck {
-        /** Something of the train to stand on, at or a little below the feet's height. */
+        /** Something of the train to stand on under the mob's middle, at or a little below the feet's height. */
         boolean under(double dx, double dz);
+
+        /** The same under any part of the mob: it can stand with its middle past the edge. */
+        boolean holds(double dx, double dz);
 
         /** A solid block at this spot. */
         boolean solid(double dx, double dy, double dz);
@@ -122,17 +125,38 @@ final class WindForecast {
 
     /**
      * How hard {@code leap} must lean into the wind (blocks/tick along {@code -wind}) to land on the train: 0 when it
-     * lands by itself, or would miss the train in still air too (then it means to leave, and the wind isn't what
-     * takes it); {@link #NO_LEAN} when nothing up to {@link #MAX_LEAN} is enough.
+     * lands by itself. Also 0 when {@code own}, the same jump with only the mob's own speed and no wind, would miss the
+     * train altogether (then it means to leave, and the wind isn't what takes it); {@link #NO_LEAN} when nothing up to
+     * {@link #MAX_LEAN} is enough.
      */
-    static double lean(Leap leap, WindSample[] winds, Push air, Push ground, Deck deck) {
-        if (lands(leap, winds, air, ground, deck) || !lands(leap, winds, s -> 0, s -> 0, deck)) return 0;
+    static double lean(Leap leap, Leap own, WindSample[] winds, Push air, Push ground, Deck deck) {
+        if (lands(leap, winds, air, ground, deck) || !lands(own, winds, s -> 0, s -> 0, barely(deck))) return 0;
         WindSample wind = strongest(winds);
         for (int step = 1; step * LEAN_STEP <= MAX_LEAN + 1e-9; step++) {
             double by = step * LEAN_STEP;
             if (lands(leap.leaning(-wind.dirX(), -wind.dirZ(), by), winds, air, ground, deck)) return by;
         }
         return NO_LEAN;
+    }
+
+    /** {@code deck} for a mob content to land on the last bit of it. */
+    private static Deck barely(Deck deck) {
+        return new Deck() {
+            @Override
+            public boolean under(double dx, double dz) {
+                return deck.holds(dx, dz);
+            }
+
+            @Override
+            public boolean holds(double dx, double dz) {
+                return deck.holds(dx, dz);
+            }
+
+            @Override
+            public boolean solid(double dx, double dy, double dz) {
+                return deck.solid(dx, dy, dz);
+            }
+        };
     }
 
     /** The strongest of {@code winds}; calm when there are none. */

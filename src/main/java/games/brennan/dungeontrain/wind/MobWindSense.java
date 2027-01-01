@@ -119,7 +119,9 @@ public final class MobWindSense {
             sense.dangerAt = tick;
             if (!sense.crouching) crouch(mob, sense);
         }
-        if (sense.crouching && (!sense.exposed || tick - sense.dangerAt >= STAND_UP_AFTER)) standUp(mob, sense);
+        // Never in mid-air: the jump was judged crouching.
+        boolean safe = mob.onGround() && tick - sense.dangerAt >= STAND_UP_AFTER;
+        if (sense.crouching && (!sense.exposed || safe)) standUp(mob, sense);
     }
 
     /** Stand up every mob that left the wind without another look: gone indoors, off the train, or the wind stopped. */
@@ -164,10 +166,10 @@ public final class MobWindSense {
     // ---- jumping ----------------------------------------------------------------------------------
 
     /**
-     * How hard {@code mob}, leaving the ground at {@code velocity}, must lean into the wind to stay on the train:
-     * the speed to add, {@link Vec3#ZERO} for none, or {@code null} when it shouldn't jump now.
+     * How hard {@code mob}, leaving the ground at {@code velocity}, must lean into the wind to stay on the train.
+     * {@code own} is the part of that speed the mob makes itself, without the wind it is already sliding with: the speed to add, {@link Vec3#ZERO} for none, or {@code null} when it shouldn't jump now.
      */
-    public static Vec3 leanFor(Mob mob, Vec3 velocity) {
+    public static Vec3 leanFor(Mob mob, Vec3 velocity, Vec3 own) {
         if (!(mob.level() instanceof ServerLevel level)) return Vec3.ZERO;
         Sense sense = SENSES.get(mob);
         long tick = level.getGameTime();
@@ -178,7 +180,8 @@ public final class MobWindSense {
         if (worst.isCalm()) return Vec3.ZERO;
         double extra = sense.crouching ? s.profile().sneakFactor() : 1.0;
         double lean = WindForecast.lean(
-                new WindForecast.Leap(velocity.x, velocity.y, velocity.z, mob.getGravity()), winds,
+                new WindForecast.Leap(velocity.x, velocity.y, velocity.z, mob.getGravity()),
+                new WindForecast.Leap(own.x, velocity.y, own.z, mob.getGravity()), winds,
                 strength -> WindPush.accel(mob, strength, s.profile(), extra, false),
                 strength -> WindPush.accel(mob, strength, s.profile(), extra, true), deck(sense.near, mob));
         if (lean == WindForecast.NO_LEAN) return null;
@@ -186,8 +189,21 @@ public final class MobWindSense {
         return new Vec3(-worst.dirX() * lean, 0.0, -worst.dirZ() * lean);
     }
 
+    /** {@link #leanFor} for a plain jump from where {@code mob} walks or stands. */
+    public static Vec3 leanForJump(Mob mob) {
+        Vec3 now = mob.getDeltaMovement();
+        return leanFor(mob, new Vec3(now.x, jumpSpeed(mob), now.z), walking(mob));
+    }
+
+    /** The speed {@code mob}'s own legs give it at full stride: a mob steers by yaw and {@code zza}. */
+    private static Vec3 walking(Mob mob) {
+        double stride = mob.getSpeed() * mob.zza / (1.0 - WindForecast.GROUND_DRAG);
+        double yaw = Math.toRadians(mob.getYRot());
+        return new Vec3(-Math.sin(yaw) * stride, 0.0, Math.cos(yaw) * stride);
+    }
+
     /** The upward speed of {@code mob}'s jump, as {@code LivingEntity#getJumpPower} works it out on plain blocks. */
-    public static double jumpSpeed(Mob mob) {
+    private static double jumpSpeed(Mob mob) {
         return mob.getAttributeValue(Attributes.JUMP_STRENGTH) + mob.getJumpBoostPower();
     }
 
@@ -209,6 +225,12 @@ public final class MobWindSense {
             @Override
             public boolean under(double dx, double dz) {
                 for (WindForecast.Deck d : decks) if (d.under(dx, dz)) return true;
+                return false;
+            }
+
+            @Override
+            public boolean holds(double dx, double dz) {
+                for (WindForecast.Deck d : decks) if (d.holds(dx, dz)) return true;
                 return false;
             }
 

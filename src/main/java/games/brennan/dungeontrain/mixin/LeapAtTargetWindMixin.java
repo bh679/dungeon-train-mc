@@ -24,7 +24,8 @@ public abstract class LeapAtTargetWindMixin {
         if (!leaps || target == null) return leaps;
         // The speed vanilla's start() gives it.
         Vec3 toward = new Vec3(target.getX() - mob.getX(), 0.0, target.getZ() - mob.getZ());
-        if (toward.lengthSqr() > 1.0E-7) toward = toward.normalize().scale(0.4).add(mob.getDeltaMovement().scale(0.2));
-        return MobWindSense.leanFor(mob, new Vec3(toward.x, yd, toward.z)) == Vec3.ZERO;
+        Vec3 own = toward.lengthSqr() > 1.0E-7 ? toward.normalize().scale(0.4) : Vec3.ZERO;
+        Vec3 carried = mob.getDeltaMovement().scale(0.2);
+        return MobWindSense.leanFor(mob, new Vec3(own.x + carried.x, yd, own.z + carried.z), own) == Vec3.ZERO;
     }
 }

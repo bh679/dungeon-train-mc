@@ -27,8 +27,7 @@ public abstract class LivingEntityWindJumpMixin {
             jump.call(self);
             return;
         }
-        Vec3 before = mob.getDeltaMovement();
-        Vec3 lean = MobWindSense.leanFor(mob, new Vec3(before.x, MobWindSense.jumpSpeed(mob), before.z));
+        Vec3 lean = MobWindSense.leanForJump(mob);
         if (lean == null) return;
         jump.call(self);
         if (lean != Vec3.ZERO) mob.addDeltaMovement(lean);

@@ -268,6 +268,12 @@ public final class TrainExposure {
             }
 
             @Override
+            public boolean holds(double dx, double dz) {
+                Vector3d by = pose.transformNormalInverse(new Vector3d(dx, 0, dz));
+                return overDeck(plot, by.add(feet), e.getBbWidth() / 2.0);
+            }
+
+            @Override
             public boolean solid(double dx, double dy, double dz) {
                 return TrainExposure.solid(plot, at(dx, dy, dz));
             }
