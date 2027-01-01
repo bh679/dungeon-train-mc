@@ -116,7 +116,8 @@ You choose what kind of server it is, under `[server]` in `config/dungeontrain-m
 A server made before this setting existed is Live too. The server's log says which one it is at start.
 
 **Free Play:** everyone on the server is in Free Play. Cheats work and nobody is kicked. If you set it
-back to Live, each player is Ranked again from their next life.
+back to Live, each player is Ranked again from their next life. An easier gamerule set in the
+meantime marks that world for good, so start a new world then.
 
 **Live:** cheats are not allowed.
 
