@@ -1,0 +1,15 @@
+{
+  "id": "server-fair-play-setting",
+  "version": "0.3094.0",
+  "type": "feat",
+  "tags": [
+    "feature"
+  ],
+  "title": "Fair play update",
+  "summary": "Server owners can choose how fair play works on their server. See the server guide.",
+  "highlights": [],
+  "date": "2027-01-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
