@@ -1,7 +1,10 @@
 package games.brennan.dungeontrain.client;
 
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.builder.BuilderWorldCheck;
+import games.brennan.dungeontrain.client.tributeroom.TributeTvVisit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -16,10 +19,16 @@ import org.slf4j.Logger;
 
 /**
  * Makes vanilla's <b>Immediate Respawn</b> game rule ({@code doImmediateRespawn})
- * mean what it should mean in a new-world-per-run game: dying rolls straight into
- * a fresh world, with no death screen and no button to press.
+ * mean what it should mean here: dying goes straight to what comes after the death
+ * screens, with none of them shown and no button to press.
  *
- * <p>Dungeon Train already ends the run on death — {@link NarrativeDeathScreen}
+ * <p><b>Where tribute rooms are</b> (perks on, not hardcore: {@link #roomFollowsDeath}) that is the
+ * player's tribute room, their one chance to save any of what they had. It is the same for everyone,
+ * in singleplayer, hosting, as a guest or on a server: {@link TributeTvVisit#beginFromDeath} asks the
+ * server, which decides and falls back to the recap when no room can stand. What follows the room
+ * (a new world, watching the party, the train) is decided as for any other visit.</p>
+ *
+ * <p><b>Everywhere else</b> it is the next run. Dungeon Train already ends the run on death — {@link NarrativeDeathScreen}
  * replaces the vanilla screen and its "Board anew" control creates the next world
  * via {@link DeathScreenLayoutHandler#launchWorld}. With {@code doImmediateRespawn}
  * on, vanilla never opens a death screen at all: {@code ClientPacketListener}
@@ -36,13 +45,12 @@ import org.slf4j.Logger;
  * arms that case, and the resulting death opens the death screen exactly as the
  * rule-off path would.</p>
  *
- * <p>So are perks: a new run then takes everything the player has, and the death screen leads to the
- * tribute room where they can save some of it ({@code LoseAllOnDeath}).</p>
+ * <p>So is a new run that takes everything the player has where no room can come first (hardcore):
+ * the death screen asks before it does ({@code LoseAllOnDeath}).</p>
  *
- * <p>Only singleplayer is intercepted. On a remote server the client cannot
- * create a world, so immediate respawn keeps its vanilla meaning there — the same
- * split {@code NarrativeDeathScreen.remote()} already makes for the reboard
- * button. (The Abandon button itself is singleplayer-only, see
+ * <p>Without a room, only our own world is intercepted. On a remote server the client cannot
+ * create a world, so immediate respawn keeps its vanilla meaning there, as it does on a server
+ * without Dungeon Train. (The Abandon button itself is singleplayer-only, see
  * {@code PauseMenuLayoutHandler}.)</p>
  *
  * <p>Called from {@code ClientPacketListenerInstantRespawnMixin} at the head of
@@ -86,6 +94,8 @@ public final class InstantRespawnReboard {
         VANILLA,
         /** Immediate respawn on a DT run: reboard into a fresh world automatically. */
         NEW_WORLD,
+        /** Immediate respawn where tribute rooms are: straight into the player's own, no screens between. */
+        TRIBUTE_ROOM,
         /** Immediate respawn, but the player abandoned the run or would lose everything: open the death screen instead. */
         DEATH_SCREEN
     }
@@ -134,12 +144,21 @@ public final class InstantRespawnReboard {
                 player != null && player.shouldShowDeathScreen(),
                 DeathScreenLayoutHandler.ownsWorld(),
                 launchScheduled,
-                abandonArmed() || losesAll(mc));
+                abandonArmed(),
+                roomFollowsDeath(mc),
+                losesAll(mc));
 
         switch (outcome) {
+            case TRIBUTE_ROOM -> {
+                LOGGER.info("InstantRespawnReboard: doImmediateRespawn is on — straight to the tribute room");
+                // Inline, not deferred: with the rule on, vanilla respawns a dead player the moment any
+                // screen closes to nothing, so the cover has to be up before anything else can run.
+                TributeTvVisit.beginFromDeath();
+                return true;
+            }
             case DEATH_SCREEN -> {
                 abandonRequestedAtMillis = 0L;
-                LOGGER.info("InstantRespawnReboard: the run was abandoned or perks are on — showing the death screen instead of reboarding");
+                LOGGER.info("InstantRespawnReboard: the run was abandoned or a new one takes everything — showing the death screen instead of reboarding");
                 boolean hardcore = mc.level != null && mc.level.getLevelData().isHardcore();
                 // Deferred like the reboard below: this runs inside the packet
                 // handler, and DeathScreenLayoutHandler swaps the screen as it opens.
@@ -172,9 +191,23 @@ public final class InstantRespawnReboard {
         return false;
     }
 
+    /** Whether this death leads to a tribute room, as far as this client can tell. The server has the last word. */
+    private static boolean roomFollowsDeath(Minecraft mc) {
+        return mc.level != null && roomFollowsDeath(
+                DeathScreenLayoutHandler.dungeonTrainWorld(),
+                PerksGate.isOnClient(),
+                mc.level.getLevelData().isHardcore(),
+                BuilderWorldCheck.isBuilderWorld());
+    }
+
+    /** The pure rule: tribute rooms come with perks, never in hardcore, and a build sandbox has no run to end. */
+    static boolean roomFollowsDeath(boolean dungeonTrainWorld, boolean perksOn, boolean hardcore, boolean builderWorld) {
+        return dungeonTrainWorld && perksOn && !hardcore && !builderWorld;
+    }
+
     /**
-     * Whether a new run would take the player's things ({@code LoseAllOnDeath}). Then the death screen must
-     * come, rule or no rule: it leads to the tribute room, their one chance to save any of them.
+     * Whether a new run would take the player's things ({@code LoseAllOnDeath}). Then, with no tribute room
+     * to go to first, the death screen must come, rule or no rule: it asks before they are gone.
      */
     private static boolean losesAll(Minecraft mc) {
         var server = mc.getSingleplayerServer();
@@ -205,9 +238,10 @@ public final class InstantRespawnReboard {
      *                         screen handles the run end as usual.
      * @param singleplayer     an integrated server is running, so a next world can be created.
      * @param launchScheduled  a reboard is already queued for this death.
-     * @param wantsDeathScreen this death is the pause menu's "Abandon This Run", or perks are on and
-     *                         a new run takes everything: the player gets the recap rather than an
-     *                         automatic reboard.
+     * @param abandoned        this death is the pause menu's "Abandon This Run": the player gets the recap.
+     * @param roomFollowsDeath a tribute room comes after this death ({@link #roomFollowsDeath}), whoever owns
+     *                         the world.
+     * @param losesAll         a new run takes everything, so the recap comes before an automatic reboard.
      */
     static Outcome decide(
             boolean clientThread,
@@ -215,11 +249,15 @@ public final class InstantRespawnReboard {
             boolean showDeathScreen,
             boolean singleplayer,
             boolean launchScheduled,
-            boolean wantsDeathScreen
+            boolean abandoned,
+            boolean roomFollowsDeath,
+            boolean losesAll
     ) {
         if (!clientThread || !localPlayerDied) return Outcome.VANILLA;
         if (showDeathScreen) return Outcome.VANILLA;
-        if (wantsDeathScreen) return Outcome.DEATH_SCREEN;
+        if (abandoned) return Outcome.DEATH_SCREEN;
+        if (roomFollowsDeath) return Outcome.TRIBUTE_ROOM;
+        if (losesAll) return Outcome.DEATH_SCREEN;
         if (singleplayer && !launchScheduled) return Outcome.NEW_WORLD;
         return Outcome.VANILLA;
     }

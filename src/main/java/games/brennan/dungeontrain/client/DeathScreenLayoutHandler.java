@@ -68,7 +68,8 @@ import java.util.function.Function;
  * fresh world) and "Leave the line" (the title screen), with no respawn-in-place,
  * so hardcore worlds get the same treatment. When the {@code doImmediateRespawn}
  * game rule is on there is no screen to press a button on, so
- * {@link InstantRespawnReboard} fires the same fresh-world reboard automatically —
+ * {@link InstantRespawnReboard} takes the player straight to their tribute room, or,
+ * where there are none, fires the same fresh-world reboard automatically —
  * except for a deliberately abandoned run, which it routes back to this screen.
  *
  * <p>This class also owns the world-transition plumbing the narrative screen
@@ -142,7 +143,7 @@ public final class DeathScreenLayoutHandler {
      * server has the mod. Without that check a DT client joining any other server would
      * be handed a run recap the server never sent stats for.
      */
-    private static boolean dungeonTrainWorld() {
+    static boolean dungeonTrainWorld() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getSingleplayerServer() != null) return true;
         ClientPacketListener connection = mc.getConnection();

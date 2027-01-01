@@ -886,6 +886,19 @@ public final class NarrativeDeathScreen extends Screen {
     }
 
     /**
+     * A death that goes straight to the tribute room ({@code InstantRespawnReboard}): what the death moment
+     * does for the death itself rather than for its scene. The run is over as far as crash recovery goes,
+     * the photos are held for the recap on the TV, and the death report gets its photo.
+     */
+    public static void noteDeathWithoutScreens() {
+        games.brennan.dungeontrain.client.crash.CrashRunTracker.runEnded();
+        games.brennan.dungeontrain.client.live.deathrec.DeathRecorder.markDeath();
+        RideSnapshotGallery.freeze();
+        RideSnapshot[] photos = provisionalBackgrounds();
+        DeathPhotoUploads.sendFallPhoto(photos.length > 0 ? photos[0] : null);
+    }
+
+    /**
      * The photos this screen will most likely assign, worked out before it exists so the death
      * moment ({@link DeathMomentScreen}) can start decoding them. Uses the page deck as it stands at
      * death; later pages (a late survey, the mod page) only ever add wildcard pages, so page 0 —
