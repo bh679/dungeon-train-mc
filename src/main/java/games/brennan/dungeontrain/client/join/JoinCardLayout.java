@@ -9,21 +9,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The shared look of the two join cards: one centred dark panel, a title, wrapped lines of text and a
+ * The shared look of the join cards and the LAN run cards ({@code client/nap/party}): one centred dark panel, a title, wrapped lines of text and a
  * row of buttons along the bottom. Sized to the window, so nothing runs off a small one.
  */
-final class JoinCardLayout {
+public final class JoinCardLayout {
 
     static final int MAX_WIDTH = 300;
     static final int MARGIN = 16;
     static final int PAD = 12;
-    static final int LINE = 11;
-    static final int GAP = 8;
-    static final int BUTTON_H = 20;
+    public static final int LINE = 11;
+    public static final int GAP = 8;
+    public static final int BUTTON_H = 20;
 
-    static final int WHITE = 0xFFFFFFFF;
-    static final int GREY = 0xFFA0A0A0;
-    static final int GREEN = 0xFF55FF55;
+    public static final int WHITE = 0xFFFFFFFF;
+    public static final int GREY = 0xFFA0A0A0;
+    public static final int GREEN = 0xFF55FF55;
     private static final int PANEL = 0xE0101018;
     private static final int BORDER = 0xFF5A5A6E;
 
@@ -38,16 +38,16 @@ final class JoinCardLayout {
     private int y;
     private int height;
 
-    JoinCardLayout(Font font, int screenWidth) {
+    public JoinCardLayout(Font font, int screenWidth) {
         this.font = font;
         this.width = Math.min(MAX_WIDTH, screenWidth - 2 * MARGIN);
     }
 
-    int innerWidth() {
+    public int innerWidth() {
         return width - 2 * PAD;
     }
 
-    JoinCardLayout text(Component text, int color) {
+    public JoinCardLayout text(Component text, int color) {
         return add(text, color, 0, null, GAP);
     }
 
@@ -69,13 +69,13 @@ final class JoinCardLayout {
     }
 
     /** Centre the card, leaving {@code extra} pixels between the text and the buttons for widgets. */
-    void place(int screenWidth, int screenHeight, int extra) {
+    public void place(int screenWidth, int screenHeight, int extra) {
         height = PAD + LINE + GAP + textHeight + extra + BUTTON_H + PAD;
         x = (screenWidth - width) / 2;
         y = Math.max(4, (screenHeight - height) / 2);
     }
 
-    int left() {
+    public int left() {
         return x + PAD;
     }
 
@@ -84,11 +84,11 @@ final class JoinCardLayout {
         return y + PAD + LINE + GAP + textHeight;
     }
 
-    int buttonY() {
+    public int buttonY() {
         return y + height - PAD - BUTTON_H;
     }
 
-    void render(GuiGraphics g, Component title) {
+    public void render(GuiGraphics g, Component title) {
         g.fill(x - 1, y - 1, x + width + 1, y + height + 1, BORDER);
         g.fill(x, y, x + width, y + height, PANEL);
         g.drawCenteredString(font, title, x + width / 2, y + PAD, WHITE);

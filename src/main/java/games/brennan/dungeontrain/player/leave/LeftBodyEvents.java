@@ -9,6 +9,7 @@ import games.brennan.dungeontrain.event.HostAwayPause;
 import games.brennan.dungeontrain.event.MultiplayerAfk;
 import games.brennan.dungeontrain.event.PlayerJoinEvents;
 import games.brennan.dungeontrain.mixin.ServerPlayerSpawnProtectionAccessor;
+import games.brennan.dungeontrain.nap.party.GuestHandOver;
 import games.brennan.dungeontrain.player.SafeLeave;
 import games.brennan.dungeontrain.player.spectate.DeadSpectators;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
@@ -134,6 +135,8 @@ public final class LeftBodyEvents {
         RejoinPlacement.forget(uuid);
         MinecraftServer server = player.getServer();
         if (server == null) return;
+        // Their run is saved and leaves with them: there is nobody left to stand here.
+        if (GuestHandOver.isSaved(uuid)) return;
         ServerLevel level = player.serverLevel();
         LeftBodies bodies = LeftBodies.get(server);
         LeftBodies.Entry existing = bodies.get(uuid);

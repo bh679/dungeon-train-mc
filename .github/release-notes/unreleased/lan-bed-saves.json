@@ -1,0 +1,109 @@
+{
+  "id": "lan-bed-saves",
+  "version": "0.3081.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "multiplayer",
+    "ui"
+  ],
+  "title": "Save your run on LAN, together",
+  "summary": "Beds now save your run in a friend's LAN world. Reboard later and carry on together, each with your own gear.",
+  "highlights": [
+    "Guests can save and leave whenever they reach a bed, and the host plays on",
+    "The host sees who is ready to save, and can ask everyone to get to a bed",
+    "Host leaving while someone isn't ready? They get two minutes to get safe or say no, or they die",
+    "Reboard brings the host's world back on LAN and takes you straight to it",
+    "Friend's world gone? Move your run to singleplayer and finish it there"
+  ],
+  "pr": 4013,
+  "date": "2026-12-31",
+  "released": false,
+  "released_in": null,
+  "released_at": null,
+  "major": true,
+  "notable": true,
+  "bilibili": {
+    "title": {
+      "zh": "地牢列车 更新：和朋友一起存档 | 我的世界模组",
+      "en": "Dungeon Train Update: Save Your Run Together | Minecraft Mod"
+    },
+    "description": {
+      "zh": "现在，在朋友的局域网世界里，床也能保存你的旅程。之后重新登车，带着各自的装备一起继续。有人还没准备好？房主可以请大家上床，对方有两分钟时间躲到安全的地方。\n\n完整更新说明：dungeon.training/update\n下载：在 CurseForge 或 Modrinth 搜索 Dungeon Train\n地牢列车是一个 Minecraft（我的世界）NeoForge 1.21.1 模组：在一列永不停歇的列车上冒险、搜刮、生存。",
+      "en": "Beds now save your run in a friend's LAN world. Reboard later and carry on together, each with your own gear. Someone not ready? The host can ask everyone to get to a bed, and they get two minutes to reach safety.\n\nFull notes: dungeon.training/update\nDownload: search Dungeon Train on CurseForge or Modrinth\nDungeon Train is a Minecraft NeoForge 1.21.1 mod: loot, fight and survive aboard a train that never stops."
+    },
+    "tags": {
+      "zh": [
+        "我的世界",
+        "Minecraft",
+        "模组",
+        "地牢列车",
+        "联机",
+        "局域网",
+        "多人游戏",
+        "生存",
+        "NeoForge",
+        "MOD"
+      ],
+      "en": [
+        "Minecraft",
+        "mod",
+        "Dungeon Train",
+        "multiplayer",
+        "LAN",
+        "co-op",
+        "survival",
+        "NeoForge"
+      ]
+    },
+    "by": "Claude Opus 5.6"
+  },
+  "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves.gif",
+  "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves.mp4",
+  "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves.loop.mp4",
+  "feed": "fit",
+  "video_cover": 11.5,
+  "video_captions": [
+    {
+      "until": 3.2,
+      "text": "Time to stop for the night."
+    },
+    {
+      "until": 5.3,
+      "text": "You ask your friend to find a bed."
+    },
+    {
+      "until": 7.0,
+      "text": "They're a bit busy."
+    },
+    {
+      "until": 9.1,
+      "text": "So you stop asking nicely."
+    },
+    {
+      "until": 12.8,
+      "text": "Two minutes to find a bed, or die."
+    },
+    {
+      "until": 15.3,
+      "text": "They make a run for it."
+    },
+    {
+      "until": 18.1,
+      "text": "Made it! Both runs are saved."
+    },
+    {
+      "until": 19.9,
+      "text": "Later, you press Reboard."
+    },
+    {
+      "until": 21.9,
+      "text": "Then your friend does."
+    }
+  ],
+  "videos": {
+    "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves-feed.mp4",
+    "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves-story.mp4",
+    "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves-tiktok.mp4"
+  }
+}
