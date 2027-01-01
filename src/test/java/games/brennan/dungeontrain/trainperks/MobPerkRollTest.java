@@ -5,6 +5,7 @@ import games.brennan.dungeonperks.perks.PerkRegistry;
 import games.brennan.dungeonperks.perks.PerkTree;
 import games.brennan.dungeonperks.perks.PerkTreeLoader;
 import games.brennan.dungeonperks.perks.PerkUnlocks;
+import games.brennan.dungeonperks.perks.effects.archivist.ArchivistPerks;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -30,6 +31,7 @@ class MobPerkRollTest {
 
     private static final int ROLLS = 200;
     private static final int[] POINTS = {0, 1, 2, 5, 11, 35, 66, 174, 310};
+    private static final int[] LEVELS = {0, 10, 40, 300};
     private static final Predicate<String> ALL_BUILT = id -> true;
 
     private static PerkTree tree;
@@ -43,7 +45,23 @@ class MobPerkRollTest {
     }
 
     private static Map<String, Integer> roll(Predicate<String> built, int points, long seed) {
-        return MobPerkRoll.roll(tree, built, points, RandomSource.create(seed));
+        return roll(built, points, 0, false, seed);
+    }
+
+    private static Map<String, Integer> roll(Predicate<String> built, int points, int level, boolean liveHat, long seed) {
+        return MobPerkRoll.roll(tree, built, points, level, liveHat, RandomSource.create(seed));
+    }
+
+    /** Share of all ranks that went to hearts, damage and armour over many rolls. */
+    private static double priorityShare(int points, int level) {
+        int priority = 0;
+        int all = 0;
+        for (long seed = 0; seed < ROLLS; seed++) {
+            Map<String, Integer> held = roll(ALL_BUILT, points, level, false, seed);
+            all += ranks(held);
+            for (String id : MobPerkRoll.PRIORITY) priority += held.getOrDefault(id, 0);
+        }
+        return (double) priority / all;
     }
 
     private static int ranks(Map<String, Integer> held) {
@@ -77,10 +95,17 @@ class MobPerkRollTest {
     @Test
     @DisplayName("every roll is one a player could have, and is paid for")
     void legalAndPaidFor() {
+        for (int level : LEVELS) {
+            legalAndPaidFor(level, false);
+            legalAndPaidFor(level, true);
+        }
+    }
+
+    private static void legalAndPaidFor(int level, boolean liveHat) {
         for (int points : POINTS) {
-            for (long seed = 0; seed < ROLLS; seed++) {
-                Map<String, Integer> held = roll(ALL_BUILT, points, seed);
-                String what = points + " points, seed " + seed + " -> " + held;
+            for (long seed = 0; seed < ROLLS / 4; seed++) {
+                Map<String, Integer> held = roll(ALL_BUILT, points, level, liveHat, seed);
+                String what = points + " points, level " + level + ", hat " + liveHat + ", seed " + seed + " -> " + held;
                 assertLegal(held, ALL_BUILT, what);
                 int bought = ranks(held);
                 assertTrue(PerkRankCost.totalCost(bought) <= points, what + ": overspent");
@@ -95,7 +120,7 @@ class MobPerkRollTest {
         Set<String> unbuilt = Set.of("health", "armour", "haste");
         Predicate<String> built = id -> !unbuilt.contains(id);
         for (long seed = 0; seed < ROLLS; seed++) {
-            Map<String, Integer> held = roll(built, 66, seed);
+            Map<String, Integer> held = roll(built, 66, 40, seed % 2 == 0, seed);
             assertLegal(held, built, "seed " + seed + " -> " + held);
         }
     }
@@ -114,6 +139,41 @@ class MobPerkRollTest {
         Set<Map<String, Integer>> seen = new HashSet<>();
         for (long seed = 0; seed < ROLLS; seed++) seen.add(roll(ALL_BUILT, 66, seed));
         assertTrue(seen.size() > ROLLS / 2, "only " + seen.size() + " different rolls");
+    }
+
+    @Test
+    @DisplayName("the deeper the mob, the more goes to hearts, damage and armour")
+    void deeperFavoursPriority() {
+        double start = priorityShare(66, 0);
+        double middle = priorityShare(66, 20);
+        double deep = priorityShare(66, 40);
+        String what = start + " -> " + middle + " -> " + deep;
+        assertTrue(start < middle && middle < deep, what);
+        assertTrue(deep > 2 * start, what);
+        assertTrue(deep < 1, "the others still turn up: " + what);
+    }
+
+    @Test
+    @DisplayName("the priority chance climbs 2% a level and stops at 80%")
+    void priorityChance() {
+        assertEquals(0F, MobPerkRoll.priorityChance(-5));
+        assertEquals(0F, MobPerkRoll.priorityChance(0));
+        assertEquals(0.2F, MobPerkRoll.priorityChance(10), 1e-4F);
+        assertEquals(0.8F, MobPerkRoll.priorityChance(40), 1e-4F);
+        assertEquals(0.8F, MobPerkRoll.priorityChance(1000), 1e-4F);
+    }
+
+    @Test
+    @DisplayName("a Live Eye or TV wearer that can pay for it always has Live Armour")
+    void liveHatTakesLiveArmour() {
+        for (int level : LEVELS) {
+            for (int points : new int[] {MobPerkRoll.LIVE_ARMOUR_POINTS, 11, 66, 310}) {
+                for (long seed = 0; seed < ROLLS / 4; seed++) {
+                    Map<String, Integer> held = roll(ALL_BUILT, points, level, true, seed);
+                    assertTrue(held.containsKey(MobPerkRoll.LIVE_ARMOUR), points + " points, level " + level + " -> " + held);
+                }
+            }
+        }
     }
 
     @Test
@@ -140,6 +200,10 @@ class MobPerkRollTest {
             assertTrue(tree.perk(id).isPresent(), id + " is not in tree.json");
             assertTrue(PerkRegistry.isBuilt(id), id + " is not built");
         }
+        assertTrue(MobPerkRoll.USEFUL_TO_MOBS.containsAll(MobPerkRoll.PRIORITY));
+        assertEquals(MobPerkRoll.LIVE_ARMOUR, ArchivistPerks.LIVE_EYE_ARMOUR);
+        assertTrue(tree.perk(MobPerkRoll.LIVE_ARMOUR).isPresent());
+        assertTrue(PerkRegistry.isBuilt(MobPerkRoll.LIVE_ARMOUR));
     }
 
     @Test
