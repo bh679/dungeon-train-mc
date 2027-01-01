@@ -19572,6 +19572,15 @@
       ]
     }
   },
+  "chat.dungeontrain.live_honour.failed.already": {
+    "1": {
+      "label": "the Minecraft player name of someone who just died in the stream's chat",
+      "examples": [
+        "Steve",
+        "Alex"
+      ]
+    }
+  },
   "chat.dungeontrain.live_honour.flower.a": {
     "1": {
       "label": "a flower's name, as the game words it",
