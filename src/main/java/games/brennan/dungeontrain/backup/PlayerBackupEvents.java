@@ -9,6 +9,7 @@ import games.brennan.dungeontrain.chest.ChestGuard;
 import games.brennan.dungeontrain.client.VersionInfo;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.event.NetworkConsentMirror;
+import games.brennan.dungeontrain.vault.VaultWatch;
 import games.brennan.dungeonperks.perks.PerkProfiles;
 import games.brennan.enderchestpersistence.EnderChestStore;
 import net.minecraft.nbt.CompoundTag;
@@ -255,6 +256,7 @@ public final class PlayerBackupEvents {
         DungeonChestCommit.stageOpen(player); // what was moved on an open screen is in the chest, not the inventory
         MinecraftServer server = player.getServer();
         String world = server != null ? server.getWorldData().getLevelName() : null;
+        String liveSlot = EnderChestLockBridge.effectiveSlotKey(player);
         PlayerBackupSnapshot.Meta meta = new PlayerBackupSnapshot.Meta(
             trigger,
             world,
@@ -262,7 +264,8 @@ public final class PlayerBackupEvents {
             RunIntegrity.isOffRecord(player),
             server != null && server.isDedicatedServer(),
             VersionInfo.VERSION,
-            EnderChestLockBridge.effectiveSlotKey(player));
+            liveSlot,
+            VaultWatch.fieldFor(player, liveSlot, trigger));
         CompoundTag playerdata = player.saveWithoutId(new CompoundTag());
         return PlayerBackupSnapshot.capture(player.getUUID(), player.getGameProfile().getName(), meta,
             player.registryAccess(), player.getInventory(), player.experienceLevel,

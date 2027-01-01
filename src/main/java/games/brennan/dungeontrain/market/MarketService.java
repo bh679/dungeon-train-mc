@@ -87,6 +87,19 @@ public final class MarketService {
         return c == null ? null : c.ledger();
     }
 
+    /** A world's market id and its counter as it stood. */
+    public record WorldCount(String worldId, long counter) {}
+
+    /**
+     * This world's market id and counter as they stand, for an upload that only reports them (the counter is
+     * not raised); null while no market runs here.
+     */
+    @Nullable
+    public static WorldCount worldCount() {
+        MarketLedger l = ledger();
+        return l == null ? null : new WorldCount(l.worldId(), l.counter());
+    }
+
     /**
      * Whether {@code player} may trade here: the world is open and their own saved file is not older than
      * the ledger's record of it ({@link MarketLedger#admits}). Server thread.

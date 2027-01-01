@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
  * <pre>
  * { "v": 1, "uuid": "&lt;no-dash&gt;", "name", "trigger": "logout"|"server_stop"|..., "world", "difficulty",
  *   "freePlay", "dedicated", "modVersion", "liveSlot",
+ *   "vault"?: {@link games.brennan.dungeontrain.vault.VaultWatch#fieldFor},
  *   "takenAt": &lt;epoch ms, this computer's clock&gt;,
  *   "progress"?: {@link PlayerProgressSnapshot},
  *   "chests"?: {@link ChestsSnapshot},
@@ -62,7 +63,14 @@ public final class PlayerBackupSnapshot {
 
     /** What the backup is about, beyond the player's own data. */
     public record Meta(String trigger, String world, String difficulty, boolean freePlay, boolean dedicated,
-                       String modVersion, String liveSlot) {}
+                       String modVersion, String liveSlot, @javax.annotation.Nullable JsonObject vault) {
+
+        /** A backup that belongs to no vault. */
+        public Meta(String trigger, String world, String difficulty, boolean freePlay, boolean dedicated,
+                    String modVersion, String liveSlot) {
+            this(trigger, world, difficulty, freePlay, dedicated, modVersion, liveSlot, null);
+        }
+    }
 
     private PlayerBackupSnapshot() {}
 
@@ -147,6 +155,8 @@ public final class PlayerBackupSnapshot {
             body.addProperty("liveSlot", meta.liveSlot());
         }
         body.addProperty("takenAt", c.takenAt());
+        // Which vault this copy is of, and on which computer (dp-relay player-vault.js); never for Free Play.
+        if (meta.vault() != null && !meta.freePlay()) body.add("vault", meta.vault());
         body.add("items", items);
         JsonObject progress = advancements == null ? null
             : new PlayerProgressSnapshot(advancements, c.perks()).toUpload();
