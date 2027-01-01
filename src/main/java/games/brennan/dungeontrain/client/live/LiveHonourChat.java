@@ -55,7 +55,7 @@ public final class LiveHonourChat {
     private static final LiveChatSignatures SIGNATURES = new LiveChatSignatures();
 
     /** The question standing in chat: which flower, and the deaths its buttons are for ({@code firstButton} on). */
-    private record Question(ResourceLocation flower, List<LiveRecentDeaths.Entry> names, long firstButton, MessageSignature signature) {}
+    private record Question(ResourceLocation flower, List<LiveRecentDeaths.Entry> names, long firstButton, MessageSignature signature, long askedAtMs) {}
 
     @Nullable private static Question open;
     private static long nextButton = 1;
@@ -96,7 +96,7 @@ public final class LiveHonourChat {
         for (int i = 0; i < names.size(); i++) {
             line.append(Component.literal(" ")).append(nameButton(names.get(i).name(), first + i));
         }
-        open = new Question(flower, names, first, SIGNATURES.sign(first));
+        open = new Question(flower, names, first, SIGNATURES.sign(first), System.currentTimeMillis());
         mc.gui.getChat().addMessage(line, open.signature(), mc.isSingleplayer() ? GuiMessageTag.systemSinglePlayer() : GuiMessageTag.system());
     }
 
@@ -115,11 +115,11 @@ public final class LiveHonourChat {
         if (button <= 0 || i < 0 || i >= q.names().size()) return;
         if (!ChatClickTokens.consume(CLICK_ACTION, button, args.get(1)) || !LiveChatBridge.connected()) {
             closeQuestion();
-            sayFailed();
+            sayFailed(System.currentTimeMillis() - q.askedAtMs() > ChatClickTokens.TTL_MS ? Failure.TOO_LATE : Failure.OTHER, q.names().get(i).name());
             return;
         }
         closeQuestion();
-        send(q.flower(), q.names().get(i));
+        send(q.flower(), q.names().get(i), true);
     }
 
     /** {@code [button, token]} → the button, or -1 for any other shape. Pure. */
@@ -132,7 +132,36 @@ public final class LiveHonourChat {
         }
     }
 
-    private static void send(ResourceLocation flower, LiveRecentDeaths.Entry death) {
+    /** Why a tribute was not told, and the lang line that says so. */
+    enum Failure {
+        TOO_LATE("failed.too_late"), ALREADY("failed.already"), NO_ANSWER("failed.no_answer"),
+        /** The relay gives no reason (a mute, a ban, the word filter, an older relay): neither do we. */
+        OTHER("failed");
+
+        final String key;
+
+        Failure(String key) {
+            this.key = KEY + key;
+        }
+    }
+
+    /** What the relay's refusal means to the player. Pure. */
+    static Failure failureOf(LiveFeedClient.Result r) {
+        if (r.status() == 0 || r.status() >= 500) return Failure.NO_ANSWER;
+        return switch (r.str("reason")) {
+            case "gone" -> Failure.TOO_LATE;
+            case "already" -> Failure.ALREADY;
+            default -> Failure.OTHER;
+        };
+    }
+
+    /** The relay has forgotten this player is in the room (its restart, or hours since they joined). Pure. */
+    static boolean forgotten(LiveFeedClient.Result r) {
+        return "not_joined".equals(r.str("reason"));
+    }
+
+    /** {@code mayRejoin}: join the room again and send once more when the relay has forgotten this player. */
+    private static void send(ResourceLocation flower, LiveRecentDeaths.Entry death, boolean mayRejoin) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getUser() == null) return;
         String key = BuiltInRegistries.BLOCK.get(flower).getDescriptionId();
@@ -145,13 +174,20 @@ public final class LiveHonourChat {
                     RideSnapshotDirector.cue(SnapshotTag.TRIBUTE, "paid respects", SnapshotFraming.NONE);
                     return;
                 }
-                LOGGER.info("[DungeonTrain] live chat: the flower for {} was not told (status {})", death.name(), r.status());
-                sayFailed();
+                if (mayRejoin && forgotten(r)) {
+                    LiveChatBridge.rejoin(mc).thenAcceptAsync(j -> send(flower, death, false), mc);
+                    return;
+                }
+                LOGGER.info("[DungeonTrain] live chat: the flower for {} was not told (status {}, reason '{}')",
+                    death.name(), r.status(), r.str("reason"));
+                Failure why = failureOf(r);
+                if (why == Failure.TOO_LATE || why == Failure.ALREADY) DEATHS.remove(death.seq()); // never offered again
+                sayFailed(why, death.name());
             }, mc);
     }
 
-    private static void sayFailed() {
-        Minecraft.getInstance().gui.getChat().addMessage(Component.translatable(KEY + "failed").withStyle(ChatFormatting.GRAY));
+    private static void sayFailed(Failure why, String name) {
+        Minecraft.getInstance().gui.getChat().addMessage(Component.translatable(why.key, name).withStyle(ChatFormatting.GRAY));
     }
 
     /** Take the standing question out of chat (not vanilla's "deleted" marker: nothing was said) and void its buttons. */

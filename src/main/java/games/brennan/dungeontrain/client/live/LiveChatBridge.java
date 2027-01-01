@@ -53,6 +53,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -108,6 +109,10 @@ public final class LiveChatBridge {
     private static volatile boolean tvChatReported;
     /** Joined through a TV: the relay's join list is memory only, so a relay restart needs the join again. */
     private static volatile boolean joinedViaTv;
+    /** When the relay was last told this viewer is in the room. */
+    private static volatile long lastJoinMs;
+    /** The relay forgets a join after 6 hours, and then refuses this player's deaths and tributes: told again well before. */
+    static final long REJOIN_MS = 60 * 60 * 1000;
     /** Joined by looking at a placed TV ({@link LiveTvLook}) this session: the connected line and the relay join go out once, not every glance. */
     private static boolean lookGreeted;
     /** The room last named to a looker, so a glance back at the same stream's TV says nothing. */
@@ -210,6 +215,7 @@ public final class LiveChatBridge {
             join(mc);
         }
         long now = System.currentTimeMillis();
+        if (wearingTv && rejoinDue(lastJoinMs, now)) rejoin(mc);
         LiveChatSources.refresh(base(streaming), now); // the relay's look for sources this build doesn't know
         printRestartLines(mc, now);
         Component channelLine = channelLink.joinLine(pick != null && pick.stream() == 2 ? status.second() : status, now);
@@ -393,9 +399,24 @@ public final class LiveChatBridge {
 
     private static void join(Minecraft mc) {
         if (mc.getUser() == null) return;
+        lastJoinMs = System.currentTimeMillis();
         // Only a viewer who can take a Live Eye may be offered one (LiveGiftClient#canReceive).
         LiveFeedClient.chatJoin(base(false), mc.getUser().getProfileId(), mc.getUser().getName(),
             LiveGiftClient.canReceive(mc), room);
+    }
+
+    static boolean rejoinDue(long lastJoinMs, long now) {
+        return now - lastJoinMs >= REJOIN_MS;
+    }
+
+    /**
+     * Tell the relay this viewer is still in the room. Never as one who could be offered a Live Eye: that is what makes
+     * the relay tell the streamer someone joined, and nobody did.
+     */
+    static CompletableFuture<LiveFeedClient.Result> rejoin(Minecraft mc) {
+        if (mc.getUser() == null) return CompletableFuture.completedFuture(new LiveFeedClient.Result(0, null, null));
+        lastJoinMs = System.currentTimeMillis();
+        return LiveFeedClient.chatJoin(currentBase(), mc.getUser().getProfileId(), mc.getUser().getName(), false, room);
     }
 
     /**
