@@ -201,12 +201,14 @@ public final class MobBuildGoal extends Goal {
         targetAtCheck = BlockPos.containing(frame.toFrame(trackedTarget.position()));
         pillarCell = null;
         mob.getNavigation().stop();
+        holdBlock();
         LOGGER.debug("[DungeonTrain] MobBuildGoal start: mob={} blocks={} carriage={}",
                 mob.getUUID(), BlockPlacers.blocksLeft(mob), frame.onCarriage());
     }
 
     @Override
     public void stop() {
+        MobHand.hide(mob, MobHand.Use.BUILD);
         pillarCell = null;
         if (placedThisRun > 0) restartClock(mob.tickCount);
         else giveUp(mob.tickCount);
@@ -215,12 +217,23 @@ public final class MobBuildGoal extends Goal {
 
     // ---- building ----
 
+    /** In its hand from the moment it decides to build, until its last one is placed. */
+    private void holdBlock() {
+        if (BlockPlacers.blocksLeft(mob) <= 0) MobHand.hide(mob, MobHand.Use.BUILD);
+        else MobHand.show(mob, MobHand.Use.BUILD, new ItemStack(BuilderBlocks.of(frame.level(), mob).getBlock()), false);
+    }
+
+    private boolean mayPlace() {
+        return placeCooldown == 0 && MobHand.ready(mob, MobHand.Use.BUILD);
+    }
+
     @Override
     public void tick() {
         LivingEntity target = mob.getTarget();
         if (target == null || frame.gone() || !(mob.level() instanceof ServerLevel level)) return;
         runTicks++;
         if (placeCooldown > 0) placeCooldown--;
+        holdBlock();
         mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
         if (pillarCell != null) {
             tickPillar();
@@ -239,7 +252,7 @@ public final class MobBuildGoal extends Goal {
             case PILLAR -> startPillar(feetCell());
             case PLACE -> {
                 holdStill();
-                if (placeCooldown > 0) return;
+                if (!mayPlace()) return;
                 // Leaning over the cell it wants to fill: step back to the middle of its own first.
                 if (mob.getBoundingBox().intersects(frame.worldBox(step.cell()).deflate(0.01))) moveToward(feetCell());
                 else place(step.cell());
@@ -318,7 +331,7 @@ public final class MobBuildGoal extends Goal {
             return;
         }
         holdStill();
-        if (placeCooldown > 0) return;
+        if (!mayPlace()) return;
         pillarCell = feet;
         mob.getJumpControl().jump();
     }

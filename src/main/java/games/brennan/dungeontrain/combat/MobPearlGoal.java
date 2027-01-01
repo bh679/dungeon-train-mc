@@ -21,6 +21,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3dc;
@@ -84,15 +86,26 @@ public final class MobPearlGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (mob.tickCount < nextLookTick || PearlThrowers.pearlsLeft(mob) <= 0) return false;
+        if (mob.tickCount < nextLookTick) return false;
         nextLookTick = mob.tickCount + LOOK_EVERY_TICKS;
         ServerLevel level = (ServerLevel) mob.level();
         noteWhetherAboard(level);
-        if (mob.isPassenger()) return false;
-        return knockedOff() ? throwBackAboard(level) : closeIn(level);
+        boolean able = PearlThrowers.pearlsLeft(mob) > 0 && !mob.isPassenger();
+        boolean meansTo = able && (knockedOff() ? throwBackAboard(level) : closeIn(level));
+        if (!meansTo) MobHand.hide(mob, MobHand.Use.PEARL);
+        return false;
     }
 
-    /** All of it happens in {@link #canUse}: the pearl does the rest by itself. */
+    /** Close enough to its next throw to have the pearl out. */
+    private boolean almostTime() {
+        return nextThrowTick - mob.tickCount <= AIM_TICKS;
+    }
+
+    private boolean mayThrow() {
+        return mob.tickCount >= nextThrowTick && MobHand.ready(mob, MobHand.Use.PEARL);
+    }
+
+    /** All of it happens in {@link #canUse}, which never claims the mob: the pearl does the rest by itself. */
     @Override
     public boolean canContinueToUse() {
         return false;
@@ -100,6 +113,7 @@ public final class MobPearlGoal extends Goal {
 
     // ---- closing in ----
 
+    /** Whether it still means to throw one at a player; throws it once it has aimed. */
     private boolean closeIn(ServerLevel level) {
         ServerPlayer player = PlayerPrey.of(mob);
         if (player == null || !PearlThrowers.closesIn(mob) || !worthAThrow(mob.distanceTo(player))
@@ -108,10 +122,12 @@ public final class MobPearlGoal extends Goal {
             return false;
         }
         if (inSightSince < 0) inSightSince = mob.tickCount;
-        if (mob.tickCount - inSightSince < AIM_TICKS || mob.tickCount < nextThrowTick || !sameSide(level, player)) return false;
+        if (!almostTime() || !sameSide(level, player) || !holdPearl(false)) return false;
+        if (mob.tickCount - inSightSince < AIM_TICKS || !mayThrow()) return true;
         Vec3 drift = trainStep(NearbyCarriages.at(level, player.getX(), player.getY(), player.getZ(), ABOARD_MARGIN));
         Vec3 beside = player.position().subtract(mob.position()).multiply(1, 0, 1).normalize().scale(SHORT_OF_TARGET);
-        return throwAt(level, PearlAim.direct(MobPearl.startOf(mob), player.position().subtract(beside), drift), COOLDOWN_TICKS);
+        throwAt(level, PearlAim.direct(MobPearl.startOf(mob), player.position().subtract(beside), drift), COOLDOWN_TICKS);
+        return false;
     }
 
     static boolean worthAThrow(double distance) {
@@ -130,8 +146,9 @@ public final class MobPearlGoal extends Goal {
         return wasAboard && looksOff >= LOOKS_OFF;
     }
 
+    /** Whether it still means to throw itself back on; does so once the pearl is out. */
     private boolean throwBackAboard(ServerLevel level) {
-        if (mob.tickCount < nextThrowTick || keepsPearlsOut(level, mob) || inRoom(level, mob)) return false;
+        if (!almostTime() || keepsPearlsOut(level, mob) || inRoom(level, mob)) return false;
         LivingEntity target = mob.getTarget();
         // Its target is off the train too: the fight is down here.
         if (target != null && NearbyCarriages.at(level, target.getX(), target.getY(), target.getZ(), ABOARD_MARGIN) == null) return false;
@@ -140,7 +157,12 @@ public final class MobPearlGoal extends Goal {
             if (landing == null) continue;
             Trains.Carriage group = NearbyCarriages.at(level, landing.x, landing.y, landing.z, ABOARD_MARGIN);
             if (group == null || PortalCarriageSelection.isPortalGroup(level, group.provider().getPIdx())) continue;
-            if (throwAt(level, PearlAim.lob(MobPearl.startOf(mob), landing, trainStep(group)), RETURN_COOLDOWN_TICKS)) return true;
+            PearlAim.Throw aim = PearlAim.lob(MobPearl.startOf(mob), landing, trainStep(group));
+            if (aim == null) continue;
+            holdPearl(true);
+            if (!mayThrow()) return true;
+            throwAt(level, aim, RETURN_COOLDOWN_TICKS);
+            return false;
         }
         return false;
     }
@@ -161,6 +183,10 @@ public final class MobPearlGoal extends Goal {
 
     // ---- throwing ----
 
+    private boolean holdPearl(boolean takeOver) {
+        return MobHand.show(mob, MobHand.Use.PEARL, new ItemStack(Items.ENDER_PEARL), takeOver);
+    }
+
     /** How far {@code group} moves each tick; nothing for no train. */
     private static Vec3 trainStep(Trains.Carriage group) {
         if (group == null) return Vec3.ZERO;
@@ -168,13 +194,14 @@ public final class MobPearlGoal extends Goal {
         return new Vec3(speed.x(), speed.y(), speed.z()).scale(1.0 / TICKS_PER_SECOND);
     }
 
-    private boolean throwAt(ServerLevel level, PearlAim.Throw aim, int cooldown) {
-        if (aim == null) return false;
-        Vec3 direction = aim.direction();
+    /** {@code aim} null = out of reach: it waits before trying again. */
+    private void throwAt(ServerLevel level, PearlAim.Throw aim, int cooldown) {
         nextThrowTick = mob.tickCount + cooldown;
+        if (aim == null) return;
+        Vec3 direction = aim.direction();
         MobPearl thrown = new MobPearl(level, mob);
         thrown.shoot(direction.x, direction.y, direction.z, (float) aim.speed(), INACCURACY);
-        if (!level.addFreshEntity(thrown)) return false;
+        if (!level.addFreshEntity(thrown)) return;
         PearlThrowers.usePearl(mob);
         mob.getLookControl().setLookAt(mob.getEyePosition().add(direction));
         mob.swing(InteractionHand.MAIN_HAND);
@@ -182,7 +209,6 @@ public final class MobPearlGoal extends Goal {
                 0.5F, 0.4F / (mob.getRandom().nextFloat() * 0.4F + 0.8F));
         LOGGER.debug("[DungeonTrain] {} threw an ender pearl from {}, back aboard={}, {} left", mob.getUUID(),
                 mob.position(), knockedOff(), PearlThrowers.pearlsLeft(mob));
-        return true;
     }
 
     // ---- where pearls may go ----

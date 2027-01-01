@@ -21,6 +21,7 @@ import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -204,12 +205,19 @@ public final class MobBlockExitGoal extends Goal {
         placeCooldown = 0;
         placed = List.of();
         mob.getNavigation().stop();
+        holdBlock();
+    }
+
+    /** In its hand from the moment it sets off. */
+    private void holdBlock() {
+        MobHand.show(mob, MobHand.Use.BLOCK_EXIT, new ItemStack(BuilderBlocks.of(frame.level(), mob).getBlock()), false);
     }
 
     @Override
     public void tick() {
         ticks++;
         if (placeCooldown > 0) placeCooldown--;
+        holdBlock();
         Vec3 centre = frame.toWorld(Vec3.atCenterOf(column));
         mob.getLookControl().setLookAt(centre.x, centre.y, centre.z, 30.0F, 30.0F);
         Vec3 me = frame.toFrame(mob.position());
@@ -226,7 +234,7 @@ public final class MobBlockExitGoal extends Goal {
         }
         mob.getNavigation().stop();
         mob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-        if (placeCooldown == 0) fillNext();
+        if (placeCooldown == 0 && MobHand.ready(mob, MobHand.Use.BLOCK_EXIT)) fillNext();
     }
 
     private void fillNext() {
@@ -241,6 +249,7 @@ public final class MobBlockExitGoal extends Goal {
 
     @Override
     public void stop() {
+        MobHand.hide(mob, MobHand.Use.BLOCK_EXIT);
         boolean done = !frame.gone() && shut();
         // Half an exit helps nobody: one block alone would still keep mobs out.
         if (!done) {
