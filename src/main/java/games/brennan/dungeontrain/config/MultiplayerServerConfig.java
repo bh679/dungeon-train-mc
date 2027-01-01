@@ -1,26 +1,34 @@
 package games.brennan.dungeontrain.config;
 
+import games.brennan.dungeontrain.narrative.ServerStoryLanguage;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * How a server treats the players on it: whether it uses the internet, whether it is an Adult or a Kid
- * server, and whether friends can hurt each other. Its own small file ({@code dungeontrain-multiplayer-server.toml}) so an
+ * server, whether friends can hurt each other, and the language of its stories. Its own small file ({@code dungeontrain-multiplayer-server.toml}) so an
  * operator finds the answers in one place.
  *
  * <p>A dedicated server has nobody to show the consent card to, so {@code internet} and
- * {@code contentMode} are its answer to it. A singleplayer or LAN world never reads those two: there the host's own answers stand
- * ({@code event/ServerProfiles}). {@code friendlyFire} counts everywhere, a LAN world included.</p>
+ * {@code contentMode} are its answer to it, and no host whose language and filter its stories could
+ * follow, so {@code storyLanguage} and {@code politicalFilter} say so. A singleplayer or LAN world never
+ * reads those four: there the host's own answers stand ({@code event/ServerProfiles},
+ * {@code narrative/WorldLanguage}). {@code friendlyFire} counts everywhere, a LAN world included.</p>
  */
 public final class MultiplayerServerConfig {
 
     public static final boolean DEFAULT_INTERNET = true;
     public static final ContentMode DEFAULT_CONTENT_MODE = ContentMode.ADULT;
     public static final boolean DEFAULT_FRIENDLY_FIRE = false;
+    /** Empty: the first player's language, kept with the world ({@code narrative/ServerStoryLanguage}). */
+    public static final String DEFAULT_STORY_LANGUAGE = "";
+    public static final ServerPoliticalFilter DEFAULT_POLITICAL_FILTER = ServerPoliticalFilter.AUTO;
 
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue INTERNET;
     private static final ModConfigSpec.EnumValue<ContentMode> CONTENT_MODE;
     private static final ModConfigSpec.BooleanValue FRIENDLY_FIRE;
+    private static final ModConfigSpec.ConfigValue<String> STORY_LANGUAGE;
+    private static final ModConfigSpec.EnumValue<ServerPoliticalFilter> POLITICAL_FILTER;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -42,6 +50,18 @@ public final class MultiplayerServerConfig {
                         "false: friends can't hurt friends. true: they can. Also read when you open a world to LAN.",
                         "On a dedicated server, pvp=false in server.properties still stops players hurting players.")
                 .define("friendlyFire", DEFAULT_FRIENDLY_FIRE);
+        // Any text is accepted here: a value the spec refuses is silently replaced in the owner's file,
+        // while ServerStoryLanguage leaves it there and says in the log what is wrong with it.
+        STORY_LANGUAGE = b
+                .comment("Dedicated servers only. The language of the stories and shared books on this server.",
+                        "Empty: the language of the first player who joined this world, kept with the world.",
+                        "Or one of: " + String.join(", ", ServerStoryLanguage.LANGUAGES))
+                .define("storyLanguage", DEFAULT_STORY_LANGUAGE);
+        POLITICAL_FILTER = b
+                .comment("Dedicated servers only. Whether lecterns leave out players' stories tagged as political.",
+                        "AUTO: on when the story language is Chinese, off otherwise. ON or OFF: always.",
+                        "Books in chests follow each player's own filter instead.")
+                .defineEnum("politicalFilter", DEFAULT_POLITICAL_FILTER);
         b.pop();
         SPEC = b.build();
     }
@@ -61,5 +81,15 @@ public final class MultiplayerServerConfig {
     /** Whether players can hurt each other and each other's mobs. The default until the config has loaded. */
     public static boolean friendlyFire() {
         return SPEC.isLoaded() ? FRIENDLY_FIRE.get() : DEFAULT_FRIENDLY_FIRE;
+    }
+
+    /** A dedicated server's story language as its owner wrote it, unchecked. The default until the config has loaded. */
+    public static String storyLanguage() {
+        return SPEC.isLoaded() ? STORY_LANGUAGE.get() : DEFAULT_STORY_LANGUAGE;
+    }
+
+    /** A dedicated server's political filter. The default until the config has loaded. */
+    public static ServerPoliticalFilter politicalFilter() {
+        return SPEC.isLoaded() ? POLITICAL_FILTER.get() : DEFAULT_POLITICAL_FILTER;
     }
 }

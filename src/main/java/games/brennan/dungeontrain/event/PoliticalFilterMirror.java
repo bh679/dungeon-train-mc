@@ -60,7 +60,7 @@ public final class PoliticalFilterMirror {
      * otherwise. Mirrors {@code PoliticalFilterPrefs.isEnabled}'s handling of {@code UNSET} — the two
      * must agree, or a player's first moments in a world would differ from every moment after.
      */
-    static boolean defaultForLocale(String locale) {
+    public static boolean defaultForLocale(String locale) {
         return locale != null && !locale.isBlank() && "zh".equals(LanguageFamily.of(locale));
     }
 
