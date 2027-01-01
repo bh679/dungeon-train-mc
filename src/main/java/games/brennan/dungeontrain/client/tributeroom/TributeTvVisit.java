@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.tributeroom;
 import games.brennan.dungeonperks.client.perks.draw.ScreenToTexture;
 import games.brennan.dungeonperks.client.perks.draw.TvRedrawPolicy;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.client.CinematicCameraController;
 import games.brennan.dungeontrain.client.DeathScreenLayoutHandler;
 import games.brennan.dungeonperks.client.perks.PerksHud;
 import games.brennan.dungeonperks.client.perks.PerksScreen;
@@ -13,6 +14,7 @@ import games.brennan.dungeontrain.net.TributeRoomVisitStatePacket;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.client.Minecraft;
 import games.brennan.dungeontrain.client.NarrativeDeathScreen;
+import games.brennan.dungeontrain.client.SeenOnceMarker;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -32,6 +34,9 @@ import java.util.function.Supplier;
  *      → WATCHING (first person, TV on; walking into a tube darkens the view with the distance)
  *      → ENDING (Board anew sent, or a tube's far end reached; black until the save) → IDLE
  * </pre>
+ *
+ * <p>With Immediate Respawn on there is no menu first ({@link #beginFromDeath}): the window is black
+ * while the room is awaited, and fades into it.</p>
  *
  * <p>The TV shows whatever {@link ScreenToTexture} is drawing: the perks menu exactly as it was left,
  * then the recap, page by page, each right-click on the TV the next one ({@link #onTvClicked}). A page
@@ -74,6 +79,11 @@ public final class TributeTvVisit {
     private static boolean recapFirst;
     /** The room did not come for this death: the recap on the window keeps its own ways out. */
     private static boolean roomRefused;
+    /**
+     * This visit began straight from the death ({@link #beginFromDeath}): the window is black until the
+     * room is in, and the TV has the unlock menu on it from the start.
+     */
+    private static boolean straightIn;
     @Nullable private static BoundingBox screenBox;
     private static List<BoundingBox> tubes = List.of();
     /** How black the tube walk has the view, 0..1; held at 1 once a far end has ended the visit. */
@@ -143,6 +153,49 @@ public final class TributeTvVisit {
         DungeonTrainNet.sendToServer(new TributeRoomVisitPacket(false));
     }
 
+    /**
+     * Died with Immediate Respawn on: straight into the room, none of the death screens first. The window
+     * is black until the room is in. The unlock menu they would have had waits on the TV, and the recap
+     * after it, so nothing earned or told is lost. With no room to go to, the recap opens ({@link #fallBack}).
+     * Client thread; repeated for the same death it does nothing.
+     */
+    public static void beginFromDeath() {
+        if (phase == Phase.AWAITING_ROOM) return;
+        Minecraft mc = Minecraft.getInstance();
+        reset();
+        stopIntroCutscene();
+        closeOpenContainer(mc);
+        NarrativeDeathScreen.noteDeathWithoutScreens();
+        straightIn = true;
+        roomRefused = false;
+        recap = NarrativeDeathScreen::new;
+        // Built now, while the player still holds the points they died with, as the death screens build it.
+        attachUnlockMenu(mc, recap);
+        setPhase(Phase.AWAITING_ROOM);
+        mc.setScreen(new TributeArrivalScreen());
+        DungeonTrainNet.sendToServer(new TributeRoomVisitPacket(false));
+    }
+
+    /**
+     * Died during the intro cutscene: end it on the spot. It refuses every screen opened over it, our cover
+     * included, and vanilla respawns a dead player who has no screen up.
+     */
+    public static void stopIntroCutscene() {
+        if (!CinematicCameraController.isActive()) return;
+        CinematicCameraController.end(true);
+        CinematicCameraController.forceStop();
+    }
+
+    /**
+     * Tell the server any chest they died in is closed. Otherwise it may close it for them while the room
+     * loads, which closes our cover too, and vanilla then respawns them on the spot.
+     */
+    private static void closeOpenContainer(Minecraft mc) {
+        if (mc.player == null || mc.player.containerMenu == mc.player.inventoryMenu) return;
+        mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(
+            mc.player.containerMenu.containerId));
+    }
+
     /** Whether {@code screen} is the recap whose Exit or Done is moving the player into the room right now. */
     public static boolean arrivingFrom(Screen screen) {
         return recapFirst && recapScreen != null && recapScreen == screen
@@ -203,6 +256,11 @@ public final class TributeTvVisit {
         };
     }
 
+    /** Whether the window is covered in black, not the menu's picture, until the room is in. */
+    static boolean coveredInBlack() {
+        return straightIn;
+    }
+
     /** How black the view is from walking into a tube, 0..1 (1 and held once the far end ended the visit). */
     public static float tubeBlack() {
         return phase == Phase.WATCHING || phase == Phase.ENDING ? tubeBlack : 0f;
@@ -244,6 +302,7 @@ public final class TributeTvVisit {
         // recap to show any more, but the tubes still lead out.
         if (phase == Phase.IDLE) {
             setPhase(Phase.WATCHING);
+            SeenOnceMarker.tributeRoom().markSeen();
             showUnlockMenuOnTv();
         }
     }
@@ -259,7 +318,19 @@ public final class TributeTvVisit {
         if (mc.player == null) return;
         Screen before = mc.screen;
         try {
-            PerksScreen.openForDeath(() -> null);
+            attachUnlockMenu(mc, () -> null);
+        } finally {
+            if (mc.screen != before) mc.setScreen(before);
+        }
+    }
+
+    /**
+     * Build the unlock menu and hand it to the TV's picture. It passes over the window, which the caller sets
+     * straight again before a frame is drawn. Without it the TV just has nothing on.
+     */
+    private static void attachUnlockMenu(Minecraft mc, Supplier<Screen> next) {
+        try {
+            PerksScreen.openForDeath(next);
             if (!(mc.screen instanceof PerksScreen menu)) return;
             ScreenToTexture picture = new ScreenToTexture(PerksScreen.SKY_BG);
             picture.attach(menu);
@@ -267,8 +338,6 @@ public final class TributeTvVisit {
             perksScreen = menu;
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] tribute room: the unlock menu could not be put on the TV", e);
-        } finally {
-            if (mc.screen != before) mc.setScreen(before);
         }
     }
 
@@ -305,7 +374,9 @@ public final class TributeTvVisit {
                     if (readyAtMs < 0) readyAtMs = now;
                     if (now - readyAtMs >= SETTLE_MS) {
                         setPhase(Phase.FADING_IN);
-                        beginArrival(mc, now);
+                        // Out of black there is no picture to back out of: they just stand in the room.
+                        if (!straightIn) beginArrival(mc, now);
+                        else games.brennan.dungeontrain.client.live.deathrec.DeathRecorder.finish();
                     }
                 } else if (now - phaseAtMs >= ROOM_TIMEOUT_MS) {
                     fallBack("no room after " + ROOM_TIMEOUT_MS + " ms");
@@ -813,6 +884,7 @@ public final class TributeTvVisit {
      * life empties the chest too ({@code player/SharedDeathToll}).
      */
     private static void noteVisited(Minecraft mc) {
+        SeenOnceMarker.tributeRoom().markSeen();
         if (mc.player == null) return;
         net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) {
@@ -829,6 +901,8 @@ public final class TributeTvVisit {
         LOGGER.warn("[DungeonTrain] tribute room: falling back to the recap — {}", why);
         Supplier<Screen> next = recap;
         boolean fromRecap = recapFirst;
+        // No room for this death: the recap that opens keeps Board anew and Leave.
+        if (straightIn) roomRefused = true;
         NarrativeDeathScreen page = recapScreen;
         reset();
         PerksHud.onMenuClosed();
@@ -852,6 +926,12 @@ public final class TributeTvVisit {
         if (texture != null) {
             texture.close();
             texture = null;
+        }
+        if (straightIn) {
+            straightIn = false;
+            games.brennan.dungeontrain.client.live.deathrec.DeathRecorder.finish();
+            // The recap may never have been opened to lift this itself.
+            games.brennan.dungeontrain.client.snapshot.RideSnapshotGallery.unfreeze();
         }
         phase = Phase.IDLE;
         recap = null;
