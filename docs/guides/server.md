@@ -161,6 +161,30 @@ To allow it, set `friendlyFire = true` under `[server]` in `config/dungeontrain-
 The host of a LAN world has the same file and the same setting. With `friendlyFire = true`,
 `pvp=false` in `server.properties` still stops players hurting players.
 
+## Story language and political filter
+
+Lectern stories are the same for everyone on a server, so the server needs one language and one
+political filter for them. Both are under `[server]` in
+`config/dungeontrain-multiplayer-server.toml`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `storyLanguage` | empty | Empty: the language of the first player who joined the world. It is saved with the world and never changes by itself. Or write a code from the list below |
+| `politicalFilter` | `AUTO` | Whether lecterns leave out players' stories tagged as political. `AUTO`: on when the story language is Chinese, off otherwise. `ON` or `OFF`: always |
+
+Languages: `en_us`, `de_de`, `es_es`, `es_mx`, `fil_ph`, `fr_fr`, `id_id`, `it_it`, `ja_jp`, `ko_kr`,
+`ms_my`, `nl_nl`, `pl_pl`, `pt_br`, `pt_pt`, `ro_ro`, `ru_ru`, `th_th`, `uk_ua`, `vi_vn`, `zh_cn`, `zh_tw`.
+
+- **Set `storyLanguage` if strangers can join**, or the first visitor picks it for you.
+- A change needs no restart. Built-in stories follow within seconds, players' stories and books within a minute.
+  A lectern someone has already read keeps its page.
+- A code that is not in the list is ignored, as if the setting were empty, and the server log says so.
+- `storyLanguage` also decides which shared books the server downloads. Which of them a player finds in
+  a chest still follows that player's own language and filter.
+- Worlds from before this setting take the language of the first player to join after the update.
+
+Neither setting affects Ranked play. A world opened to LAN ignores both and follows its host.
+
 ## Server Test (every server, for now)
 
 Server play is new and still being tested, so for now **every world a dedicated server runs is a
@@ -271,7 +295,7 @@ A dedicated server reads these from `config/`:
 | File | What |
 |---|---|
 | `dungeontrain-server.toml` | Train, difficulty, books, shared carriages, the Discord and relay switches, intro |
-| `dungeontrain-multiplayer-server.toml` | [Live or Free Play](#live-or-free-play), kicks before a ban, and whether friends can hurt each other |
+| `dungeontrain-multiplayer-server.toml` | How the server treats its players: [Live or Free Play](#live-or-free-play), kicks before a ban, internet, Adult or Kid, friendly fire, story language, political filter |
 | `dungeontrain-common.toml` | A few shared settings |
 
 The `dungeontrain-…-client.toml` files are for players' own games. A server ignores them.
