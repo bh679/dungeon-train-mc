@@ -53,10 +53,13 @@ import java.util.stream.Stream;
  * holds is kept in memory ({@link ContentsSnapshotIndex}), and a restore loads the file on a reader
  * thread ({@link #load}). The server stopping flushes the queue ({@link #flushOnServerStopped}).</p>
  *
- * <p><b>Not cross-restart state.</b> After a server restart no kinematic driver exists, so
+ * <p><b>What a restart keeps.</b> After a server restart no kinematic driver exists, so
  * {@code TrainBootstrapEvents} rebuilds the train from scratch and the bootstrap wipe empties this
- * directory. These files buy a bounded heap and crash-safety within a session; they are deliberately
- * not a save format.</p>
+ * directory. The carriage contents mobs in these files go with the old train. Two things do not:
+ * pets go to their owner ({@link CarriagePets#rescuePets}), and what a player left on a resting
+ * group (boats, minecarts and their contents, armour stands) goes back into the world where the
+ * group rested ({@link RestedReturns}). The same hand-back runs when one group is torn down for
+ * good.</p>
  */
 public final class ContentsSnapshotStore {
 
@@ -164,15 +167,30 @@ public final class ContentsSnapshotStore {
     }
 
     /**
-     * The pets in a group's snapshot, read from the disk when this session has no entry for it. For
-     * the bootstrap wipe only ({@link #clear}), whose files a previous session wrote.
+     * Copies of what goes back to the world if this session's snapshot of the group is dropped
+     * unrestored ({@link RestedReturns}), from memory; empty when it has none.
      */
-    private static java.util.List<CompoundTag> petsIncludingDisk(Path file) {
+    public static java.util.List<CompoundTag> worldReturns(ServerLevel level, UUID subLevelId) {
+        return worldReturnsIn(ContentsSnapshotIndex.get(fileFor(level, subLevelId)));
+    }
+
+    static java.util.List<CompoundTag> worldReturnsIn(ContentsSnapshotIndex.Entry entry) {
+        if (entry == null) return java.util.List.of();
+        java.util.List<CompoundTag> copies = new java.util.ArrayList<>(entry.worldReturns().size());
+        for (CompoundTag tag : entry.worldReturns()) copies.add(tag.copy());
+        return copies;
+    }
+
+    /**
+     * What a group's snapshot holds, read from the disk when this session has no entry for it; null
+     * when there is no snapshot. For the bootstrap wipe only ({@link #clear}), whose files a previous
+     * session wrote.
+     */
+    static ContentsSnapshotIndex.Entry entryIncludingDisk(Path file) {
         ContentsSnapshotIndex.Entry entry = ContentsSnapshotIndex.get(file);
-        if (entry != null) return petsIn(entry);
+        if (entry != null) return entry;
         ContentsEntitySnapshot snapshot = readFile(file);
-        if (snapshot == null) return java.util.List.of();
-        return petsIn(ContentsSnapshotIndex.entryFor(snapshot));
+        return snapshot == null ? null : ContentsSnapshotIndex.entryFor(snapshot);
     }
 
     /** A synchronous read on a path: the queue first, then the disk. Bootstrap wipe and tests only. */
@@ -195,7 +213,8 @@ public final class ContentsSnapshotStore {
     /**
      * Take the pets in {@code gone} out of a group's snapshot: they have left with their drifting
      * carriage. For a group that is going away only (server stopping, train wipe), because what stays
-     * behind is just its other pets, the one part that outlives the group.
+     * behind is just its other pets and what goes back to the world ({@link RestedReturns}), the
+     * parts that outlive the group.
      *
      * @return how many were taken out
      */
@@ -205,30 +224,34 @@ public final class ContentsSnapshotStore {
 
     /** {@link #removePets(ServerLevel, UUID, Set)}'s core, on a path. */
     static int removePets(Path file, UUID subLevelId, Set<UUID> gone) {
-        java.util.List<CompoundTag> pets = petsIn(ContentsSnapshotIndex.get(file));
-        java.util.List<CompoundTag> left = pets.stream()
-            .filter(pet -> !CarriagePets.leftWithCarriage(pet, gone)).toList();
+        ContentsSnapshotIndex.Entry entry = ContentsSnapshotIndex.get(file);
+        java.util.List<CompoundTag> pets = petsIn(entry);
+        java.util.List<CompoundTag> left = new java.util.ArrayList<>(pets.stream()
+            .filter(pet -> !CarriagePets.leftWithCarriage(pet, gone)).toList());
         int removed = pets.size() - left.size();
         if (removed == 0) return 0;
+        left.addAll(worldReturnsIn(entry));
         if (left.isEmpty()) {
             ContentsSnapshotWriter.delete(file);
         } else {
-            ContentsSnapshotWriter.write(file, new ContentsEntitySnapshot(subLevelId, null, 0, 0L, left));
+            ContentsSnapshotWriter.write(file,
+                new ContentsEntitySnapshot(subLevelId, null, 0, 0L, java.util.List.copyOf(left)));
         }
         return removed;
     }
 
     /**
-     * Get every queued pet onto the disk, then forget the queue. For the server stopping only: the
-     * next start empties this folder and hands back the pets frozen in these files, so a queued
-     * snapshot with no pet in it is deleted instead of written. The rest are waited for however slow
+     * Get every queued pet, and everything that goes back to the world, onto the disk, then forget
+     * the queue. For the server stopping only: the next start empties this folder and hands back the
+     * pets and the rested boats, minecarts and stands frozen in these files, so a queued snapshot
+     * with neither in it is deleted instead of written. The rest are waited for however slow
      * the disk is ({@link ContentsSnapshotWriter#flush}); anything that still cannot be written is
      * logged as an error.
      */
     public static void flushOnServerStopped() {
         int dropped = ContentsSnapshotWriter.dropPetlessWrites();
         if (dropped > 0) {
-            LOGGER.info("[DungeonTrain] Server stopping: {} queued contents-despawn snapshots hold no pets; deleting them instead", dropped);
+            LOGGER.info("[DungeonTrain] Server stopping: {} queued contents-despawn snapshots hold nothing to hand back; deleting them instead", dropped);
         }
         ContentsSnapshotWriter.flush();
         ContentsSnapshotWriter.forgetSession();
@@ -238,12 +261,16 @@ public final class ContentsSnapshotStore {
      * Delete every snapshot for this level. Called from
      * {@code TrainAssembler.deleteExistingTrains} beside {@link CarriagePersistenceStore#clear} so a
      * fresh train — including the one the bootstrap builds on every server start — never inherits a
-     * previous train's swept mobs.
+     * previous train's swept mobs. Pets go to their owner first, and what a player left on a resting
+     * group goes back into the world ({@link RestedReturns}).
      */
     public static void clear(ServerLevel level) {
         Path dim = dimDirectory(level);
-        int cleared = clearDirectory(dim, id ->
-            CarriagePets.rescuePets(level, petsIncludingDisk(fileIn(dim, id)), Set.of()));
+        int cleared = clearDirectory(dim, id -> {
+            ContentsSnapshotIndex.Entry entry = entryIncludingDisk(fileIn(dim, id));
+            CarriagePets.rescuePets(level, petsIn(entry), Set.of());
+            RestedReturns.giveBack(level, worldReturnsIn(entry), "train wiped");
+        });
         if (cleared > 0) {
             LOGGER.info("[DungeonTrain] Cleared {} contents-despawn snapshots under {}", cleared, dim);
         }

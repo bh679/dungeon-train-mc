@@ -44,7 +44,8 @@ import java.util.OptionalInt;
  *
  * <p>A shot may start early: when the player is walking towards a spot that can be seen from outside
  * ({@link CinematicApproach}), the camera looks at that spot and waits for them
- * ({@link CinematicShotRules#ARRIVE_WAIT}). Its time starts counting when they walk in.</p>
+ * ({@link CinematicShotRules#ARRIVE_WAIT}). Its time starts counting when they walk in. The way there has
+ * to be clear, and it never starts, or stays, with a hostile mob near that way.</p>
  *
  * <p>The drawing itself is {@link CinematicStreamPass}; this class only arms and disarms it. The
  * player's own screen is never touched.</p>
@@ -306,6 +307,9 @@ public final class CinematicShotDirector {
         }
         boolean waiting = arriveBy > 0;
         if (waiting && tick >= arriveBy) return Cut.NO_SHOW;
+        // The fight about to start there is watched from the player's own eyes.
+        if (waiting && tick % FIND_AHEAD_EVERY == 0
+                && CinematicApproach.hostileOnWay(level, player, carriage, p.anchorLocal())) return Cut.COMBAT;
         if (!waiting) {
             if (tick % FIND_EVERY == 0 && visibleFrom(p.side(), level, player)) lastVisibleTick = tick;
             if (tick - lastVisibleTick >= HIDDEN_GRACE && endsNow(Cut.LEFT_SPOT)) return Cut.LEFT_SPOT;

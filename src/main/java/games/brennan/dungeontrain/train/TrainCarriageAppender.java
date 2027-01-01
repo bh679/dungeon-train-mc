@@ -3919,6 +3919,18 @@ public final class TrainCarriageAppender {
         return outsideSince != null && now - outsideSince >= RELEASE_DELAY_TICKS;
     }
 
+    /** Most groups that have entities aboard put to rest in one tick. See {@link #mayRestMore}. */
+    static final int MAX_RESTS_WITH_ENTITIES_PER_TICK = 2;
+
+    /**
+     * Whether another group may be put to rest this tick, after {@code restedWithEntities} groups
+     * whose entities were captured. A group held back stays loaded and is taken on a later tick.
+     * Pure; package-private for unit tests.
+     */
+    static boolean mayRestMore(int restedWithEntities) {
+        return restedWithEntities < MAX_RESTS_WITH_ENTITIES_PER_TICK;
+    }
+
     private static int reconcileForceLoads(
         ServerLevel level, UUID trainId, Set<UUID> target,
         Map<UUID, Trains.Carriage> byId
@@ -3937,6 +3949,7 @@ public final class TrainCarriageAppender {
 
         int released = 0;
         int unsavedSurplus = 0;
+        int restedWithEntities = 0;
         for (Iterator<UUID> it = current.iterator(); it.hasNext(); ) {
             UUID id = it.next();
             if (target.contains(id)) continue;
@@ -3964,7 +3977,12 @@ public final class TrainCarriageAppender {
             }
             // What stands on the group rests with it (boats, minecarts, armour stands, mobs):
             // once released the group is saved where it is and the train moves on without it.
-            if (!ContentsEntitySnapshot.captureForRest(level, c)) continue; // snapshot loading
+            // A capture serialises every entity aboard on this tick, so a window that jumps (a
+            // teleport) does not rest every group it left in one go: the others wait, still loaded.
+            if (!mayRestMore(restedWithEntities)) continue;
+            int rested = ContentsEntitySnapshot.captureForRest(level, c);
+            if (rested == ContentsEntitySnapshot.REST_LOADING) continue; // snapshot loading
+            if (rested > 0) restedWithEntities++;
             shipyard.releaseForceLoad(c.ship());
             it.remove();
             outsideSince.remove(id);
@@ -4398,6 +4416,9 @@ public final class TrainCarriageAppender {
         // existing, so its swept mobs have nowhere to come back to — leaving the file would
         // strand it on disk until the next train wipe. Pets frozen in it go to their owner first.
         CarriagePets.rescueFromSnapshot(level, shipId, sentPets);
+        // What a player left on it while it rested (boats, minecarts, stands) goes back into the
+        // world where it rested: the group is gone, but those were never the train's to delete.
+        RestedReturns.giveBack(level, ContentsSnapshotStore.worldReturns(level, shipId), "group torn down");
         ContentsSnapshotStore.delete(level, shipId);
         // Tear down any force-load ticket on this anchor (mirror + Sable
         // ticket together) before deleting it.

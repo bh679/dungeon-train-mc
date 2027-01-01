@@ -57,10 +57,16 @@ public final class SableHoldingIndex {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /**
-     * How many failed recovery attempts before the claim is retracted. Small on purpose: with a
-     * 40-tick re-issue interval this burns in ~2 seconds of a genuinely unrecoverable group.
+     * How many failed recovery attempts before the claim is retracted.
+     *
+     * <p>Was 3. Between two players the asks back off 40, 80, 160, 320, 600 ticks
+     * ({@code TrainCarriageAppender.rangeReloadBackoffTicks}), so three failures were spent in six
+     * seconds and the group was then rebuilt fresh over a copy that may still be on disk, with
+     * whatever a player built or stored on it. Six gives the group about a minute. The spawn lanes
+     * ask every 40 ticks, so for them this is twelve seconds, and they have their own stuck-edge
+     * backstop ({@code warnEdgeUnresolvedIfStuck}).</p>
      */
-    public static final int MAX_RECOVERY_ATTEMPTS = 3;
+    public static final int MAX_RECOVERY_ATTEMPTS = 6;
 
     /**
      * Where Sable filed each held sub-level, and how many times DT has failed to get it back.

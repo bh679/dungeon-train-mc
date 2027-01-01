@@ -811,15 +811,15 @@
       "mod_ids": [
         "discordpresence"
       ],
-      "sha1": "edb492aecb373571020c9f720bdbb97e624cd6df",
+      "sha1": "0028c647aa1591c6c16aa3578a304d96b1acc102",
       "packages": [
         "games.brennan"
       ],
       "project_id": 1573749,
-      "file_id": 10591501,
+      "file_id": 10763844,
       "required": true,
       "dependency_type": "required",
-      "version": "0.77.0",
+      "version": "0.78.0",
       "gradle_property": "discordpresence_min_version",
       "curseforge_only": true
     },

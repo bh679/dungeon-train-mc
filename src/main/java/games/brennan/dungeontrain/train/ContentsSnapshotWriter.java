@@ -214,8 +214,9 @@ final class ContentsSnapshotWriter {
     }
 
     /**
-     * Turn every queued write that holds no pet into a delete. For the server stopping: the next start
-     * empties this folder and keeps only the pets, so those files would never be read, and the delete
+     * Turn every queued write that holds no pet and nothing to give back to the world into a delete.
+     * For the server stopping: the next start empties this folder and keeps only the pets and what a
+     * player left aboard ({@link RestedReturns}), so those files would never be read, and the delete
      * also takes any older file of the same group with it.
      *
      * @return how many writes were turned into deletes
@@ -224,7 +225,7 @@ final class ContentsSnapshotWriter {
         int dropped = 0;
         for (Map.Entry<Path, Queued> e : PENDING.entrySet()) {
             Queued q = e.getValue();
-            if (q.isDelete() || q.snapshot.petCount() > 0) continue;
+            if (q.isDelete() || q.snapshot.petCount() > 0 || q.snapshot.worldReturnCount() > 0) continue;
             delete(e.getKey());
             dropped++;
         }
