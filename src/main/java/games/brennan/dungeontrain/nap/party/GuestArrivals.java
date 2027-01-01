@@ -130,6 +130,7 @@ public final class GuestArrivals {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onServerStarted(ServerStartedEvent event) {
         NapWake.planFor(event.getServer());
+        NextPartyRun.begin(event.getServer());
         LanRun.opened(event.getServer());
     }
 

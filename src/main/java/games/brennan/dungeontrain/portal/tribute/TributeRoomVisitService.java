@@ -773,6 +773,14 @@ public final class TributeRoomVisitService {
     }
 
     /**
+     * The whole party is leaving for a new train and {@code player} comes along: end their visit without
+     * putting them on this one. Completes with whether the room is safe on disk.
+     */
+    public static java.util.concurrent.CompletableFuture<Boolean> endForNewTrain(ServerPlayer player) {
+        return end(player, false).handle((saved, error) -> error == null && (saved == null || !saved.failed()));
+    }
+
+    /**
      * Perks on, a legit run: nothing carried out of the room survives, XP included. Only what was put in the
      * room's chests stays. Otherwise only the kit is taken back.
      */

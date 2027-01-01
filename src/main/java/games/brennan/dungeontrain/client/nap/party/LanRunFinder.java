@@ -24,7 +24,7 @@ import java.util.function.Consumer;
  * Finds the friend's world a run belongs to: by the run id in its LAN announcement
  * ({@code mixin/client/LanServerPingerRunMixin}), else at the address it was last at. Runs on its own thread.
  */
-final class LanRunFinder {
+public final class LanRunFinder {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -37,6 +37,7 @@ final class LanRunFinder {
     private static final long LISTEN_MS = 5_000L;
     /** Long enough to hear one announcement; past it, an answer at the last address is good enough. */
     private static final long LISTEN_FIRST_MS = 2_000L;
+    private static final long OLD_WORLD_GONE_MS = 10_000L;
     private static final int SOCKET_WAIT_MS = 500;
     private static final int CONNECT_WAIT_MS = 3_000;
 
@@ -62,6 +63,38 @@ final class LanRunFinder {
         }, "DungeonTrain LAN run finder");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    /**
+     * Wait for a world that is still being made: listen until {@code runId} is announced or {@code untilMs} has
+     * passed. Where announcements don't arrive, an answer at {@code lastAddress} will do, but not at first: the
+     * old world may be the one answering. {@code found} gets the address, or null. Called on the wait's thread.
+     */
+    public static void await(UUID runId, String lastAddress, long untilMs, AtomicBoolean cancelled, Consumer<String> found) {
+        Thread thread = new Thread(() -> {
+            long started = System.currentTimeMillis();
+            String address = null;
+            while (address == null && !cancelled.get() && System.currentTimeMillis() < untilMs) {
+                long round = System.currentTimeMillis();
+                address = listen(runId, cancelled, new CompletableFuture<>());
+                if (address == null && !cancelled.get() && System.currentTimeMillis() - started >= OLD_WORLD_GONE_MS
+                        && answers(lastAddress)) address = lastAddress;
+                if (address == null) pause(LISTEN_MS - (System.currentTimeMillis() - round));
+            }
+            if (!cancelled.get()) found.accept(address);
+        }, "DungeonTrain party follower");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    /** Listening can fail at once (no network): try again at the usual pace, not in a tight loop. */
+    private static void pause(long ms) {
+        if (ms <= 0L) return;
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Nullable
@@ -100,7 +133,7 @@ final class LanRunFinder {
     }
 
     /** Whether {@code address} is a world shared through the Essential mod. Pure. */
-    static boolean isEssential(String address) {
+    public static boolean isEssential(String address) {
         return address.endsWith(ESSENTIAL_SUFFIX);
     }
 

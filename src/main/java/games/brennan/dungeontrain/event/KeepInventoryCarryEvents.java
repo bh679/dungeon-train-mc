@@ -46,7 +46,7 @@ public final class KeepInventoryCarryEvents {
         // difficulty for the next run, or abandoned and restarted on it. The carry belongs to the
         // difficulty it was captured on, so it is banked there (restore, then swap it out into that
         // partition's locker) and this difficulty's own loadout — or nothing, if never played — comes in.
-        String captured = PendingInventory.capturedPartition();
+        String captured = PendingInventory.capturedPartition(player.getUUID());
         if (!PendingInventory.matchesPartition(player)) {
             PendingInventory.restore(player);
             // A test world is a profile of its own (ProfileKey), so a carry never crosses between a
