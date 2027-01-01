@@ -69,6 +69,13 @@ public record ContentsEntitySnapshot(
     /** Captured yaw, so a restored mob faces the way it did. Removed before load. */
     static final String KEY_SHIP_YROT = "DtDespawnShipYRot";
 
+    /**
+     * Where in the world a rested entity stood when its group was released: 3 doubles. Only on
+     * entities that are given back to the world if the snapshot is dropped without a restore
+     * ({@link #returnsToWorld}, {@link RestedReturns}). Optional, so files without it still read.
+     */
+    static final String KEY_REST_WORLD_POS = "DtRestWorldPos";
+
     private static final String NBT_VERSION = "DtSnapshotVersion";
     private static final String NBT_SUB_LEVEL = "SubLevel";
     private static final String NBT_TRAIN_ID = "TrainId";
@@ -197,6 +204,28 @@ public record ContentsEntitySnapshot(
         return true;
     }
 
+    /**
+     * Pure: whether a rested entity goes back into the world when its snapshot is dropped without
+     * a restore (the train is wiped at a server start, or its group is torn down for good).
+     *
+     * <p>Everything the distance sweep would never have taken: a boat, a minecart and what is in
+     * it, an armour stand, a mob that is not carriage contents. Before groups rested, those stayed
+     * in the world whatever happened to the train, so dropping the snapshot must not delete them.
+     * Carriage contents mobs are not given back (a new train must not inherit the old one's), and
+     * pets have their own way home ({@link CarriagePets}).</p>
+     */
+    static boolean returnsToWorld(boolean sweepable, boolean pet) {
+        return !sweepable && !pet;
+    }
+
+    private static boolean returnsToWorld(Entity entity) {
+        return returnsToWorld(
+            ContentsDespawnController.isSweepable(
+                BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString(),
+                entity.getTags(), entity.getPersistentData().getAllKeys()),
+            CarriagePets.ownerOf(entity) != null);
+    }
+
     private static RestKind restKind(Entity entity) {
         if (entity instanceof Mob) return RestKind.MOB;
         if (entity instanceof net.minecraft.world.entity.vehicle.VehicleEntity) return RestKind.VEHICLE;
@@ -213,14 +242,15 @@ public record ContentsEntitySnapshot(
      * accepted the merged snapshot. A container's items are emptied from the live entity before it
      * goes (a discarded chest minecart drops its contents, and the snapshot already has them).</p>
      *
-     * @return false when the group's existing snapshot is still being read from disk: keep the
-     *         group pinned and ask again next tick. True in every other case, captured or not.
+     * @return {@link #REST_LOADING} when the group's existing snapshot is still being read from
+     *         disk: keep the group pinned and ask again next tick. Otherwise how many entities were
+     *         captured, 0 when there was nothing to take.
      */
-    public static boolean captureForRest(ServerLevel level, Trains.Carriage carriage) {
+    public static int captureForRest(ServerLevel level, Trains.Carriage carriage) {
         ManagedShip ship = carriage.ship();
         TrainTransformProvider provider = carriage.provider();
-        if (!ship.isResident() || !provider.isPlacedSuccessfully()) return true;
-        if (provider.hasPendingContentsEntitySpawns()) return true; // never had contents live
+        if (!ship.isResident() || !provider.isPlacedSuccessfully()) return 0;
+        if (provider.hasPendingContentsEntitySpawns()) return 0; // never had contents live
 
         boolean alreadySwept = provider.isContentsDespawned();
         if (!alreadySwept) CarriagePets.onCarriageUnloading(level, ship);
@@ -239,26 +269,27 @@ public record ContentsEntitySnapshot(
                 e instanceof Mob mob && isCarriedBy(mob, subLevelId),
                 e.getX(), e.getY(), e.getZ(),
                 b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()));
-        if (roots.isEmpty()) return true;
+        if (roots.isEmpty()) return 0;
 
         List<CompoundTag> merged = new ArrayList<>();
         if (alreadySwept) {
             ContentsSnapshotReader.Result loaded = ContentsSnapshotStore.load(level, subLevelId);
-            if (loaded.state() == ContentsSnapshotReader.State.LOADING) return false;
+            if (loaded.state() == ContentsSnapshotReader.State.LOADING) return REST_LOADING;
             if (loaded.snapshot() != null) merged.addAll(loaded.snapshot().entities());
         }
         List<Entity> captured = new ArrayList<>(roots.size());
         for (Entity root : roots) {
             CompoundTag nbt = shipLocalNbt(ship, root);
             if (nbt == null) continue;
+            if (returnsToWorld(root)) markRestWorldPos(nbt, root.getX(), root.getY(), root.getZ());
             merged.add(nbt);
             captured.add(root);
         }
-        if (captured.isEmpty()) return true;
+        if (captured.isEmpty()) return 0;
 
         ContentsEntitySnapshot snapshot = new ContentsEntitySnapshot(
             subLevelId, provider.getTrainId(), provider.getPIdx(), level.getGameTime(), List.copyOf(merged));
-        if (!ContentsSnapshotStore.write(level, snapshot)) return true; // disk behind: leave them live
+        if (!ContentsSnapshotStore.write(level, snapshot)) return 0; // disk behind: leave them live
 
         CarriagePets.holdForUploads(ship, captured);
         for (Entity root : captured) {
@@ -272,7 +303,37 @@ public record ContentsEntitySnapshot(
         LOGGER.info("[despawn] rest pIdx={} captured={} types={} held={}",
             provider.getPIdx(), captured.size(), typeCounts(merged.subList(merged.size() - captured.size(), merged.size())),
             merged.size());
-        return true;
+        return captured.size();
+    }
+
+    /** {@link #captureForRest}'s answer while the group's snapshot is still being read from disk. */
+    public static final int REST_LOADING = -1;
+
+    /** Record where in the world a rested entity stood. Mutates {@code nbt}, the caller's fresh tag. */
+    static void markRestWorldPos(CompoundTag nbt, double x, double y, double z) {
+        ListTag pos = new ListTag();
+        pos.add(DoubleTag.valueOf(x));
+        pos.add(DoubleTag.valueOf(y));
+        pos.add(DoubleTag.valueOf(z));
+        nbt.put(KEY_REST_WORLD_POS, pos);
+    }
+
+    /** Copies of the captured entities that go back to the world if this snapshot is dropped. */
+    public List<CompoundTag> worldReturns() {
+        List<CompoundTag> out = new ArrayList<>();
+        for (CompoundTag tag : entities) {
+            if (tag.contains(KEY_REST_WORLD_POS, Tag.TAG_LIST)) out.add(tag.copy());
+        }
+        return out;
+    }
+
+    /** How many captured entities go back to the world if this snapshot is dropped. */
+    public int worldReturnCount() {
+        int n = 0;
+        for (CompoundTag tag : entities) {
+            if (tag.contains(KEY_REST_WORLD_POS, Tag.TAG_LIST)) n++;
+        }
+        return n;
     }
 
     /** One root entity as snapshot NBT: ship-space position and yaw, no world Pos or Motion. */
@@ -339,6 +400,7 @@ public record ContentsEntitySnapshot(
             float yRot = nbt.getFloat(KEY_SHIP_YROT);
             nbt.remove(KEY_SHIP_POS);
             nbt.remove(KEY_SHIP_YROT);
+            nbt.remove(KEY_REST_WORLD_POS);
 
             // Write Pos before loading so the entity is constructed in the destination chunk rather
             // than built somewhere else and moved.
