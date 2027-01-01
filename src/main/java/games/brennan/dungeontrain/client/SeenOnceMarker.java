@@ -31,6 +31,7 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     static final String DUNGEON_CHEST_HELP_FILE = "dungeon-chest-help-read.json";
     static final String DUNGEON_CHEST_STACK_FILE = "dungeon-chest-stack-of-emeralds.json";
     static final String PERKS_LAUNCH_CARD_FILE = "perks-launch-card-seen.json";
+    static final String TRIBUTE_ROOM_FILE = "tribute-room-visited.json";
 
     private static SeenOnceMarker deathCutscene;
     private static SeenOnceMarker deathPerksStory;
@@ -41,6 +42,7 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
     private static SeenOnceMarker dungeonChestHelp;
     private static SeenOnceMarker dungeonChestStack;
     private static SeenOnceMarker perksLaunchCard;
+    private static SeenOnceMarker tributeRoom;
 
     /** How long "never seen" is believed before the file is looked for again: hover text asks every frame. */
     static final long RECHECK_NANOS = 1_000_000_000L;
@@ -131,6 +133,12 @@ public final class SeenOnceMarker implements games.brennan.dungeonperks.client.p
             perksLaunchCard = new SeenOnceMarker(PlayerDataPaths.root().resolve(PERKS_LAUNCH_CARD_FILE));
         }
         return perksLaunchCard;
+    }
+
+    /** Whether this player has ever stood in their tribute room: until then skipping it isn't offered ({@code client.respawn.NewWorldRespawnUnlock}). */
+    public static SeenOnceMarker tributeRoom() {
+        if (tributeRoom == null) tributeRoom = new SeenOnceMarker(PlayerDataPaths.root().resolve(TRIBUTE_ROOM_FILE));
+        return tributeRoom;
     }
 
     /** True until it has once played to its end. */

@@ -3,7 +3,9 @@ package games.brennan.dungeontrain.mixin.client;
 import games.brennan.dungeontrain.client.InstantRespawnReboard;
 import games.brennan.dungeontrain.client.live.LiveDeathAnnounce;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
+import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -30,6 +32,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerInstantRespawnMixin {
+
+    /** Vanilla keeps only whether the setting is on; the value also says which of the two "on" choices it is. */
+    @Inject(method = "handleGameEvent", at = @At("HEAD"))
+    private void dungeontrain$immediateRespawnChoice(ClientboundGameEventPacket packet, CallbackInfo ci) {
+        if (packet.getEvent() != ClientboundGameEventPacket.IMMEDIATE_RESPAWN) return;
+        if (Minecraft.getInstance().isSameThread()) InstantRespawnReboard.onSettingValue(packet.getParam());
+    }
 
     @Inject(method = "handlePlayerCombatKill", at = @At("HEAD"), cancellable = true)
     private void dungeontrain$instantRespawnStartsNewWorld(
