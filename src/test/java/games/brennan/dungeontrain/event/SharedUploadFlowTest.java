@@ -1,9 +1,11 @@
 package games.brennan.dungeontrain.event;
 
+import games.brennan.dungeontrain.net.relay.SharedCarriageClient.CallStatus;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.Credits;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.Deaths;
 import games.brennan.dungeontrain.net.relay.SharedCarriageClient.LeaseResult;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
+import games.brennan.dungeontrain.train.visits.VisitLog.Visitor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import org.junit.jupiter.api.AfterEach;
@@ -91,5 +93,34 @@ class SharedUploadFlowTest {
         assertEquals(Set.of(DOG), inst.uploadedPetIds());
         assertFalse(inst.isRelayFailing());
         games.brennan.dungeontrain.train.SharedCarriageRegistry.clear();
+    }
+
+    private static final Visitor SHY = new Visitor(new java.util.UUID(5, 5), "");
+    private static final Visitor GUEST = new Visitor(new java.util.UUID(6, 6), "Guest");
+
+    @Test
+    void aFreshBuildBelongsToTheFirstEditorWhoMayBeNamed() {
+        assertTrue(SharedUploadFlow.namedEditor(build).isEmpty());
+        build.editors().edited(SHY, 0L);
+        assertTrue(SharedUploadFlow.namedEditor(build).isEmpty(), "a player who may not be named creates nothing");
+        build.editors().edited(GUEST, 1L);
+        assertEquals(Optional.of(GUEST), SharedUploadFlow.namedEditor(build));
+    }
+
+    @Test
+    void onlyAnUploadThatLandedOrLostItsLeaseForgetsItsEditors() {
+        assertTrue(SharedUploadFlow.isSettled(CallStatus.OK));
+        assertTrue(SharedUploadFlow.isSettled(CallStatus.FORBIDDEN));
+        assertTrue(SharedUploadFlow.isSettled(CallStatus.UNKNOWN));
+        assertFalse(SharedUploadFlow.isSettled(CallStatus.ERROR));
+        assertFalse(SharedUploadFlow.isSettled(null));
+    }
+
+    @Test
+    void aBlockChangeCreditsWhoJustClicked() {
+        long now = System.currentTimeMillis();
+        build.editors().touched(GUEST, now);
+        build.enqueue(new BlockPos(1, 1, 1));
+        assertEquals(List.of(GUEST), build.editors().take(false));
     }
 }

@@ -67,7 +67,7 @@ public final class SharedRoomContainerEvents {
     public static void onContainerClose(PlayerContainerEvent.Close event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         OpenContainer opened = OPEN_CONTAINER.remove(player.getUUID());
-        if (opened != null) park(SharedRoomRegistry.byPair(opened.pairKey()), opened);
+        if (opened != null) park(player, SharedRoomRegistry.byPair(opened.pairKey()), opened);
     }
 
     @SubscribeEvent
@@ -90,7 +90,7 @@ public final class SharedRoomContainerEvents {
     }
 
     private static void parkOpen(ServerPlayer player, OpenContainer opened, SharedRoomRegistry.Instance inst) {
-        Long sig = park(inst, opened);
+        Long sig = park(player, inst, opened);
         if (sig != null) OPEN_CONTAINER.put(player.getUUID(), opened.sent(sig));
     }
 
@@ -99,7 +99,7 @@ public final class SharedRoomContainerEvents {
      *
      * @return the live signature when something was parked, else null
      */
-    private static Long park(SharedRoomRegistry.Instance inst, OpenContainer opened) {
+    private static Long park(ServerPlayer player, SharedRoomRegistry.Instance inst, OpenContainer opened) {
         if (inst == null || inst.isCulled()) return null;
         BlockPos pos = inst.roomOrigin().offset(opened.offset());
         StorageContents.Snapshot held = StorageContents.read(inst.level, pos);
@@ -110,6 +110,7 @@ public final class SharedRoomContainerEvents {
                 inst.parkContainer(inst.offsetOf(cell), opened.sentSig());
             }
         }
+        VisitEvents.noteParked(player, inst);
         return held.sig();
     }
 }

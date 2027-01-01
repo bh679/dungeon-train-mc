@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.mixin;
 
+import games.brennan.dungeontrain.event.VisitEvents;
 import games.brennan.dungeontrain.train.SharedBuildBlockEntityEdits;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
@@ -23,6 +24,8 @@ public abstract class SignBlockEntityEditMixin {
     private void dungeontrain$queueSharedBuildEdit(CallbackInfo ci) {
         SignBlockEntity self = (SignBlockEntity) (Object) this;
         if (self.getLevel() instanceof ServerLevel level) {
+            // Still set here when a player's words land; null for a dye or wax, whose click is enough.
+            VisitEvents.onSignWritten(level, self.getBlockPos(), self.getPlayerWhoMayEdit());
             SharedBuildBlockEntityEdits.onBlockEntityEdited(level, self.getBlockPos());
         }
     }
