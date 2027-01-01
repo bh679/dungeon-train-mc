@@ -1,0 +1,21 @@
+{
+  "id": "lan-party-new-train",
+  "version": "0.3091.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "multiplayer",
+    "ui"
+  ],
+  "title": "Start again together on LAN",
+  "summary": "When everyone on a LAN world has died, the host can now take the whole party to a new train. Friends follow by themselves.",
+  "highlights": [
+    "The host picks New Train, or Back to This Train to carry on as before.",
+    "Anyone still in their tribute room is asked first, and can say not yet.",
+    "The host is warned before closing a world while friends are still alive in it."
+  ],
+  "date": "2027-01-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
