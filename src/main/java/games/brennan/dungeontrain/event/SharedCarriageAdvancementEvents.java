@@ -172,6 +172,7 @@ public final class SharedCarriageAdvancementEvents {
                 opened.subLevelId(), opened.pos().getX(), opened.pos().getY(), opened.pos().getZ());
         if (inst == null || inst.isCulled()) return;
         for (BlockPos cell : StorageContents.cells(level, opened.pos())) inst.parkContainer(cell, opened.sentSig());
+        VisitEvents.noteParked(player, inst);
         OPEN_CONTAINER.put(player.getUUID(), opened.sent(held.sig()));
     }
 
@@ -204,10 +205,12 @@ public final class SharedCarriageAdvancementEvents {
         if (action == CloseAction.PARK) {
             // Every half shares the combined signature, so each is parked against the same baseline.
             for (BlockPos cell : cells) inst.parkContainer(cell, opened.sentSig());
+            VisitEvents.noteParked(player, inst);
             LOGGER.debug("[DungeonTrain] storage changed in drifting carriage pIdx={} at {} by {} (parked until they leave, a player is saved or a block edit flushes).",
                     inst.pIdx, opened.pos(), player.getGameProfile().getName());
             return;
         }
+        VisitEvents.noteEdit(player, inst);
         // Uploading these cells now: a later withdrawal must be measured from what was just sent.
         for (BlockPos cell : cells) {
             inst.unparkContainer(cell);

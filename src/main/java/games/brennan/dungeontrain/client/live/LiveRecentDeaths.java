@@ -16,12 +16,20 @@ import java.util.Set;
 final class LiveRecentDeaths {
 
     static final long WINDOW_MS = 5 * 60 * 1000;
+    /** When a death stops taking flowers here: just inside the relay's 8 minutes ({@code live-chat-death.js}, RESPECTS_MS). */
+    static final long CLOSES_MS = 7 * 60 * 1000 + 30 * 1000;
     /** Most names offered at once: more would fill the chat. */
     static final int MAX_LISTED = 8;
     private static final int MAX_KEPT = 64;
 
     /** {@code name} died as line {@code seq}, read here at {@code atMs}. */
-    record Entry(long seq, String name, long atMs) {}
+    record Entry(long seq, String name, long atMs) {
+
+        /** How much longer at {@code now} a flower may be planted for this death; 0 or less once it has closed. */
+        long openForMs(long now) {
+            return atMs + CLOSES_MS - now;
+        }
+    }
 
     private final Map<Long, Entry> bySeq = new LinkedHashMap<>(16, 0.75f, false) {
         @Override

@@ -1,0 +1,18 @@
+{
+  "id": "drifting-carriage-credit-fix",
+  "version": "0.3102.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "multiplayer",
+    "community"
+  ],
+  "title": "Drifting carriage credit fix",
+  "summary": "When you play with friends, changes to a drifting carriage are now credited to the player who made them.",
+  "highlights": [],
+  "pr": 4031,
+  "date": "2027-01-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

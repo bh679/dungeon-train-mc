@@ -81,7 +81,10 @@ public final class PlayerBackupSpool {
     }
 
     private static final PlayerBackupSpool INSTANCE = new PlayerBackupSpool(
-        () -> PlayerDataPaths.dir(DIR), httpSender(() -> DungeonTrain.relayBaseUrl() + PATH),
+        () -> PlayerDataPaths.dir(DIR),
+        // The answer may carry the number the relay gave this copy's vault (vault/VaultWatch).
+        httpSender(() -> DungeonTrain.relayBaseUrl() + PATH, Duration.ofSeconds(30),
+            games.brennan.dungeontrain.vault.VaultWatch::answered),
         body -> BackupProof.withProof(PlayerBackupCheck.mark(body), DungeonTrain.relayBaseUrl()), "Player backup");
 
     private static final PlayerBackupSpool PERKS_STARTS = new PlayerBackupSpool(
