@@ -345,7 +345,7 @@ public final class CheatDetectionEvents {
     @SubscribeEvent
     public static void onChangeGameMode(PlayerEvent.PlayerChangeGameModeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (LiveServer.isEnforcing() && isFreePlayMode(player, event.getNewGameMode())) {
+        if (LiveServer.isEnforcing() && isKeptOutOf(player, event.getNewGameMode())) {
             // Commands were stopped before this, so something else is switching them (another mod). Not
             // the player's doing: it just doesn't happen.
             event.setCanceled(true);
@@ -646,7 +646,12 @@ public final class CheatDetectionEvents {
             .append(Component.literal(" ").withStyle(s -> s.withBold(false)))
             .append(Component.translatable("chat.dungeontrain.live_server." + (bans ? "notice" : "notice_no_bans"))
                 .withStyle(s -> s.withBold(false).withColor(ChatFormatting.WHITE))));
-        if (isFreePlayMode(player, player.gameMode.getGameModeForPlayer())) player.setGameMode(GameType.SURVIVAL);
+        if (isKeptOutOf(player, player.gameMode.getGameModeForPlayer())) player.setGameMode(GameType.SURVIVAL);
+    }
+
+    /** On a Live server, is this mode one the player must not be in? */
+    private static boolean isKeptOutOf(ServerPlayer player, GameType mode) {
+        return isFreePlayMode(player, mode) && !LiveServer.isHardcoreDeath(player.server.isHardcore(), mode);
     }
 
     /** Would this mode make the player's run Free Play? */

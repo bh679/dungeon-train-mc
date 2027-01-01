@@ -5,6 +5,7 @@ import games.brennan.dungeontrain.net.ShowFreePlayConfirmPacket;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.level.GameType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -70,6 +71,14 @@ class LiveServerTest {
         LiveServer.setModeForTest(ServerPlayMode.LIVE);
         OperatorIntegrity.setDetectedForTest(List.of("admin"));
         assertTrue(LiveServer.isEnforcing());
+    }
+
+    @Test
+    @DisplayName("A hardcore server still puts the dead in spectator; Creative is never let through")
+    void hardcoreDeath() {
+        assertTrue(LiveServer.isHardcoreDeath(true, GameType.SPECTATOR));
+        assertFalse(LiveServer.isHardcoreDeath(false, GameType.SPECTATOR));
+        assertFalse(LiveServer.isHardcoreDeath(true, GameType.CREATIVE));
     }
 
     @Test

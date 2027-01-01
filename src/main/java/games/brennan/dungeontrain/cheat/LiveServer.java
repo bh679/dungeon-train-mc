@@ -8,6 +8,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.UserBanListEntry;
+import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -118,6 +119,14 @@ public final class LiveServer {
     /** Must the console, RCON or a command block not run this command here? */
     public static boolean refusesFromServer(String rawCommand) {
         return isEnforcing() && CommandAllowlist.taintsFromServer(rawCommand);
+    }
+
+    /**
+     * Pure: is this a hardcore server's own spectator mode, where a dead player stays for good? Blocking it
+     * would give them their life back, so there it goes on as it does anywhere else.
+     */
+    public static boolean isHardcoreDeath(boolean hardcore, GameType mode) {
+        return hardcore && mode == GameType.SPECTATOR;
     }
 
     public static int kicks(ServerPlayer player) {
