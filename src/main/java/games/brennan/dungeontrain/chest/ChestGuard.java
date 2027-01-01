@@ -80,7 +80,7 @@ public final class ChestGuard {
     }
 
     /** Whether {@code slot} is one a ranked run uses. */
-    static boolean isRanked(String slot) {
+    public static boolean isRanked(String slot) {
         return !slot.equals(UNGUARDED_MODE) && !slot.startsWith(UNGUARDED_MODE + "|")
             && !slot.endsWith("|" + PerksGate.TEST_PROFILE);
     }

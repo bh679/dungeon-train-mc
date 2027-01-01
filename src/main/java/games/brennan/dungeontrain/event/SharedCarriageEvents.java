@@ -18,6 +18,7 @@ import games.brennan.dungeontrain.train.SharedCarriageRegistry;
 import games.brennan.dungeontrain.train.SharedRoomRegistry;
 import games.brennan.dungeontrain.train.StorageContents;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
+import games.brennan.dungeontrain.train.visits.VisitLog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -339,7 +340,7 @@ public final class SharedCarriageEvents {
         // One-shot attribution: a lease claimed during world-load spawn reached the relay with no uuid
         // (no player had joined the level yet), so send one heartbeat as soon as a host is known. Waiting
         // for the 5-minute idle heartbeat is far too late — most carriages are culled long before it.
-        if (inst.isOnRelay() && !inst.isAttributed() && !SharedCarriagePool.hostUuid().isEmpty()) {
+        if (inst.isOnRelay() && !inst.isAttributed() && !SharedCarriagePool.host().uuid().isEmpty()) {
             inst.markAttributed();
             heartbeatLeased(inst);
             return;
@@ -393,17 +394,16 @@ public final class SharedCarriageEvents {
         // The full capture folds in every queued edit, so drain them (re-queued on failure). Same-thread
         // as the block-change hook, so nothing new arrives between this drain and the capture.
         Set<BlockPos> covered = inst.drainPending();
-        String ownerUuid = contributor.getUUID().toString().replace("-", "");
-        // `contributor` already passed the contribution gate, so their name may go up with the build —
-        // it is what every other world credits this carriage to.
-        String ownerName = contributor.getGameProfile().getName();
+        // Passed the contribution gate, so their name may go up with the build: it is what every other world
+        // credits this carriage to.
+        VisitLog.Visitor owner = SharedUploadFlow.creatorOf(inst, contributor);
         // Read the pool live rather than from spawn time: the session may have flipped to Free Play since
         // this carriage was placed, and the build belongs to whichever pool the world is in when it lands.
         String mode = SharedCarriageMode.current(inst.level);
         SharedUploadFlow.submitFresh(inst, captureOf(ship, inst),
                 new SharedUploadFlow.SubmitSpec(inst.kind, null,
                         inst.dims.length(), inst.dims.height(), inst.dims.width()),
-                covered, ownerUuid, ownerName, inst.stageId, mode, id -> rememberUploaded(inst.level, id));
+                covered, owner, inst.stageId, mode, id -> rememberUploaded(inst.level, id));
     }
 
     /**

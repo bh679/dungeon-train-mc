@@ -90,8 +90,11 @@ public final class SharedCarriagePool {
      * player handy) still records a real holder on the relay. An empty holder leaves the relay's admin
      * view unable to say WHO has a carriage locked.
      */
-    private static volatile String hostUuid = "";
-    private static volatile String hostName = "";
+    private static volatile Host host = new Host("", "");
+
+    /** One player: a name never travels beside another player's uuid. */
+    public record Host(String uuid, String name) {}
+
     /**
      * The stage the spawn path most recently asked for. The prefetch tick has no way to know which stage
      * the train is currently extending into, and buffering the wrong stage locks carriages this world
@@ -104,11 +107,11 @@ public final class SharedCarriagePool {
     /**
      * Remember the world's host player for leases taken outside the prefetch tick. {@code name} is the
      * host's display name and is only supplied for a player who has granted network consent, so it may
-     * legitimately stay {@code ""} while the uuid is known — never blank out a name we already have.
+     * legitimately be {@code ""} while the uuid is known. Both are replaced together: keeping an earlier
+     * host's name would send it with this one's uuid. An empty {@code uuid} (nobody here) changes nothing.
      */
     public static void setHost(String uuid, String name) {
-        if (uuid != null && !uuid.isEmpty()) hostUuid = uuid;
-        if (name != null && !name.isEmpty()) hostName = name;
+        if (uuid != null && !uuid.isEmpty()) host = new Host(uuid, name == null ? "" : name);
     }
 
     /** Record which stage the spawn path is currently drawing from, so the prefetch buffers that one. */
@@ -122,19 +125,13 @@ public final class SharedCarriagePool {
     }
 
     /**
-     * The host uuid last seen, or {@code ""} before any player has joined. Leases claimed during the
-     * world-load spawn predate that, so they go out unattributed and are backfilled by the heartbeat.
+     * The host last seen. Its uuid is {@code ""} before any player has joined: leases claimed during the
+     * world-load spawn predate that, so they go out unattributed and are backfilled by the heartbeat. Its
+     * name is {@code ""} when that player has not agreed to be named. Read it once per call, so the two
+     * always belong together.
      */
-    public static String hostUuid() {
-        return hostUuid;
-    }
-
-    /**
-     * The host's display name, or {@code ""} when no consenting player has been seen. Sent to the relay
-     * so this world's edits are credited by name in whichever world leases the carriage next.
-     */
-    public static String hostName() {
-        return hostName;
+    public static Host host() {
+        return host;
     }
 
     /**
@@ -253,7 +250,8 @@ public final class SharedCarriagePool {
         if (until != null && System.currentTimeMillis() < until) return;
         ownFetchInFlight = true;
         try {
-            SharedCarriageClient.lease(hostUuid, hostName, dims.length(), dims.height(), dims.width(), exclude, stage, ownerUuid, mode)
+            Host host = host();
+            SharedCarriageClient.lease(host.uuid(), host.name(), dims.length(), dims.height(), dims.width(), exclude, stage, ownerUuid, mode)
                     .whenComplete((opt, err) -> {
                         try {
                             if (err == null && opt != null && opt.isPresent()) {

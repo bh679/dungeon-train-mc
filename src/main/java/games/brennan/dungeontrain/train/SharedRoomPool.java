@@ -160,7 +160,8 @@ public final class SharedRoomPool {
         if (until != null && System.currentTimeMillis() < until) return;
         ownFetchInFlight = true;
         try {
-            SharedCarriageClient.lease(SharedCarriagePool.hostUuid(), SharedCarriagePool.hostName(),
+            SharedCarriagePool.Host host = SharedCarriagePool.host();
+            SharedCarriageClient.lease(host.uuid(), host.name(),
                             d.size().getX(), d.size().getY(), d.size().getZ(),
                             exclude, d.stage(), ownerUuid, mode, PoolLease.KIND_PORTAL_ROOM, d.roomName())
                     .whenComplete((opt, err) -> {
