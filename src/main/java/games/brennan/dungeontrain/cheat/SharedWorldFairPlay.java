@@ -111,6 +111,11 @@ public final class SharedWorldFairPlay {
         boolean known = player.hasData(ModDataAttachments.FAIR_PLAY_SEEN.get());
         int seen = known ? player.getData(ModDataAttachments.FAIR_PLAY_SEEN.get()) : count;
         if (!known || seen != count) player.setData(ModDataAttachments.FAIR_PLAY_SEEN.get(), count);
+        if (LiveServer.isFreePlayMode()) {
+            // The mode already covers them; the stamp is for when the owner sets the server to Live.
+            stamp(player, RunIntegrity.serverModeRunCause());
+            return;
+        }
         if (!missed(known, seen, count)) return;
         Component cause = fromJson(data.fairPlayEventCauseJson(), server.registryAccess());
         stamp(player, cause != null ? cause
@@ -133,6 +138,11 @@ public final class SharedWorldFairPlay {
         player.removeData(ModDataAttachments.RUN_CHEATED.get());
         player.removeData(ModDataAttachments.RUN_CHEATED_ALONE.get());
         player.removeData(ModDataAttachments.FREE_PLAY_CAUSE.get());
+        if (LiveServer.isFreePlayMode()) {
+            // This life begins on a server set to Free Play, so it stays Free Play to its end.
+            player.setData(ModDataAttachments.RUN_CHEATED.get(), Boolean.TRUE);
+            player.setData(ModDataAttachments.FREE_PLAY_CAUSE.get(), RunIntegrity.serverModeRunCause());
+        }
         MinecraftServer server = player.getServer();
         if (server == null || server.overworld() == null) return;
         player.setData(ModDataAttachments.FAIR_PLAY_SEEN.get(),

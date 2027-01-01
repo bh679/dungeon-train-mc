@@ -11,6 +11,7 @@ import games.brennan.dungeontrain.cheat.CommandAllowlist;
 import games.brennan.dungeontrain.cheat.DtConfigIntegrity;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
 import games.brennan.dungeontrain.cheat.KeepInventoryIntegrity;
+import games.brennan.dungeontrain.cheat.LiveServer;
 import games.brennan.dungeontrain.cheat.OperatorIntegrity;
 import games.brennan.dungeontrain.cheat.PlayerFreePlayIntegrity;
 import games.brennan.dungeontrain.cheat.ProfileIntegrity;
@@ -21,6 +22,7 @@ import games.brennan.dungeontrain.cheat.WorldSettingsIntegrity;
 import games.brennan.dungeontrain.cheat.UnapprovedModIntegrity;
 import games.brennan.dungeontrain.cheat.UncleanWorld;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
+import games.brennan.dungeontrain.config.MultiplayerServerConfig;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.ShowFreePlayConfirmPacket;
 import games.brennan.dungeontrain.registry.ModMobEffects;
@@ -100,7 +102,16 @@ public final class CheatDetectionEvents {
      * is neither: it carries its own {@code cause} and a {@code replay} that applies the setting
      * once the player confirms.</p>
      */
-    private record Pending(String rawCommand, String label, Component cause, Runnable replay) {
+    private record Pending(String rawCommand, String label, Component cause, Runnable replay, boolean live) {
+
+        Pending(String rawCommand, String label, Component cause, Runnable replay) {
+            this(rawCommand, label, cause, replay, false);
+        }
+
+        /** A Live server's warning: nothing ever runs, and a yes is a kick. */
+        static Pending live(String label) {
+            return new Pending(null, label, null, null, true);
+        }
 
         /** A non-replayable cause: nothing is re-run on confirm. */
         static Pending action(String label) {
@@ -126,6 +137,14 @@ public final class CheatDetectionEvents {
             // typo, an unknown command) runs nothing, and with no prompt to back out of it must not
             // cost the world anything.
             if (!CommandAllowlist.wouldRun(event.getParseResults())) return;
+            if (LiveServer.refusesFromServer(event.getParseResults().getReader().getString())) {
+                // A Live server has nobody to kick here, so the command just doesn't run.
+                event.setCanceled(true);
+                String refused = CommandAllowlist.label(event.getParseResults());
+                LOGGER.info("[DungeonTrain] Live server: refused {} from {}", refused, source.getTextName());
+                source.sendFailure(Component.translatable("commands.dungeontrain.server.refused", refused));
+                return;
+            }
             ServerCommandIntegrity.onServerSideCommand(source.getServer(),
                 event.getParseResults().getReader().getString(),
                 CommandAllowlist.label(event.getParseResults()));
@@ -137,6 +156,16 @@ public final class CheatDetectionEvents {
         // or not theirs to run) must neither ask nor cost anyone anything: vanilla's error answers it.
         // Alone in your own world it still asks, as it always has.
         if (!ActionReach.isAloneInOwnWorld(player) && !CommandAllowlist.wouldRun(event.getParseResults())) return;
+        if (LiveServer.isEnforcing()) {
+            // Before the "already Free Play" pass below, which every operator has: here nobody cheats.
+            // The server side's list, so an operator can still /kick and /whitelist from in game, and the
+            // /dungeontrain debug leaves that change something are caught.
+            if (CommandAllowlist.taintsFromServer(event.getParseResults().getReader().getString())) {
+                event.setCanceled(true);
+                askLive(player, CommandAllowlist.label(event.getParseResults()));
+            }
+            return;
+        }
         if (RunIntegrity.isPermanentlyCheated(player)) {
             // Already recorded — let it run (incl. re-dispatch). On a dedicated server the player's
             // own stamp says nothing about anyone else, and an opped admin is always stamped: each
@@ -183,6 +212,18 @@ public final class CheatDetectionEvents {
     }
 
     /**
+     * A Live server ({@link LiveServer#isEnforcing}): warn the player that going ahead gets them kicked, or
+     * banned. The caller has stopped the action, and it stays stopped whatever they answer.
+     *
+     * @param label what they tried, shown on the warning and in the kick message
+     */
+    public static void askLive(ServerPlayer player, String label) {
+        PENDING.put(player.getUUID(), Pending.live(label));
+        DungeonTrainNet.sendTo(player, ShowFreePlayConfirmPacket.live(label,
+            LiveServer.kicks(player), MultiplayerServerConfig.kicksBeforeBan()));
+    }
+
+    /**
      * Ask the player to confirm Free Play for an action that is <b>not</b> a command — a
      * creative-mod feature (Effortless Building's build modes and modifiers) whose use DT
      * gates the same way it gates {@code /give}. The caller must already have cancelled the
@@ -199,6 +240,10 @@ public final class CheatDetectionEvents {
      *         caller may let the action run
      */
     public static boolean requestFreePlayConfirm(ServerPlayer player, String label) {
+        if (LiveServer.isEnforcing()) {
+            askLive(player, label);
+            return true;
+        }
         if (RunIntegrity.isPermanentlyCheated(player)) return false;
         if (RunIntegrity.isVisiblySessionFreePlay()) {
             // Already Free Play for the session — nothing to confirm or back out of.
@@ -227,6 +272,10 @@ public final class CheatDetectionEvents {
      * @param replay applies the held setting; runs on the server thread
      */
     public static void requestFreePlayConfirm(ServerPlayer player, String label, Component cause, Runnable replay) {
+        if (LiveServer.isEnforcing()) {
+            askLive(player, label);
+            return;
+        }
         if (RunIntegrity.isPermanentlyCheated(player)) {
             replay.run();
             return;
@@ -259,6 +308,11 @@ public final class CheatDetectionEvents {
         Pending pending = PENDING.remove(player.getUUID());
         if (pending == null) return;
         if (!confirmed) return; // backed out — the action stayed canceled
+        if (pending.live()) {
+            // Not if the whole server went Free Play while they were reading: then nobody is kicked.
+            if (LiveServer.isEnforcing()) LiveServer.kick(player, LiveServer.Offence.CHEAT, pending.label());
+            return;
+        }
         if (pending.replay() != null) {
             // A held world setting: record why, lock the chest, then apply what was held.
             RunIntegrity.markCheated(player, pending.cause());
@@ -291,6 +345,14 @@ public final class CheatDetectionEvents {
     @SubscribeEvent
     public static void onChangeGameMode(PlayerEvent.PlayerChangeGameModeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (LiveServer.isEnforcing() && isKeptOutOf(player, event.getNewGameMode())) {
+            // Commands were stopped before this, so something else is switching them (another mod). Not
+            // the player's doing: it just doesn't happen.
+            event.setCanceled(true);
+            LOGGER.info("[DungeonTrain] Live server: kept {} out of {}", player.getGameProfile().getName(),
+                event.getNewGameMode().getName());
+            return;
+        }
         // Gate on the PERMANENT taint: during a session-only AIS taint a
         // creative/spectator switch must still be recorded permanently.
         // (An already-stamped player passes through too: a guest whose Free Play was theirs alone
@@ -311,6 +373,11 @@ public final class CheatDetectionEvents {
         // separate subscriber at the same priority would have no guaranteed order against this
         // one. The joining player is already in the player list here, so they scan themselves.
         OperatorIntegrity.refreshOnJoin(player);
+        if (LiveServer.isFreePlayMode()) {
+            RunIntegrity.applyFreePlayEffect(player);
+            RunIntegrity.sendFreePlayNotice(player, RunIntegrity.serverModeCause());
+        }
+        if (LiveServer.isEnforcing()) welcomeToLive(player);
         if (AisDataIntegrity.isSessionFreePlay()) {
             // Session-only AIS taint: markCheated never runs in this path, so
             // apply the effect and explain WHY here, once per login — with the
@@ -571,10 +638,32 @@ public final class CheatDetectionEvents {
         }
     }
 
-    private static void markGameModeFreePlay(ServerPlayer player, GameType mode) {
+    /** Say what a Live server does about cheats, and end a Creative left over from before it was Live. */
+    private static void welcomeToLive(ServerPlayer player) {
+        boolean bans = MultiplayerServerConfig.kicksBeforeBan() >= 0;
+        player.sendSystemMessage(Component.translatable("chat.dungeontrain.live_server.title")
+            .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD)
+            .append(Component.literal(" ").withStyle(s -> s.withBold(false)))
+            .append(Component.translatable("chat.dungeontrain.live_server." + (bans ? "notice" : "notice_no_bans"))
+                .withStyle(s -> s.withBold(false).withColor(ChatFormatting.WHITE))));
+        if (isKeptOutOf(player, player.gameMode.getGameModeForPlayer())) player.setGameMode(GameType.SURVIVAL);
+    }
+
+    /** On a Live server, is this mode one the player must not be in? */
+    private static boolean isKeptOutOf(ServerPlayer player, GameType mode) {
+        return isFreePlayMode(player, mode) && !LiveServer.isHardcoreDeath(player.server.isHardcore(), mode);
+    }
+
+    /** Would this mode make the player's run Free Play? */
+    private static boolean isFreePlayMode(ServerPlayer player, GameType mode) {
         // A dead player put into spectator to watch the party chose nothing.
-        if (DeadSpectators.exemptFromFreePlay(DeadSpectators.is(player), mode)) return;
-        if (isTaintingMode(mode)) {
+        return isTaintingMode(mode) && !DeadSpectators.exemptFromFreePlay(DeadSpectators.is(player), mode);
+    }
+
+    private static void markGameModeFreePlay(ServerPlayer player, GameType mode) {
+        // Dying on a hardcore Live server is no cheat: it must not cost the others their runs.
+        if (LiveServer.isEnforcing() && LiveServer.isHardcoreDeath(player.server.isHardcore(), mode)) return;
+        if (isFreePlayMode(player, mode)) {
             RunIntegrity.markCheated(player, Component.translatable(
                 "chat.dungeontrain.free_play.cause.gamemode", mode.getLongDisplayName()));
         }
