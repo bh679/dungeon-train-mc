@@ -145,6 +145,8 @@ public final class DungeonTrainNet {
         registrar.playToClient(EditorMobGhostsPacket.TYPE, EditorMobGhostsPacket.STREAM_CODEC, EditorMobGhostsPacket::handle);
         registrar.playToClient(CarriageGroupGapPacket.TYPE, CarriageGroupGapPacket.STREAM_CODEC, CarriageGroupGapPacket::handle);
         registrar.playToClient(PortalTwinBoxesPacket.TYPE, PortalTwinBoxesPacket.STREAM_CODEC, PortalTwinBoxesPacket::handle);
+        // The rooms standing across the sunk band's edge, which no seal plane can hide. See ClientPortalRoomHide.
+        registrar.playToClient(PortalEdgeRoomsPacket.TYPE, PortalEdgeRoomsPacket.STREAM_CODEC, PortalEdgeRoomsPacket::handle);
         registrar.playToClient(CarriageNextSpawnPacket.TYPE, CarriageNextSpawnPacket.STREAM_CODEC, CarriageNextSpawnPacket::handle);
         registrar.playToClient(CarriageSpawnCollisionPacket.TYPE, CarriageSpawnCollisionPacket.STREAM_CODEC, CarriageSpawnCollisionPacket::handle);
         registrar.playToServer(ManualSpawnRequestPacket.TYPE, ManualSpawnRequestPacket.STREAM_CODEC, ManualSpawnRequestPacket::handle);

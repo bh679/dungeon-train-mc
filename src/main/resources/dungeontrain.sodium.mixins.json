@@ -10,6 +10,7 @@
     "client.sodium.BlockRendererUpsideDownMixin",
     "client.sodium.DefaultFluidRendererSealMixin",
     "client.sodium.ViewportPortalSealMixin",
+    "client.sodium.LevelSliceRoomHideMixin",
     "client.sodium.SodiumWorldRendererPortalSealMixin",
     "client.sodium.RenderSectionPrewarmMixin",
     "client.sodium.RenderSectionManagerPrewarmMixin"

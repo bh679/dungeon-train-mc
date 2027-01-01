@@ -814,6 +814,23 @@ public final class PortalCarriageEvents {
         return java.util.Collections.unmodifiableCollection(STRUCTURES.values());
     }
 
+    /**
+     * Everything {@code structure} wrote or swept: its footprint, and the clearance some rooms clear around
+     * them. What has to go unseen for none of it to show — wider than {@link #structureBox}.
+     */
+    static BoundingBox sweptBox(ServerLevel level, CarriageDims dims, PortalStructure structure) {
+        BoundingBox footprint = PortalCarriageBuilder.footprintOf(level, structure, dims);
+        AABB box = structureBox(dims, structure);
+        int pad = structure.fogPad();
+        return new BoundingBox(
+            Math.min(footprint.minX(), Mth.floor(box.minX)) - pad,
+            Math.min(footprint.minY(), Mth.floor(box.minY)),
+            Math.min(footprint.minZ(), Mth.floor(box.minZ)) - pad,
+            Math.max(footprint.maxX(), Mth.ceil(box.maxX) - 1) + pad,
+            Math.max(footprint.maxY(), Mth.ceil(box.maxY) - 1),
+            Math.max(footprint.maxZ(), Mth.ceil(box.maxZ) - 1) + pad);
+    }
+
     private static PortalStructure liveStructure(int pairKey) {
         PortalStructure live = STRUCTURES.get(pairKey);
         if (live != null) return live;

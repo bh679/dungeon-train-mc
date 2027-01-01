@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client.skybox;
 
+import games.brennan.dungeontrain.client.portal.ClientPortalRoomHide;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -24,6 +25,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -549,6 +551,8 @@ public final class SkyboxPunchRenderer {
             // cull with the box it is drawn in, not its cell
             double sink = carpet ? games.brennan.dungeonperks.client.constellation.ConstellationCarpetSink.sink(positions[i], null) : 0;
             if (!frustum.isVisible(new AABB(bx, by - sink, bz, bx + 1.0, by - sink + 1.0, bz + 1.0))) continue;
+            // Drawn here rather than in the mesh, so the room it belongs to has to be asked about here too.
+            if (ClientPortalRoomHide.hides(Mth.floor(bx), Mth.floor(by), Mth.floor(bz))) continue;
             for (int corner = 0; corner < 8; corner++) {
                 cx[corner] = bx + SkyboxGeometry.cornerDx(corner);
                 cy[corner] = by - sink + SkyboxGeometry.cornerDy(corner) * height;

@@ -1944,6 +1944,7 @@ public final class PortalCarriageBuilder {
      */
     public static void eraseTwin(ServerLevel level, PortalStructure structure, CarriageDims dims) {
         PortalClear.clearBox(level, footprintOf(level, structure, dims), PortalCorridorMask.NONE);
+        games.brennan.dungeontrain.world.PortalEdgeRoomData.get(level).remove(structure.origin());
         // An Endless open plain runs out to the fog, well past the footprint.
         PortalGroundPlain.erase(level, structure, dims);
     }
