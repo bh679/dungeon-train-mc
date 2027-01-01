@@ -661,6 +661,8 @@ public final class CheatDetectionEvents {
     }
 
     private static void markGameModeFreePlay(ServerPlayer player, GameType mode) {
+        // Dying on a hardcore Live server is no cheat: it must not cost the others their runs.
+        if (LiveServer.isEnforcing() && LiveServer.isHardcoreDeath(player.server.isHardcore(), mode)) return;
         if (isFreePlayMode(player, mode)) {
             RunIntegrity.markCheated(player, Component.translatable(
                 "chat.dungeontrain.free_play.cause.gamemode", mode.getLongDisplayName()));
