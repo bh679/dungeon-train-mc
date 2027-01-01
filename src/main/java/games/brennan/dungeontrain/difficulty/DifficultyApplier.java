@@ -3,8 +3,8 @@ package games.brennan.dungeontrain.difficulty;
 import com.mojang.logging.LogUtils;
 import games.brennan.adventureitemnames.api.NameComposer;
 import games.brennan.adventureitemstats.api.StatsModifier;
-import games.brennan.dungeontrain.combat.MobBuildGoal;
 import games.brennan.dungeontrain.combat.MobDigGoal;
+import games.brennan.dungeontrain.combat.MobTrickGoals;
 import games.brennan.dungeontrain.debug.DebugFlags;
 import games.brennan.dungeontrain.registry.ModMobEffects;
 import games.brennan.playermob.entity.PlayerMobEntity;
@@ -35,6 +35,7 @@ import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
+import net.minecraft.world.entity.monster.piglin.Piglin;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
@@ -186,8 +187,9 @@ public final class DifficultyApplier {
         boolean lucky = false;
         if (applyEffects && !(mob instanceof Creeper)) {
             int effectLevel = tierIndex - MobEffectOffsets.offsetFor(mob);
-            int maxCount = rollEffectsAt(mob, effectLevel, tier.name(), rng);
-            if (canPlaceBlocks(mob) && BlockPlacers.roll(mob, effectLevel, rng)) MobBuildGoal.attach(mob);
+            // Picked first: a builder's Speed is held to the lowest a mob gets at its level.
+            boolean builder = canPlaceBlocks(mob) && BlockPlacers.roll(mob, tierIndex, rng);
+            int maxCount = rollEffectsAt(mob, effectLevel, tier.name(), rng, builder);
             lucky = rng.nextDouble() < LuckyGear.luckyChance(effectLevel, maxCount);
             if (lucky) mob.addTag(LUCKY_TAG);
             if (lucky && DebugFlags.logLootRolls()) {
@@ -204,7 +206,13 @@ public final class DifficultyApplier {
             List<EquipmentSlot> emptySlots = emptySlots(mob);
             applyArmor(mob, armorLevel(tierIndex, mob.isBaby()), statScaling, registries, rng, lucky);
             applyWeaponSlot(mob, SpearUsers.weaponsFor(mob, tier.weapon().mainhand(), tierIndex), tier.weapon().chance(), tier.enchant(), registries, rng, statScalingTier, heldBowStatTier, tierIndex, lucky);
+            // Before the tool: nearly every deep mob gets one, and with a weapon in the main hand it takes the off-hand.
+            if (applyEffects && canTrap(mob)) {
+                WebTrappers.roll(mob, tierIndex, rng, DIFFICULTY_DROP_CHANCE);
+                PearlThrowers.roll(mob, tierIndex, rng);
+            }
             applyToolSlot(mob, tier.enchant(), registries, rng, statScalingTier, tierIndex, lucky);
+            MobTrickGoals.attach(mob);
             // Only the pieces rolled above: an echo's own gear keeps the wear its player died with.
             if (mob instanceof PlayerMobEntity) {
                 emptySlots.forEach(slot -> GearWear.applyRandom(mob.getItemBySlot(slot), rng));
@@ -287,17 +295,20 @@ public final class DifficultyApplier {
      */
     public static boolean applyEffectsAtLevel(Mob mob, int effectLevel, RandomSource rng) {
         if (effectLevel <= 0) return false;
-        rollEffectsAt(mob, effectLevel, "effect level " + effectLevel, rng);
+        rollEffectsAt(mob, effectLevel, "effect level " + effectLevel, rng, false);
         mob.addTag(APPLIED_TAG);
         return true;
     }
 
     private static void rollEffects(Mob mob, int tierIndex, String tierName, RandomSource rng) {
-        rollEffectsAt(mob, tierIndex - MobEffectOffsets.offsetFor(mob), tierName, rng);
+        rollEffectsAt(mob, tierIndex - MobEffectOffsets.offsetFor(mob), tierName, rng, false);
     }
 
-    /** Rolls and applies the effects at {@code effectLevel}; returns how many landed at their stage's top level. */
-    private static int rollEffectsAt(Mob mob, int effectLevel, String tierName, RandomSource rng) {
+    /**
+     * Rolls and applies the effects at {@code effectLevel}; returns how many landed at their stage's top level.
+     * {@code slowest} holds Speed to the lowest a mob gets at that level.
+     */
+    private static int rollEffectsAt(Mob mob, int effectLevel, String tierName, RandomSource rng, boolean slowest) {
         int atCap = 0;
         for (DifficultyTier.EffectSpec spec : ProceduralTiers.effectsFor(effectLevel)) {
             if (rng.nextDouble() >= chanceFor(mob, spec)) continue;
@@ -314,6 +325,8 @@ public final class DifficultyApplier {
                     : spec.durationTicks();
             int amplifier = rollAmplifier(spec.minAmplifier(), spec.amplifier(), rng);
             if (LuckyGear.isAtCap(amplifier, spec)) atCap++;
+            // After the count, so being a builder never costs a mob its luck.
+            if (slowest && holder.is(MobEffects.MOVEMENT_SPEED)) amplifier = Math.min(spec.minAmplifier(), amplifier);
             mob.addEffect(usableBy(mob, new MobEffectInstance(holder, duration, amplifier, false, true)));
         }
         return atCap;
@@ -461,6 +474,11 @@ public final class DifficultyApplier {
     /** Mobs with hands, less Player Mobs: those build their own way. */
     static boolean canPlaceBlocks(Mob mob) {
         return canHoldTools(mob) && !(mob instanceof PlayerMobEntity);
+    }
+
+    /** Builders less ordinary piglins, which put away whatever is in their off-hand. */
+    static boolean canTrap(Mob mob) {
+        return canPlaceBlocks(mob) && !(mob instanceof Piglin);
     }
 
     /** Mobs with hands that show and swing a held tool. */
