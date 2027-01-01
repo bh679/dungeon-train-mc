@@ -73,6 +73,8 @@ public final class MobPearlGoal extends Goal {
     private int inSightSince = -1;
     private boolean wasAboard;
     private int looksOff;
+    /** Its last pearl. While that flies, it means to throw no other. */
+    private MobPearl flying;
 
     private MobPearlGoal(Mob mob) {
         this.mob = mob;
@@ -90,10 +92,15 @@ public final class MobPearlGoal extends Goal {
         nextLookTick = mob.tickCount + LOOK_EVERY_TICKS;
         ServerLevel level = (ServerLevel) mob.level();
         noteWhetherAboard(level);
-        boolean able = PearlThrowers.pearlsLeft(mob) > 0 && !mob.isPassenger();
+        boolean able = PearlThrowers.pearlsLeft(mob) > 0 && !mob.isPassenger() && !inFlight();
         boolean meansTo = able && (knockedOff() ? throwBackAboard(level) : closeIn(level));
         if (!meansTo) MobHand.hide(mob, MobHand.Use.PEARL);
         return false;
+    }
+
+    private boolean inFlight() {
+        if (flying != null && flying.isRemoved()) flying = null;
+        return flying != null;
     }
 
     /** Close enough to its next throw to have the pearl out. */
@@ -202,6 +209,7 @@ public final class MobPearlGoal extends Goal {
         MobPearl thrown = new MobPearl(level, mob);
         thrown.shoot(direction.x, direction.y, direction.z, (float) aim.speed(), INACCURACY);
         if (!level.addFreshEntity(thrown)) return;
+        flying = thrown;
         PearlThrowers.usePearl(mob);
         mob.getLookControl().setLookAt(mob.getEyePosition().add(direction));
         mob.swing(InteractionHand.MAIN_HAND);
