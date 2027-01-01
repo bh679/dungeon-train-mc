@@ -13,11 +13,13 @@ import org.jetbrains.annotations.Nullable;
  * {@link #TRIBUTE_ROOM}. Players set both through one button ({@code client.respawn.ImmediateRespawnEntry}).</p>
  *
  * <p>Clients learn it from the packet vanilla already sends for its rule, whose value is 0 for off and
- * anything else for on ({@link #eventValue}). A build that knows nothing of the third choice reads it as on.</p>
+ * anything else for on ({@link #eventValue}). A build that knows nothing of the third choice reads it as on.
+ * Vanilla itself sends 1 whenever its own rule is set, without knowing which choice that is, so neither of
+ * ours is 1 and a client takes no choice from it ({@link #newWorldAfter}).</p>
  */
 public enum ImmediateRespawnMode {
     OFF(0F),
-    TRIBUTE_ROOM(1F),
+    TRIBUTE_ROOM(3F),
     NEW_WORLD(2F);
 
     /** Ours: with vanilla's rule on, skip the tribute room. Alone it does nothing. */
@@ -38,9 +40,11 @@ public enum ImmediateRespawnMode {
         return eventValue;
     }
 
-    /** Whether that event's value means {@link #NEW_WORLD}. */
-    public static boolean isNewWorld(float eventValue) {
-        return eventValue == NEW_WORLD.eventValue;
+    /** Whether the choice is {@link #NEW_WORLD} once a client that believed {@code before} hears {@code eventValue}. */
+    public static boolean newWorldAfter(boolean before, float eventValue) {
+        if (eventValue == NEW_WORLD.eventValue) return true;
+        if (eventValue == TRIBUTE_ROOM.eventValue) return false;
+        return before;
     }
 
     public static ImmediateRespawnMode of(GameRules rules) {

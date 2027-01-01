@@ -44,13 +44,16 @@ final class ImmediateRespawnModeTest {
     }
 
     @Test
-    @DisplayName("vanilla reads only 0 as off, and its own on is never New world")
+    @DisplayName("vanilla reads only 0 as off; its own on (1), sent after ours, never changes the choice")
     void eventValues() {
         assertEquals(0F, ImmediateRespawnMode.OFF.eventValue());
-        assertEquals(1F, ImmediateRespawnMode.TRIBUTE_ROOM.eventValue());
+        assertTrue(ImmediateRespawnMode.TRIBUTE_ROOM.eventValue() != 0F);
         assertTrue(ImmediateRespawnMode.NEW_WORLD.eventValue() != 0F);
-        assertTrue(ImmediateRespawnMode.isNewWorld(ImmediateRespawnMode.NEW_WORLD.eventValue()));
-        assertFalse(ImmediateRespawnMode.isNewWorld(1F));
-        assertFalse(ImmediateRespawnMode.isNewWorld(0F));
+        for (boolean before : new boolean[] {false, true}) {
+            assertTrue(ImmediateRespawnMode.newWorldAfter(before, ImmediateRespawnMode.NEW_WORLD.eventValue()));
+            assertFalse(ImmediateRespawnMode.newWorldAfter(before, ImmediateRespawnMode.TRIBUTE_ROOM.eventValue()));
+            assertEquals(before, ImmediateRespawnMode.newWorldAfter(before, 1F));
+            assertEquals(before, ImmediateRespawnMode.newWorldAfter(before, 0F));
+        }
     }
 }

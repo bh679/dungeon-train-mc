@@ -4,7 +4,9 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.builder.BuilderWorldCheck;
+import games.brennan.dungeontrain.client.live.deathrec.DeathRecorder;
 import games.brennan.dungeontrain.client.respawn.NewWorldRespawnUnlock;
+import games.brennan.dungeontrain.client.snapshot.RideSnapshotGallery;
 import games.brennan.dungeontrain.client.tributeroom.TributeTvVisit;
 import games.brennan.dungeontrain.player.ImmediateRespawnMode;
 import net.minecraft.client.Minecraft;
@@ -122,7 +124,7 @@ public final class InstantRespawnReboard {
 
     /** The server said what the Immediate Respawn setting is ({@link ImmediateRespawnMode#eventValue}). Client thread. */
     public static void onSettingValue(float value) {
-        newWorldChosen = ImmediateRespawnMode.isNewWorld(value);
+        newWorldChosen = ImmediateRespawnMode.newWorldAfter(newWorldChosen, value);
     }
 
     /**
@@ -193,6 +195,9 @@ public final class InstantRespawnReboard {
             case RESPAWN -> {
                 LOGGER.info("InstantRespawnReboard: set to New world on a shared world — respawning without the tribute room");
                 endRunWithoutScreens();
+                // The next life starts here, in the same session: nothing later lets go of this one's video and photos.
+                DeathRecorder.finish();
+                RideSnapshotGallery.unfreeze();
                 return false;
             }
             case NEW_WORLD -> {
