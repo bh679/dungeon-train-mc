@@ -11,7 +11,9 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Transient, single-JVM holder that carries a player's inventory + experience
@@ -50,13 +52,15 @@ public final class PendingInventory {
     /** One captured slot: its inventory index and the registry-serialized stack. */
     private record SavedSlot(int slot, CompoundTag tag) {}
 
-    private static volatile UUID playerId;
-    private static volatile List<SavedSlot> slots;
-    private static volatile int xpLevel;
-    private static volatile float xpProgress;
-    private static volatile int xpTotal;
-    /** The {@link DifficultyPartition} key the snapshot was taken on — the carry never crosses profiles. */
-    private static volatile String partition;
+    /**
+     * What one player carries over.
+     *
+     * @param partition the {@link DifficultyPartition} key the snapshot was taken on: the carry never crosses profiles
+     */
+    private record Snapshot(List<SavedSlot> slots, int xpLevel, float xpProgress, int xpTotal, String partition) {}
+
+    /** By player: a party that starts again together ({@code player/restart}) carries everyone's. */
+    private static final Map<UUID, Snapshot> HELD = new ConcurrentHashMap<>();
 
     private PendingInventory() {}
 
@@ -77,19 +81,16 @@ public final class PendingInventory {
                 saved.add(new SavedSlot(i, (CompoundTag) stack.save(registries, new CompoundTag())));
             }
         }
-        playerId = player.getUUID();
-        slots = saved;
-        xpLevel = player.experienceLevel;
-        xpProgress = player.experienceProgress;
-        xpTotal = player.totalExperience;
-        partition = ProfileKey.current(player);
+        Snapshot taken = new Snapshot(List.copyOf(saved), player.experienceLevel, player.experienceProgress,
+                player.totalExperience, ProfileKey.current(player));
+        HELD.put(player.getUUID(), taken);
         LOGGER.info("[DungeonTrain] keepInventory carry: captured {} item stack(s) + level {} XP for {} ({})",
-                saved.size(), xpLevel, player.getName().getString(), partition);
+                saved.size(), taken.xpLevel(), player.getName().getString(), taken.partition());
     }
 
     /** True only when a snapshot is present and belongs to {@code id}. */
     public static boolean isPresentFor(UUID id) {
-        return slots != null && id != null && id.equals(playerId);
+        return id != null && HELD.containsKey(id);
     }
 
     /**
@@ -101,72 +102,66 @@ public final class PendingInventory {
      * locker instead.</p>
      */
     public static boolean matchesPartition(ServerPlayer player) {
-        String captured = partition;
+        String captured = capturedPartition(player.getUUID());
         return captured == null || captured.equals(ProfileKey.current(player));
     }
 
-    /** The difficulty partition the pending snapshot was captured on, or {@code null} when there is none. */
-    public static String capturedPartition() {
-        return partition;
+    /** The difficulty partition {@code id}'s snapshot was captured on, or {@code null} when there is none. */
+    public static String capturedPartition(UUID id) {
+        Snapshot held = HELD.get(id);
+        return held == null ? null : held.partition();
     }
 
     /**
      * Re-apply the captured inventory + experience onto {@code player}, then
-     * clear the holder (one-shot). Slots that fail to parse are skipped so a
+     * let go of it (one-shot). Slots that fail to parse are skipped so a
      * single bad stack can't drop the whole carry. Intended for the new world's
      * first {@link net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent}.
      */
     public static void restore(ServerPlayer player) {
+        Snapshot held = HELD.remove(player.getUUID());
+        if (held == null) return;
         try {
             HolderLookup.Provider registries = player.registryAccess();
             Inventory inv = player.getInventory();
             int applied = 0;
-            if (slots != null) {
-                for (SavedSlot s : slots) {
-                    if (s.slot() < 0 || s.slot() >= inv.getContainerSize()) {
-                        continue;
-                    }
-                    ItemStack stack = ItemStack.parse(registries, s.tag()).orElse(ItemStack.EMPTY);
-                    if (!stack.isEmpty()) {
-                        inv.setItem(s.slot(), stack);
-                        applied++;
-                    }
+            for (SavedSlot s : held.slots()) {
+                if (s.slot() < 0 || s.slot() >= inv.getContainerSize()) {
+                    continue;
+                }
+                ItemStack stack = ItemStack.parse(registries, s.tag()).orElse(ItemStack.EMPTY);
+                if (!stack.isEmpty()) {
+                    inv.setItem(s.slot(), stack);
+                    applied++;
                 }
             }
             // Mirror vanilla ServerPlayer.restoreFrom: assign the three XP
             // fields directly; ServerPlayer.doTick re-sends them to the client.
-            player.experienceLevel = xpLevel;
-            player.experienceProgress = xpProgress;
-            player.totalExperience = xpTotal;
+            player.experienceLevel = held.xpLevel();
+            player.experienceProgress = held.xpProgress();
+            player.totalExperience = held.xpTotal();
             // Push the restored stacks to the client now rather than waiting for
             // the next container refresh.
             player.inventoryMenu.broadcastChanges();
             CarriedPhotos.lend(player);
             LOGGER.info("[DungeonTrain] keepInventory carry: restored {} item stack(s) + level {} XP onto {}",
-                    applied, xpLevel, player.getName().getString());
+                    applied, held.xpLevel(), player.getName().getString());
         } catch (Exception e) {
             LOGGER.warn("[DungeonTrain] keepInventory carry: restore failed; player keeps the fresh-world inventory", e);
-        } finally {
-            clear();
         }
     }
 
     /** The stacks held for the next world, as saved tags (copies); empty when nothing is held. */
     public static List<CompoundTag> heldTags() {
-        List<SavedSlot> held = slots;
-        if (held == null) return List.of();
-        List<CompoundTag> out = new ArrayList<>(held.size());
-        for (SavedSlot s : held) out.add(s.tag().copy());
+        List<CompoundTag> out = new ArrayList<>();
+        for (Snapshot held : HELD.values()) {
+            for (SavedSlot s : held.slots()) out.add(s.tag().copy());
+        }
         return out;
     }
 
     /** Drop any pending snapshot (off path, title-screen path, post-restore). */
     public static void clear() {
-        playerId = null;
-        slots = null;
-        xpLevel = 0;
-        xpProgress = 0.0f;
-        xpTotal = 0;
-        partition = null;
+        HELD.clear();
     }
 }

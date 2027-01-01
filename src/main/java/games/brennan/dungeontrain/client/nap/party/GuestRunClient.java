@@ -74,6 +74,10 @@ public final class GuestRunClient {
     /** The world asks for the run saved in it. */
     public static void onAsk(RunAskPacket packet, IPayloadContext ctx) {
         card = null;
+        if (games.brennan.dungeontrain.client.party.FollowParty.isWrongWorld(packet.runId())) {
+            ctx.disconnect(Component.translatable("disconnect.dungeontrain.party.new_train", ""));
+            return;
+        }
         UUID player = player();
         NapStore store = NapStore.local();
         Optional<NapStore.Pending> here = store.pending(player).stream()

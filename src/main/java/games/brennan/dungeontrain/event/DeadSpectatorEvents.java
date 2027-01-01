@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.player.SharedRun;
 import games.brennan.dungeontrain.player.leave.LeftBodySpawner;
+import games.brennan.dungeontrain.player.restart.PartyRestart;
 import games.brennan.dungeontrain.player.spectate.DeadSpectators;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
@@ -36,7 +37,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>{@link RespawnDimensionEvents} asks {@link #spectateOnReturn} at its two return points (the
  * respawn, and the way out of a tribute room visit) and calls {@link #returnParty} when the player
  * returning is the last one. Once a second, strayed spectators are put back and a party with nobody
- * left alive online (the last one logged out) is returned too.</p>
+ * left alive online (the last one logged out) is returned too. On a host's own world {@link PartyRestart}
+ * asks the host first, and the return waits for that.</p>
  */
 @EventBusSubscriber(modid = DungeonTrain.MOD_ID)
 public final class DeadSpectatorEvents {
@@ -127,13 +129,19 @@ public final class DeadSpectatorEvents {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (DeadSpectators.is(player) && player.isAlive()) watching.add(player);
         }
-        if (watching.isEmpty()) return;
+        if (watching.isEmpty()) {
+            PartyRestart.over(server);
+            return;
+        }
 
         List<Entity> watchable = DeadSpectators.watchable(server, null);
         if (watchable.isEmpty()) {
+            // On a host's own world the host chooses first: a new train for everyone, or this one.
+            if (PartyRestart.holds(server, watching)) return;
             returnParty(server, returnLevel(server, watching.get(0)), null);
             return;
         }
+        PartyRestart.over(server);
         for (ServerPlayer player : watching) {
             if (player.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) player.setGameMode(GameType.SPECTATOR);
             Entity target = DeadSpectators.nearest(player, watchable);
@@ -149,6 +157,15 @@ public final class DeadSpectatorEvents {
             if (camera != player && camera.isAlive()) {
                 player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCameraPacket(camera));
             }
+        }
+    }
+
+    /** The party waited for its host ({@link PartyRestart}) and goes back to this train. */
+    public static void returnWaiting(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (!DeadSpectators.is(player) || !player.isAlive()) continue;
+            returnParty(server, returnLevel(server, player), null);
+            return;
         }
     }
 

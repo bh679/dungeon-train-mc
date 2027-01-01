@@ -178,6 +178,22 @@ same shared run. As in singleplayer, anything built in the old world is gone.
   `nap-warnings.js`, `nap-backups-routes.js`, `owner-proof.js`.
 - Step 1 reuses the restore path, with the server queuing the restore itself.
 
+## A dead LAN party starts again together, as built (2027-01-01)
+
+Code: `player/restart/` (rules and server side), `net/party/Restart*` and `NextTrainPacket`, `client/party/`.
+
+- Once nobody on a shared run world is alive, `DeadSpectatorEvents` asks `PartyRestart.holds` before it returns the
+  party. The host chooses **New Train** or **Back to This Train**; no choice in 2 minutes is back to this train.
+  While the host isn't back from their own death for 2 minutes, a guest may send the party back.
+- New Train asks everyone in a tribute room or on the death screen (`PartyVote`'s rules: one no stops it, no answer
+  in 2 minutes is a yes). Rooms are saved to disk before anyone leaves; a failed save keeps the party here.
+- The host's server makes up the next run id first and tells the guests, who leave by themselves. The new world
+  takes that id (`NextPartyRun`) and opens to LAN on the same port, so guests find it as they find a saved run
+  (`FollowParty`, `LanRunFinder.await`). Through Essential the guest has a Join button, and the host is told to host again.
+- The old world is deleted only if nobody else has an unfinished run in it (`PartyLives`).
+- `CloseWorldWarning` stands in front of every way the host can close a shared world while `PartyLives` lists anyone:
+  alive, left with their body still on the train, or away with a run that isn't over. It comes before the item warnings.
+
 ## Step 1 files (from the approved plan, cards removed)
 
 Mod:

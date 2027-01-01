@@ -3357,7 +3357,9 @@ public final class NarrativeDeathScreen extends Screen {
         boolean keepMode = Screen.hasShiftDown();
         // Perks on: the new run starts empty and wipes the Ender Chest, so ask first when there is
         // something to lose. Before the tribute room is saved, so Go back leaves the visit as it was.
-        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmAfterDeathThen(this, () -> boardAnewNow(keepMode));
+        // Before that: a friend who just left may have a body still standing in the world this would close.
+        games.brennan.dungeontrain.client.party.CloseWorldWarning.confirmBoardingThen(this, () ->
+            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmAfterDeathThen(this, () -> boardAnewNow(keepMode)), () -> {});
     }
 
     private void boardAnewNow(boolean keepMode) {
@@ -3413,13 +3415,14 @@ public final class NarrativeDeathScreen extends Screen {
             return;
         }
         // Perks on: leaving a finished run wipes the Ender Chest, so ask first when there is something to lose.
-        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmLeaveThen(this, () -> {
+        // And before that, when it closes the world on friends who are still alive.
+        games.brennan.dungeontrain.client.party.CloseWorldWarning.confirmThen(this, () -> games.brennan.dungeontrain.client.menu.NewRunWarning.confirmLeaveThen(this, () -> {
             if (quit) {
                 DeathScreenLayoutHandler.quitToDesktop();
             } else {
                 leave();
             }
-        });
+        }));
     }
 
     /** Open a screen that returns here on close, keeping the page's engine fade while it is up. */
