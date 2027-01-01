@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client.tributeroom;
 import games.brennan.dungeonperks.client.perks.draw.ScreenToTexture;
 import games.brennan.dungeonperks.client.perks.draw.TvRedrawPolicy;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.client.CinematicCameraController;
 import games.brennan.dungeontrain.client.DeathScreenLayoutHandler;
 import games.brennan.dungeonperks.client.perks.PerksHud;
 import games.brennan.dungeonperks.client.perks.PerksScreen;
@@ -161,6 +162,7 @@ public final class TributeTvVisit {
         if (phase == Phase.AWAITING_ROOM) return;
         Minecraft mc = Minecraft.getInstance();
         reset();
+        stopIntroCutscene();
         closeOpenContainer(mc);
         NarrativeDeathScreen.noteDeathWithoutScreens();
         straightIn = true;
@@ -171,6 +173,16 @@ public final class TributeTvVisit {
         setPhase(Phase.AWAITING_ROOM);
         mc.setScreen(new TributeArrivalScreen());
         DungeonTrainNet.sendToServer(new TributeRoomVisitPacket(false));
+    }
+
+    /**
+     * Died during the intro cutscene: end it on the spot. It refuses every screen opened over it, our cover
+     * included, and vanilla respawns a dead player who has no screen up.
+     */
+    private static void stopIntroCutscene() {
+        if (!CinematicCameraController.isActive()) return;
+        CinematicCameraController.end(true);
+        CinematicCameraController.forceStop();
     }
 
     /**
