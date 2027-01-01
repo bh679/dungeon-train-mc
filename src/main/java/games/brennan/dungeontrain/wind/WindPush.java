@@ -78,11 +78,16 @@ public final class WindPush {
      * </ol>
      */
     public static double accel(Entity e, WindSample w, WindProfile profile, double extra) {
-        double wind = w.strength() * extra;
-        if (e instanceof LivingEntity living && !living.onGround()) wind *= profile.airFactor();
+        return accel(e, w.strength(), profile, extra, e.onGround());
+    }
+
+    /** {@link #accel(Entity, WindSample, WindProfile, double)} as if {@code e} were standing, or in the air. */
+    static double accel(Entity e, double strength, WindProfile profile, double extra, boolean grounded) {
+        double wind = strength * extra;
+        if (e instanceof LivingEntity && !grounded) wind *= profile.airFactor();
         if (gliding(e)) wind *= profile.elytraFactor();
         double mass = mass(e);
-        if (e.onGround()) wind -= profile.weight().threshold(mass);
+        if (grounded) wind -= profile.weight().threshold(mass);
         if (wind <= 0.0) return 0.0;
         double a = wind * multiplier(profile.multipliers(), e) * profile.weight().boost(mass);
         if (e instanceof LivingEntity rider) a *= SpeedsterPerks.windFactor(rider); // Wind Resistance perk, players and echoes
@@ -148,8 +153,12 @@ public final class WindPush {
      * {@link #TAPER} of it.
      */
     static double taper(Vec3 v, WindSample w, boolean gliding) {
+        return taper(v.x * w.dirX() + v.z * w.dirZ(), gliding);
+    }
+
+    /** {@link #taper(Vec3, WindSample, boolean)} for a speed along the wind. */
+    static double taper(double downwind, boolean gliding) {
         double cap = gliding ? MAX_GLIDE_DOWNWIND_SPEED : MAX_DOWNWIND_SPEED;
-        double downwind = v.x * w.dirX() + v.z * w.dirZ();
         return Math.max(0.0, Math.min(1.0, (cap - downwind) / TAPER));
     }
 }
