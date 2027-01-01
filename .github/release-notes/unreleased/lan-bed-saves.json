@@ -62,35 +62,43 @@
   "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves.mp4",
   "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves.loop.mp4",
   "feed": "fit",
-  "video_cover": 9.5,
+  "video_cover": 11.5,
   "video_captions": [
     {
-      "until": 3.3,
+      "until": 3.2,
       "text": "Time to stop for the night."
     },
     {
-      "until": 5.9,
+      "until": 5.3,
       "text": "You ask your friend to find a bed."
     },
     {
-      "until": 8.4,
+      "until": 7.0,
       "text": "They're a bit busy."
     },
     {
-      "until": 11.8,
+      "until": 9.1,
       "text": "So you stop asking nicely."
     },
     {
-      "until": 15.2,
+      "until": 12.8,
       "text": "Two minutes to find a bed, or die."
     },
     {
-      "until": 18.0,
+      "until": 15.3,
+      "text": "They make a run for it."
+    },
+    {
+      "until": 18.1,
       "text": "Made it! Both runs are saved."
     },
     {
-      "until": 21.1,
-      "text": "Later, you both press Reboard"
+      "until": 19.9,
+      "text": "Later, you press Reboard."
+    },
+    {
+      "until": 21.9,
+      "text": "Then your friend does."
     }
   ],
   "videos": {
