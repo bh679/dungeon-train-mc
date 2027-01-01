@@ -45,7 +45,8 @@ public final class MapSealFilter {
 
     /** Whether the minimap should treat the block at {@code (x, y, z)} as air this frame. */
     public static boolean hidesForMap(int x, int y, int z) {
-        return hides(room, ClientPortalSeal.cut(), ClientPortalSeal.stockFloor(), x, y, z);
+        return hides(room, ClientPortalSeal.cut(), ClientPortalSeal.stockFloor(), x, y, z)
+            || ClientPortalRoomHide.hides(x, y, z);
     }
 
     /** A column's heightmap top, lowered so the surface scan starts on the first row it may show. */
@@ -57,7 +58,7 @@ public final class MapSealFilter {
                          PortalSealPlane.StockFloor stockFloor, int x, int y, int z) {
         if (room != null) return !room.contains(x + 0.5, y + 0.5, z + 0.5);
         if (!cut.sealed()) return false;
-        return cut.hides(y, y + 1) || cut.hidesBlock(y) || stockFloor.hides(x, x + 1, y + 1);
+        return cut.hides(y, y + 1) || cut.hidesBlock(y) || stockFloor.hides(x, x + 1, y, y + 1);
     }
 
     static int clampSurface(PortalRoomDepthPacket room, PortalSealPlane.Cut cut, int x, int z, int height) {

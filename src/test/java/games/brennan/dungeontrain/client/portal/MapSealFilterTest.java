@@ -110,7 +110,7 @@ final class MapSealFilterTest {
     void stockFloorBesideTheSunkBand() {
         PortalSealPlane.Cut cut = PortalSealPlane.cutForAmplified(-48, 224, false, 80.0);
         PortalSealPlane.StockFloor stock = PortalSealPlane.StockFloor.beside(
-            32, java.util.List.of(new PortalSealPlane.Columns(208_432, 208_720)), false, 80.0);
+            32, 224, java.util.List.of(new PortalSealPlane.Columns(208_432, 208_720)), false, 80.0);
         assertTrue(MapSealFilter.hides(null, cut, stock, 208_390, -10, 0), "the twin under the spheres");
         assertFalse(MapSealFilter.hides(null, cut, stock, 208_500, -10, 0), "a valley of the sunk band");
         assertFalse(MapSealFilter.hides(null, cut, stock, 208_390, 32, 0), "the world's own floor");

@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.client.portal.ClientPortalRoomHide;
 import games.brennan.dungeontrain.client.skybox.SunkLidSkyPlane;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.config.DungeonTrainCommonConfig;
@@ -69,6 +70,8 @@ public final class ClientPortalSeal {
         stockFloor = computeStockFloor(cameraX, cameraY, cameraZ);
         cut = computeCut(cameraX, cameraY, cameraZ);
         if (!sameTrim(before, cut)) rebuildTrimmedSections(before, cut, cameraX, cameraZ);
+        ClientPortalRoomHide.beginFrame(ClientDisplayConfig.isPortalTwinSealCulling() && inTheSyncedWorld(),
+            cameraX, cameraY, cameraZ);
     }
 
     private static PortalSealPlane.Cut computeCut(double cameraX, double cameraY, double cameraZ) {
@@ -111,7 +114,8 @@ public final class ClientPortalSeal {
             .spans(camX, viewReach() + TRIM_REACH_SLACK, ClientUpsideDownBand::isInSunkZone).stream()
             .map(span -> new PortalSealPlane.Columns(span.minX(), span.maxX()))
             .toList();
-        return PortalSealPlane.StockFloor.beside(ClientUpsideDownBand.bedrockY(), sunk, overSunk, cameraY);
+        return PortalSealPlane.StockFloor.beside(ClientUpsideDownBand.bedrockY(), drop.lidY(), sunk,
+            overSunk, cameraY);
     }
 
     /**
@@ -234,7 +238,7 @@ public final class ClientPortalSeal {
 
     /** Whether a box is wholly on the hidden side of this frame's cut, or under the stock floor beside the sunk band. */
     public static boolean hides(double minX, double maxX, double minY, double maxY) {
-        return cut.hides(minY, maxY) || stockFloor.hides(minX, maxX, maxY);
+        return cut.hides(minY, maxY) || stockFloor.hides(minX, maxX, minY, maxY);
     }
 
     /**
@@ -247,7 +251,7 @@ public final class ClientPortalSeal {
      */
     public static boolean hidesSection(int x, int y, int z, int radius) {
         if (cut.hides(y - radius, y + radius)) return true;
-        return stockFloor.hides(x - radius, x + radius, y + radius) && !isEmptySection(x, y, z);
+        return stockFloor.hides(x - radius, x + radius, y - radius, y + radius) && !isEmptySection(x, y, z);
     }
 
     /** Whether the loaded section holding {@code (x, y, z)} is all air. Safe off the render thread: it only reads. */

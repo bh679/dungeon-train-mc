@@ -451,6 +451,8 @@
     "client.SoundEngineMusicFadeMixin",
     "client.LanguageSelectEntryLogoMixin",
     "client.FrustumPortalSealMixin",
+    "client.RenderChunkRegionRoomHideMixin",
+    "client.EntityRenderDispatcherRoomHideMixin",
     "client.SubLevelSealCullMixin",
     "client.LivingEntityPlotLerpGuardMixin",
     "client.ClientPacketListenerBruteChargeMixin",

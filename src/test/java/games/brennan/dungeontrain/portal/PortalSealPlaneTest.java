@@ -333,7 +333,7 @@ final class PortalSealPlaneTest {
         List.of(new PortalSealPlane.Columns(208_432, 208_720));
 
     private static PortalSealPlane.StockFloor fromTheTrain() {
-        return PortalSealPlane.StockFloor.beside(BEDROCK_Y, SUNK, false, ON_THE_TRAIN);
+        return PortalSealPlane.StockFloor.beside(BEDROCK_Y, AMP_LID_Y, SUNK, false, ON_THE_TRAIN);
     }
 
     @Test
@@ -341,35 +341,45 @@ final class PortalSealPlaneTest {
     void twinBesideTheSunkBandIsHidden() {
         PortalSealPlane.Cut cut = PortalSealPlane.cutForAmplified(AMP_FLOOR_Y, AMP_LID_Y, false, ON_THE_TRAIN);
         assertFalse(cut.hides(-16, 0), "the sunk floor alone lets it show: the reported bug");
-        assertTrue(fromTheTrain().hides(208_384, 208_400, 0));
-        assertTrue(fromTheTrain().hides(208_400, 208_416, BEDROCK_Y), "up to the chunk the sunk sea spills into");
+        assertTrue(fromTheTrain().hides(208_384, 208_400, 0 - 16, 0));
+        assertTrue(fromTheTrain().hides(208_400, 208_416, BEDROCK_Y - 16, BEDROCK_Y), "up to the chunk the sunk sea spills into");
     }
 
     @Test
     @DisplayName("the sunk band's own valleys, and anything crossing into them, are still drawn")
     void sunkValleysSurviveTheStockFloor() {
-        assertFalse(fromTheTrain().hides(208_416, 208_432, 0), "the falls pouring off the sunk sea's edge");
-        assertFalse(fromTheTrain().hides(208_432, 208_448, 0), "the first sunk chunk");
-        assertFalse(fromTheTrain().hides(208_704, 208_720, 0), "the last one listed");
-        assertFalse(fromTheTrain().hides(208_410, 208_440, 0), "a box across the edge");
-        assertTrue(PortalSealPlane.StockFloor.beside(BEDROCK_Y, SUNK, true, BEDROCK_Y - 20)
-            .hides(208_384, 208_400, 0), "from down in a valley, the twins beside it stay hidden");
+        assertFalse(fromTheTrain().hides(208_416, 208_432, 0 - 16, 0), "the falls pouring off the sunk sea's edge");
+        assertFalse(fromTheTrain().hides(208_432, 208_448, 0 - 16, 0), "the first sunk chunk");
+        assertFalse(fromTheTrain().hides(208_704, 208_720, 0 - 16, 0), "the last one listed");
+        assertFalse(fromTheTrain().hides(208_410, 208_440, 0 - 16, 0), "a box across the edge");
+        assertTrue(PortalSealPlane.StockFloor.beside(BEDROCK_Y, AMP_LID_Y, SUNK, true, BEDROCK_Y - 20)
+            .hides(208_384, 208_400, 0 - 16, 0), "from down in a valley, the twins beside it stay hidden");
     }
 
     @Test
     @DisplayName("the stock floor hides nothing at or over the bedrock row")
     void stockFloorKeepsTheWorld() {
-        assertFalse(fromTheTrain().hides(208_384, 208_400, BEDROCK_Y + 1));
-        assertFalse(fromTheTrain().hides(208_384, 208_400, 80));
+        assertFalse(fromTheTrain().hides(208_384, 208_400, BEDROCK_Y + 1 - 16, BEDROCK_Y + 1));
+        assertFalse(fromTheTrain().hides(208_384, 208_400, 80 - 16, 80));
     }
 
     @Test
     @DisplayName("a camera in the basement, or an unsynced world, gets no stock floor")
     void noStockFloorFromTheBasement() {
-        assertFalse(PortalSealPlane.StockFloor.beside(BEDROCK_Y, SUNK, false, IN_BASEMENT)
-            .hides(208_384, 208_400, 0));
-        assertFalse(PortalSealPlane.StockFloor.beside(Integer.MIN_VALUE, SUNK, false, ON_THE_TRAIN)
-            .hides(208_384, 208_400, 0));
-        assertFalse(PortalSealPlane.StockFloor.NONE.hides(0, 16, -64));
+        assertFalse(PortalSealPlane.StockFloor.beside(BEDROCK_Y, AMP_LID_Y, SUNK, false, IN_BASEMENT)
+            .hides(208_384, 208_400, 0 - 16, 0));
+        assertFalse(PortalSealPlane.StockFloor.beside(Integer.MIN_VALUE, AMP_LID_Y, SUNK, false, ON_THE_TRAIN)
+            .hides(208_384, 208_400, 0 - 16, 0));
+        assertFalse(PortalSealPlane.StockFloor.NONE.hides(0, 16, -64 - 16, -64));
+    }
+
+    @Test
+    @DisplayName("rooms over the sunk band's lid are hidden from every side; peaks beside the band are not")
+    void roomsOverTheLidAreHidden() {
+        assertTrue(fromTheTrain().hides(208_432, 208_448, AMP_LID_Y, AMP_LID_Y + 16), "the lid's own section");
+        assertFalse(fromTheTrain().hides(208_416, 208_432, AMP_LID_Y, AMP_LID_Y + 16), "a peak beside the band");
+        assertFalse(fromTheTrain().hides(208_432, 208_448, AMP_LID_Y - 16, AMP_LID_Y), "land under the lid");
+        assertFalse(PortalSealPlane.StockFloor.beside(BEDROCK_Y, AMP_LID_Y, SUNK, false, AMP_LID_Y + 5)
+            .hides(208_432, 208_448, AMP_LID_Y, AMP_LID_Y + 16), "from a room that runs out past the lid");
     }
 }

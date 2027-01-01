@@ -54,21 +54,33 @@ public final class PortalSealPlane {
         boolean touches(double boxMinX, double boxMaxX) {
             return boxMaxX > minX && boxMinX < maxX;
         }
+
+        /** Whether the box spanning {@code [boxMinX, boxMaxX]} lies wholly in these columns. */
+        boolean holds(double boxMinX, double boxMaxX) {
+            return boxMinX >= minX && boxMaxX <= maxX;
+        }
     }
 
     /**
-     * The stock floor, still in force beside the sunk band: what {@link #cutForAmplified}'s lowered floor
-     * gives up everywhere, held to for every column that is not itself sunk.
+     * The seals that depend on the column, in force near the sunk band: the stock floor beside it, which
+     * {@link #cutForAmplified}'s lowered floor gives up everywhere, and the barrier lid over it.
      *
      * <p>A {@link Cut} has one floor for the whole view, and near the sunk band it must be the sunk one or
      * the valleys go. But the basement beside the band still holds twins, and the spheres band that leads
      * into it has no ground to hide them, so they hung in view under the train.</p>
      *
+     * <p>The lid is the mirror image. A roof in the {@link Cut} would shear the peaks of the ordinary land
+     * beside the band, so the twins over it were hidden by a sheet of sky alone ({@code SunkLidSkyPlane}),
+     * and that sheet ends where the band does: from beside the band the eye passed under its edge.
+     * Nothing but twins stands over the lid in the band's own columns, whose terrain is capped there.</p>
+     *
      * @param floorY hide anything whose top is at or below this, unless it reaches into {@code sunk}.
-     *               {@link Integer#MIN_VALUE} for "nothing more is hidden"
-     * @param sunk   the sunk columns in view, where only the cut's own floor applies
+     *               {@link Integer#MIN_VALUE} for "nothing more is hidden below"
+     * @param lidY   hide anything whose bottom is at or above this, if it stands wholly in {@code sunk}.
+     *               {@link Integer#MAX_VALUE} for "nothing more is hidden above"
+     * @param sunk   the sunk columns in view, as whole chunks
      */
-    public record StockFloor(int floorY, List<Columns> sunk) {
+    public record StockFloor(int floorY, int lidY, List<Columns> sunk) {
 
         /**
          * How far past its own columns the sunk band is kept drawn: a chunk. Its sea stands higher than the
@@ -78,28 +90,40 @@ public final class PortalSealPlane {
         static final int SPILL = SECTION;
 
         /** Nothing hidden beyond the cut itself. */
-        public static final StockFloor NONE = new StockFloor(Integer.MIN_VALUE, List.of());
+        public static final StockFloor NONE = new StockFloor(Integer.MIN_VALUE, Integer.MAX_VALUE, List.of());
 
         /**
          * The stock floor for a camera at {@code cameraY}. Only for a camera in the world: one under the
          * bedrock row away from the sunk columns is in the basement itself, perhaps in a twin whose box
          * has not arrived yet, and must keep seeing it.
          */
-        public static StockFloor beside(int bedrockY, List<Columns> sunk, boolean cameraOverSunk, double cameraY) {
+        public static StockFloor beside(int bedrockY, int lidY, List<Columns> sunk, boolean cameraOverSunk,
+                                        double cameraY) {
             if (bedrockY == Integer.MIN_VALUE) return NONE;
             if (!cameraOverSunk && cameraY < bedrockY) return NONE;
-            return new StockFloor(bedrockY, sunk.stream()
-                .map(columns -> new Columns(columns.minX() - SPILL, columns.maxX() + SPILL))
-                .toList());
+            // A camera over the lid beside the band may be in a room that runs out past its end.
+            boolean underLid = cameraY <= lidY;
+            return new StockFloor(bedrockY, underLid ? lidY : Integer.MAX_VALUE, List.copyOf(sunk));
         }
 
-        /** Whether a box is wholly under the stock floor and clear of every sunk column. */
-        public boolean hides(double minX, double maxX, double maxY) {
-            if (floorY == Integer.MIN_VALUE || maxY > floorY) return false;
+        /** Whether a box is wholly under the stock floor clear of the sunk columns, or over their lid. */
+        public boolean hides(double minX, double maxX, double minY, double maxY) {
+            if (floorY != Integer.MIN_VALUE && maxY <= floorY) return !nearSunk(minX, maxX);
+            return minY >= lidY && overSunk(minX, maxX);
+        }
+
+        private boolean nearSunk(double minX, double maxX) {
             for (Columns columns : sunk) {
-                if (columns.touches(minX, maxX)) return false;
+                if (columns.touches(minX - SPILL, maxX + SPILL)) return true;
             }
-            return true;
+            return false;
+        }
+
+        private boolean overSunk(double minX, double maxX) {
+            for (Columns columns : sunk) {
+                if (columns.holds(minX, maxX)) return true;
+            }
+            return false;
         }
     }
 
