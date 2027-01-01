@@ -90,18 +90,21 @@ public final class LiveHonourChat {
         List<LiveRecentDeaths.Entry> names = DEATHS.recent(mc.getUser().getName(), System.currentTimeMillis());
         closeQuestion();
         if (names.isEmpty()) return;
+        long now = System.currentTimeMillis();
         long first = nextButton;
         nextButton += names.size();
         MutableComponent line = Component.translatable(KEY + "prompt").withStyle(ChatFormatting.GOLD);
         for (int i = 0; i < names.size(); i++) {
-            line.append(Component.literal(" ")).append(nameButton(names.get(i).name(), first + i));
+            line.append(Component.literal(" ")).append(nameButton(names.get(i), first + i, now));
         }
         open = new Question(flower, names, first, SIGNATURES.sign(first));
         mc.gui.getChat().addMessage(line, open.signature(), mc.isSingleplayer() ? GuiMessageTag.systemSinglePlayer() : GuiMessageTag.system());
     }
 
-    private static MutableComponent nameButton(String name, long button) {
-        String token = ChatClickTokens.mint(CLICK_ACTION, button);
+    /** The button works for as long as the death takes flowers, however long ago it was. */
+    private static MutableComponent nameButton(LiveRecentDeaths.Entry death, long button, long now) {
+        String name = death.name();
+        String token = ChatClickTokens.mint(CLICK_ACTION, button, death.openForMs(now));
         return Component.literal("[" + name + "]").withStyle(s -> s.withColor(ChatFormatting.GREEN)
             .withClickEvent(ChatClick.event(CLICK_ACTION, Long.toString(button), token))
             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable(KEY + "hover", name))));
@@ -113,13 +116,21 @@ public final class LiveHonourChat {
         int i = q == null ? -1 : (int) Math.max(-1, Math.min(Integer.MAX_VALUE, button - q.firstButton()));
         // A question no longer open has left the chat, so only a copy of a button gets here without one.
         if (button <= 0 || i < 0 || i >= q.names().size()) return;
+        long now = System.currentTimeMillis();
+        LiveRecentDeaths.Entry death = q.names().get(i);
+        if (death.openForMs(now) <= 0) {
+            // The other names may still be open: their buttons stay.
+            if (q.names().stream().allMatch(d -> d.openForMs(now) <= 0)) closeQuestion();
+            sayFailed(Failure.TOO_LATE, death.name());
+            return;
+        }
         if (!ChatClickTokens.consume(CLICK_ACTION, button, args.get(1)) || !LiveChatBridge.connected()) {
             closeQuestion();
-            sayFailed();
+            sayFailed(Failure.OTHER, death.name());
             return;
         }
         closeQuestion();
-        send(q.flower(), q.names().get(i));
+        send(q.flower(), death, true);
     }
 
     /** {@code [button, token]} → the button, or -1 for any other shape. Pure. */
@@ -132,7 +143,36 @@ public final class LiveHonourChat {
         }
     }
 
-    private static void send(ResourceLocation flower, LiveRecentDeaths.Entry death) {
+    /** Why a tribute was not told, and the lang line that says so. */
+    enum Failure {
+        TOO_LATE("failed.too_late"), ALREADY("failed.already"), NO_ANSWER("failed.no_answer"),
+        /** The relay gives no reason (a mute, a ban, the word filter, an older relay): neither do we. */
+        OTHER("failed");
+
+        final String key;
+
+        Failure(String key) {
+            this.key = KEY + key;
+        }
+    }
+
+    /** What the relay's refusal means to the player. Pure. */
+    static Failure failureOf(LiveFeedClient.Result r) {
+        if (r.status() == 0 || r.status() >= 500) return Failure.NO_ANSWER;
+        return switch (r.str("reason")) {
+            case "gone" -> Failure.TOO_LATE;
+            case "already" -> Failure.ALREADY;
+            default -> Failure.OTHER;
+        };
+    }
+
+    /** The relay has forgotten this player is in the room (its restart, or hours since they joined). Pure. */
+    static boolean forgotten(LiveFeedClient.Result r) {
+        return "not_joined".equals(r.str("reason"));
+    }
+
+    /** {@code mayRejoin}: join the room again and send once more when the relay has forgotten this player. */
+    private static void send(ResourceLocation flower, LiveRecentDeaths.Entry death, boolean mayRejoin) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getUser() == null) return;
         String key = BuiltInRegistries.BLOCK.get(flower).getDescriptionId();
@@ -145,13 +185,20 @@ public final class LiveHonourChat {
                     RideSnapshotDirector.cue(SnapshotTag.TRIBUTE, "paid respects", SnapshotFraming.NONE);
                     return;
                 }
-                LOGGER.info("[DungeonTrain] live chat: the flower for {} was not told (status {})", death.name(), r.status());
-                sayFailed();
+                if (mayRejoin && forgotten(r)) {
+                    LiveChatBridge.rejoin(mc).thenAcceptAsync(j -> send(flower, death, false), mc);
+                    return;
+                }
+                LOGGER.info("[DungeonTrain] live chat: the flower for {} was not told (status {}, reason '{}')",
+                    death.name(), r.status(), r.str("reason"));
+                Failure why = failureOf(r);
+                if (why == Failure.TOO_LATE || why == Failure.ALREADY) DEATHS.remove(death.seq()); // never offered again
+                sayFailed(why, death.name());
             }, mc);
     }
 
-    private static void sayFailed() {
-        Minecraft.getInstance().gui.getChat().addMessage(Component.translatable(KEY + "failed").withStyle(ChatFormatting.GRAY));
+    private static void sayFailed(Failure why, String name) {
+        Minecraft.getInstance().gui.getChat().addMessage(Component.translatable(why.key, name).withStyle(ChatFormatting.GRAY));
     }
 
     /** Take the standing question out of chat (not vanilla's "deleted" marker: nothing was said) and void its buttons. */
