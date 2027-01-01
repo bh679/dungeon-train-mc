@@ -39,6 +39,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
+import games.brennan.dungeontrain.player.ImmediateRespawnMode;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.levelgen.WorldDimensions;
@@ -70,7 +71,8 @@ import java.util.function.Function;
  * fresh world) and "Leave the line" (the title screen), with no respawn-in-place,
  * so hardcore worlds get the same treatment. When the {@code doImmediateRespawn}
  * game rule is on there is no screen to press a button on, so
- * {@link InstantRespawnReboard} fires the same fresh-world reboard automatically —
+ * {@link InstantRespawnReboard} takes the player straight to their tribute room, or,
+ * where there are none, fires the same fresh-world reboard automatically —
  * except for a deliberately abandoned run, which it routes back to this screen.
  *
  * <p>This class also owns the world-transition plumbing the narrative screen
@@ -144,7 +146,7 @@ public final class DeathScreenLayoutHandler {
      * server has the mod. Without that check a DT client joining any other server would
      * be handed a run recap the server never sent stats for.
      */
-    private static boolean dungeonTrainWorld() {
+    static boolean dungeonTrainWorld() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getSingleplayerServer() != null) return true;
         ClientPacketListener connection = mc.getConnection();
@@ -293,9 +295,7 @@ public final class DeathScreenLayoutHandler {
         if (carried.keepInventory()) {
             gameRules.getRule(GameRules.RULE_KEEPINVENTORY).set(true, null);
         }
-        if (carried.immediateRespawn()) {
-            gameRules.getRule(GameRules.RULE_DO_IMMEDIATE_RESPAWN).set(true, null);
-        }
+        carried.immediateRespawn().applyTo(gameRules, null);
         GameType gameType = forceSurvival ? GameType.SURVIVAL : cur.gameType();
         // The next run starts on the difficulty the player last chose (Options > General, or the
         // difficulty prompt's "Save for next run" / "Restart now"), not the dying world's — that is
@@ -491,11 +491,11 @@ public final class DeathScreenLayoutHandler {
      *
      * @param keepInventory   {@code keepInventory} — paired with the inventory snapshot
      *                        {@link #captureCarriedRules} takes.
-     * @param immediateRespawn {@code doImmediateRespawn} — without carrying this, the first
+     * @param immediateRespawn the Immediate Respawn choice — without carrying this, the first
      *                        automatic reboard would turn the player's own setting off.
      */
-    private record CarriedRules(boolean keepInventory, boolean immediateRespawn) {
-        static final CarriedRules NONE = new CarriedRules(false, false);
+    private record CarriedRules(boolean keepInventory, ImmediateRespawnMode immediateRespawn) {
+        static final CarriedRules NONE = new CarriedRules(false, ImmediateRespawnMode.OFF);
     }
 
     /**
@@ -514,7 +514,7 @@ public final class DeathScreenLayoutHandler {
             try {
                 GameRules rules = server.getGameRules();
                 boolean keep = rules.getBoolean(GameRules.RULE_KEEPINVENTORY);
-                boolean immediateRespawn = rules.getBoolean(GameRules.RULE_DO_IMMEDIATE_RESPAWN);
+                ImmediateRespawnMode immediateRespawn = ImmediateRespawnMode.of(rules);
                 // Only a party going on together carries its guests' things (PartyRestart put them there).
                 if (!NextPartyRun.pending()) PendingInventory.clear();
                 if (keep && localId != null) {

@@ -325,6 +325,9 @@ public class DungeonTrain {
     public DungeonTrain(IEventBus modBus, ModContainer modContainer) {
         modBus.addListener(this::commonSetup);
 
+        // Our half of the Immediate Respawn setting: a game rule, so it must exist before any world's rules do.
+        games.brennan.dungeontrain.player.ImmediateRespawnMode.register();
+
         // Before anything else can change them: which mod files this session was loaded from.
         games.brennan.dungeontrain.cheat.LaunchFileRecord.takeAtLaunch();
 

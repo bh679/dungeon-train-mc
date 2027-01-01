@@ -325,6 +325,7 @@
   ],
   "client": [
     "client.AlbumScreenCreditMixin",
+    "client.EditGameRulesListMixin",
     "client.StashScreenWhileDeadMixin",
     "client.AlbumScreenPageAccessor",
     "client.ClientCommonListenerServerDataAccessor",

@@ -1,0 +1,21 @@
+{
+  "id": "immediate-respawn-tribute-room",
+  "version": "0.3097.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Immediate Respawn has three choices: Off, Tribute room or New world",
+  "summary": "Choose what happens when you die, in the Game Rules when you make a world. Tribute room takes you straight there with no screens in between, in singleplayer, for LAN hosts and guests, and on servers.",
+  "highlights": [
+    "New world skips the tribute room too. You can choose it once you have visited the room, and it tells you what you lose first.",
+    "In the tribute room, the TV shows your perk unlocks, then your run recap.",
+    "In Free Play, a host who is alone on an open world can put items in the Tribute Chest."
+  ],
+  "pr": 4023,
+  "date": "2027-01-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
