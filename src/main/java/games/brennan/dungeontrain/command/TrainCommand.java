@@ -132,6 +132,7 @@ public final class TrainCommand {
             .then(CinematographerCommand.build())
             .then(PortalCommand.build())
             .then(WholeCarriageCommand.build())
+            .then(LiveServerCommand.build())
             .then(PerkGrantCommand.build());
 
         LiteralCommandNode<CommandSourceStack> registered = dispatcher.register(root);

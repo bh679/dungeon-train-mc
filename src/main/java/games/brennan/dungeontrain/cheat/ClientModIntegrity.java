@@ -269,6 +269,12 @@ public final class ClientModIntegrity {
         boolean hashes = ApprovedModList.enforceHashes();
         if (report != null) {
             e.current = judgeLive(report);
+            if (found(e.current, ids, hashes) && LiveServer.isEnforcing()) {
+                // Sent away, and nothing is kept: without the mod, the same run carries on.
+                kickForMods(player, e.current);
+                e.verdict = e.latch.isEmpty() ? Verdict.CLEAN : judgeLive(e.latch.applyTo(null));
+                return;
+            }
             if (found(e.current, ids, hashes)) {
                 try {
                     ModCheckLatch grown = e.latch.plus(report, liveJudge(), ids, hashes);
@@ -284,6 +290,16 @@ public final class ClientModIntegrity {
             }
         }
         e.verdict = report == null && e.latch.isEmpty() ? Verdict.CLEAN : judgeLive(e.latch.applyTo(report));
+    }
+
+    /** A Live server: known cheat mods count towards a ban, a mod that only isn't approved does not. */
+    private static void kickForMods(ServerPlayer player, Verdict verdict) {
+        LiveServer.kick(player, offenceFor(verdict), String.join(", ", foundItems(verdict)));
+    }
+
+    /** Pure. */
+    static LiveServer.Offence offenceFor(Verdict verdict) {
+        return verdict.cheat().isEmpty() ? LiveServer.Offence.UNAPPROVED_MOD : LiveServer.Offence.CHEAT_MOD;
     }
 
     /** The live lists, read once, as a judge for any number of reports. */
@@ -415,6 +431,11 @@ public final class ClientModIntegrity {
             Report r = e.report;
             if (r != null && r.scanned()) continue;
             if (!graceOver(e.joinedTick, now)) continue;
+            if (LiveServer.isEnforcing() && costs(r != null, false, true, Verdict.CLEAN,
+                    ApprovedModList.enforce(), ApprovedModList.enforceHashes())) {
+                LiveServer.kick(player, LiveServer.Offence.NO_MOD_LIST, "");
+                continue;
+            }
             boolean before = isPlayerFreePlay(player);
             e.graceOver = true;
             if (before == isPlayerFreePlay(player)) continue;

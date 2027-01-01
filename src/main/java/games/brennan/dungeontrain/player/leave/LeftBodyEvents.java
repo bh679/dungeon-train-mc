@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.effects.warlock.minion.Minions;
 import games.brennan.dungeonperks.perks.effects.warlock.ConvertMobEvents;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.LiveServer;
 import games.brennan.dungeontrain.cheat.ProtectionHolds;
 import games.brennan.dungeontrain.event.HostAwayPause;
 import games.brennan.dungeontrain.event.MultiplayerAfk;
@@ -164,6 +165,11 @@ public final class LeftBodyEvents {
         boolean runWorld = MultiplayerAfk.isRunWorld(server);
         boolean visiting = TributeRoomVisitSessions.isVisiting(uuid);
         boolean peaceful = level.getDifficulty() == Difficulty.PEACEFUL;
+        if (LiveServer.leavesNoBody(uuid)) {
+            LOGGER.debug("[DungeonTrain] Left body: none for {}, sent away by a Live server for what their game brought",
+                player.getGameProfile().getName());
+            return;
+        }
         if (!SafeLeave.leavesBody(dedicated, owner, stopping, player.isAlive(), survival, freePlay, runWorld,
                 visiting, spot != null, peaceful, deathOwed)) {
             LOGGER.debug("[DungeonTrain] Left body: none for {} (dedicated={} owner={} stopping={} alive={} survival={} freePlay={} runWorld={} visiting={} onTrain={} peaceful={} deathOwed={})",

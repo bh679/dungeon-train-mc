@@ -70,7 +70,23 @@ public final class RunIntegrity {
      */
     private static final int MAX_DETAIL_ITEMS = 3;
 
+    private static final String CAUSE_PREFIX = "chat.dungeontrain.free_play.cause.";
+    /** A server set to Free Play, while it is. */
+    private static final String SERVER_MODE = "server_mode";
+    /** The same, as recorded on a run that began while it was. */
+    private static final String SERVER_MODE_RUN = "server_mode_run";
+
     private RunIntegrity() {}
+
+    /** The cause told to everyone joining a server set to Free Play. */
+    public static Component serverModeCause() {
+        return Component.translatable(CAUSE_PREFIX + SERVER_MODE);
+    }
+
+    /** The cause kept on a run that was lived on such a server, for after it is set to Live. */
+    static Component serverModeRunCause() {
+        return Component.translatable(CAUSE_PREFIX + SERVER_MODE_RUN);
+    }
 
     /**
      * One active reason this run is Free Play: the soft cause phrase the player was (or would have
@@ -103,7 +119,8 @@ public final class RunIntegrity {
      * Free Play behaviour.
      */
     public static boolean isCheated(ServerPlayer player) {
-        return UncleanWorld.isWorldFreePlay()
+        return LiveServer.isFreePlayMode()
+            || UncleanWorld.isWorldFreePlay()
             || AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
             || CheatModIntegrity.isSessionFreePlay()
@@ -177,7 +194,8 @@ public final class RunIntegrity {
      * trade, so asking is just a modal in the way.</p>
      */
     public static boolean isFreePlayApartFromCustomContent(ServerPlayer player) {
-        return AisDataIntegrity.isSessionFreePlay()
+        return LiveServer.isFreePlayMode()
+            || AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
             || CheatModIntegrity.isSessionFreePlay()
             || UnapprovedModIntegrity.isSessionFreePlay()
@@ -208,7 +226,8 @@ public final class RunIntegrity {
      * call.</p>
      */
     public static boolean isVisiblySessionFreePlay() {
-        return AisDataIntegrity.isSessionFreePlay()
+        return LiveServer.isFreePlayMode()
+            || AisDataIntegrity.isSessionFreePlay()
             || DtConfigIntegrity.isSessionFreePlay()
             || EditorContentIntegrity.isSessionFreePlay()
             || EditorContentIntegrity.isWorldFreePlay()
@@ -236,6 +255,12 @@ public final class RunIntegrity {
 
     /** As above, for a caller that knows the action's own rights (a command source). */
     public static void markOwnAction(ServerPlayer player, Component cause, boolean reachesWorld) {
+        if (LiveServer.isEnforcing()) {
+            // A Live server kicks instead. The callers that can ask first have done so by now; this is
+            // for any that could not, so that none of them quietly stamps a run here.
+            LiveServer.kick(player, LiveServer.Offence.CHEAT, cause.getString());
+            return;
+        }
         mark(player, cause, reachesWorld);
     }
 
@@ -461,7 +486,17 @@ public final class RunIntegrity {
      * and lists both.</p>
      */
     public static List<FreePlayCause> freePlayCauses(ServerPlayer player) {
+        List<FreePlayCause> causes = new ArrayList<>(serverCauses());
+        addPlayerCauses(player, causes);
+        return List.copyOf(causes);
+    }
+
+    /** The reasons that are the server's or the world's own, whoever asks: the first half of the list above. */
+    static List<FreePlayCause> serverCauses() {
         List<FreePlayCause> causes = new ArrayList<>();
+        if (LiveServer.isFreePlayMode()) {
+            causes.add(sessionCause(SERVER_MODE, List.of()));
+        }
         if (AisDataIntegrity.isSessionFreePlay()) {
             causes.add(sessionCause("ais_data", AisDataIntegrity.deviations()));
         }
@@ -502,6 +537,11 @@ public final class RunIntegrity {
         if (WorldSettingsIntegrity.isWorldFreePlay()) {
             causes.add(new FreePlayCause(WorldSettingsIntegrity.cause(), null));
         }
+        return List.copyOf(causes);
+    }
+
+    /** The reasons that depend on who the player is. */
+    private static void addPlayerCauses(ServerPlayer player, List<FreePlayCause> causes) {
         if (PlayerFreePlayIntegrity.isWorldFreePlay() && !PlayerFreePlayIntegrity.isSource(player)) {
             // Somebody else on this world went Free Play. Named, like the operator cause, because
             // a badge that arrived through another player's action reads as arbitrary otherwise.
@@ -519,11 +559,11 @@ public final class RunIntegrity {
             Component recorded = recordedCause(player);
             // The player who confirmed "/customcontent on" has it recorded too. The world's own line
             // above already says it, and stays right once the content is off.
-            if (!EditorContentIntegrity.isWorldFreePlay() || !isCustomContentCause(recorded)) {
-                causes.add(new FreePlayCause(recorded, null));
-            }
+            // So has everyone on a server set to Free Play, while it is.
+            boolean said = EditorContentIntegrity.isWorldFreePlay() && isCustomContentCause(recorded)
+                || LiveServer.isFreePlayMode() && isCause(recorded, SERVER_MODE_RUN);
+            if (!said) causes.add(new FreePlayCause(recorded, null));
         }
-        return List.copyOf(causes);
     }
 
     /** Push the current answer to {@link #freePlayCauses} to this player's tooltip. */
@@ -533,14 +573,18 @@ public final class RunIntegrity {
 
     /** Is this the "custom content is in use" line? Package-private for unit tests. */
     static boolean isCustomContentCause(Component cause) {
+        return isCause(cause, "custom_content");
+    }
+
+    private static boolean isCause(Component cause, String key) {
         return cause.getContents() instanceof TranslatableContents text
-            && "chat.dungeontrain.free_play.cause.custom_content".equals(text.getKey());
+            && (CAUSE_PREFIX + key).equals(text.getKey());
     }
 
     /** One of the session/world taints, whose cause phrase is a bare {@code cause.<key>} line. */
     private static FreePlayCause sessionCause(String key, List<String> details) {
         return new FreePlayCause(
-            Component.translatable("chat.dungeontrain.free_play.cause." + key),
+            Component.translatable(CAUSE_PREFIX + key),
             detailLine(details));
     }
 

@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.cheat;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.event.CheatDetectionEvents;
 import games.brennan.dungeontrain.compat.journeymap.JourneyMapRadarLock;
 import games.brennan.dungeontrain.net.JourneyMapRadarStatePacket;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
@@ -84,6 +85,12 @@ public final class JourneyMapRadarIntegrity {
         if (!isJourneyMapLoaded() || !JourneyMapRadarLock.canServerAdmin(player)) {
             LOGGER.info("[DungeonTrain] Ignored a JourneyMap radar answer from {}: not a JourneyMap server admin.",
                 player.getGameProfile().getName());
+            return;
+        }
+        if (LiveServer.isEnforcing()) {
+            // A Live server never turns it on: this player gets the Live warning. No consent is kept, so
+            // the save that follows is changed back to None.
+            player.server.execute(() -> CheatDetectionEvents.askLive(player, SETTING_LABEL));
             return;
         }
         CONSENT.put(player.getUUID(), System.currentTimeMillis() + CONSENT_MILLIS);

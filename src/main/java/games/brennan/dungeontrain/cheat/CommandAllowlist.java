@@ -47,6 +47,7 @@ public final class CommandAllowlist {
      * {@code cinematic} intro replay and the {@code debug} tooling. {@code debug} is NOT read-only: a player
      * only reaches it as an operator (Free Play already), and the server side is held to
      * {@link #SERVER_DT_DEBUG_READONLY} instead. The editor/authoring
+     * (and {@code server}, which shows an owner the server's mode and kick counts: {@code LiveServerCommand})
      * commands ({@code editor}, {@code save}, {@code reset}, {@code package}, and the
      * {@code export}/{@code import} nested under {@code editor}) are <b>not</b> here — they are
      * dev/authoring tools, so running one taints the run. In practice authoring happens in creative
@@ -54,7 +55,7 @@ public final class CommandAllowlist {
      * {@code CheatDetectionEvents.onCommand}; the taint only bites when one is run from a clean run.
 
      */
-    private static final Set<String> DT_ALLOWED_SUBS = Set.of("cinematic", "debug");
+    private static final Set<String> DT_ALLOWED_SUBS = Set.of("cinematic", "debug", "server");
 
     /**
      * The words of {@code /perks} and {@code /dungeontrain perks} that only pick how a cosmic apple shows
