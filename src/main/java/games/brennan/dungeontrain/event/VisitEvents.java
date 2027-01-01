@@ -17,8 +17,15 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorStandItem;
+import net.minecraft.world.item.BoatItem;
+import net.minecraft.world.item.EndCrystalItem;
+import net.minecraft.world.item.HangingEntityItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MinecartItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,6 +36,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -69,7 +77,56 @@ public final class VisitEvents {
 
     /** {@code player} changed the coal in one of {@code build}'s engines by {@code delta}. */
     public static void onFuel(ServerPlayer player, SharedBuild build, int delta) {
-        if (writesDown(player, build)) build.visits().fuel(visitor(player), System.currentTimeMillis(), delta);
+        if (!writesDown(player, build)) return;
+        build.visits().fuel(visitor(player), System.currentTimeMillis(), delta);
+        if (delta != 0) noteEdit(player, build);
+    }
+
+    /** {@code player} changed {@code build}: its next upload credits them. */
+    static void noteEdit(ServerPlayer player, SharedBuild build) {
+        if (writesDown(player, build)) build.editors().edited(visitor(player), System.currentTimeMillis());
+    }
+
+    /** {@code player} changed what storage in {@code build} holds, and the change is parked. */
+    static void noteParked(ServerPlayer player, SharedBuild build) {
+        if (writesDown(player, build)) build.editors().parked(visitor(player));
+    }
+
+    /** {@code player} wrote on the sign at {@code pos}. Their click was long ago, when the screen opened. */
+    public static void onSignWritten(ServerLevel level, BlockPos pos, UUID player) {
+        ServerPlayer writer = player == null ? null : level.getServer().getPlayerList().getPlayer(player);
+        if (writer != null) noteEdit(writer, EngineFuelTracker.buildAt(level, pos));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onInteractEntity(PlayerInteractEvent.EntityInteract event) {
+        onDecor(event.getEntity(), event.getTarget());
+    }
+
+    /** Armor stands are dressed through this one. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onInteractEntityAt(PlayerInteractEvent.EntityInteractSpecific event) {
+        onDecor(event.getEntity(), event.getTarget());
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onAttackEntity(AttackEntityEvent event) {
+        onDecor(event.getEntity(), event.getTarget());
+    }
+
+    /** A player handled an entity that may be part of a build: a frame, a painting, an armor stand, a minecart. */
+    private static void onDecor(Player actor, Entity target) {
+        if (!(actor instanceof ServerPlayer player) || !(target.level() instanceof ServerLevel level)) return;
+        if (target instanceof Mob || target instanceof Player) return;
+        SharedBuild build = EngineFuelTracker.buildAt(level, target.blockPosition());
+        if (build == null) build = SharedCarriageLookup.aroundEntity(level, target);
+        if (writesDown(player, build)) build.editors().decorTouched(visitor(player));
+    }
+
+    /** Items that put a decor entity, not a block, where they are used. */
+    private static boolean placesDecor(Item item) {
+        return item instanceof HangingEntityItem || item instanceof ArmorStandItem
+                || item instanceof EndCrystalItem || item instanceof MinecartItem || item instanceof BoatItem;
     }
 
     // LOWEST: whatever cancels an edit has run by then.
@@ -99,6 +156,7 @@ public final class VisitEvents {
         if (!writesDown(player, build)) return;
         boolean placed = !to.isAir();
         String id = BuiltInRegistries.BLOCK.getKey((placed ? to : from).getBlock()).toString();
+        noteEdit(player, build);
         build.visits().block(visitor(player), System.currentTimeMillis(), placed, id, build.areaAt(pos));
     }
 
@@ -107,6 +165,8 @@ public final class VisitEvents {
         if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getLevel() instanceof ServerLevel level)) return;
         SharedBuild build = EngineFuelTracker.buildAt(level, event.getPos());
         if (!writesDown(player, build)) return;
+        build.editors().touched(visitor(player), System.currentTimeMillis());
+        if (placesDecor(event.getItemStack().getItem())) build.editors().decorTouched(visitor(player));
         BlockEntity be = level.getBlockEntity(event.getPos());
         // The engine's coal is counted as fuel, and a Bonus Blocks chest never travels with the build.
         if (be == null || be instanceof EngineBlockEntity || BonusBlocksChest.isBonusChest(be)) return;
@@ -169,7 +229,7 @@ public final class VisitEvents {
         return build != null && !build.isCulled() && !player.isSpectator() && !(player instanceof FakePlayer);
     }
 
-    private static VisitLog.Visitor visitor(ServerPlayer player) {
+    static VisitLog.Visitor visitor(ServerPlayer player) {
         return new VisitLog.Visitor(player.getUUID(),
                 SharedCarriageGate.canContribute(player) ? player.getGameProfile().getName() : "");
     }

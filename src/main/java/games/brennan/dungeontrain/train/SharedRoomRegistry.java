@@ -166,8 +166,10 @@ public final class SharedRoomRegistry {
          * @return how many cells were queued
          */
         public int releaseParked() {
-            return parkedContainers.release(isOnRelay(), blockEditedThisSession,
-                    offset -> StorageContents.read(level, roomOrigin.offset(offset)), this::enqueue);
+            int queued = parkedContainers.release(isOnRelay(), blockEditedThisSession,
+                    offset -> StorageContents.read(level, roomOrigin.offset(offset)), this::queue);
+            if (parkedContainers.isEmpty()) editors.parkedReleased(queued > 0);
+            return queued;
         }
 
         // ---- SharedBuild ----
@@ -191,9 +193,21 @@ public final class SharedRoomRegistry {
         /** Record a changed room-local offset for the next delta flush (no-op once culled). */
         public void enqueue(BlockPos offset) {
             if (culled) return;
+            editors.changed(System.currentTimeMillis());
+            queue(offset);
+        }
+
+        /** Queue a cell without asking who changed it. */
+        private void queue(BlockPos offset) {
+            if (culled) return;
             outbox.add(offset.immutable());
             timing.changed(System.currentTimeMillis());
         }
+
+        private final BuildEditors editors = new BuildEditors();
+
+        @Override public BuildEditors editors() { return editors; }
+        @Override public ServerLevel level() { return level; }
 
         @Override public UploadTiming timing() { return timing; }
 

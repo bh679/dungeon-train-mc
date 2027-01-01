@@ -7,9 +7,12 @@ import games.brennan.dungeontrain.net.relay.SharedCarriageClient.CallStatus;
 import games.brennan.dungeontrain.train.PetRoster;
 import games.brennan.dungeontrain.train.SharedBuild;
 import games.brennan.dungeontrain.train.SharedCarriagePool;
+import games.brennan.dungeontrain.train.visits.VisitLog;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntConsumer;
@@ -80,7 +83,7 @@ public final class SharedUploadFlow {
      * is told the relay id, on the async callback thread.
      */
     public static void submitFresh(SharedBuild build, Capture capture, SubmitSpec spec,
-                                   Set<BlockPos> drained, String ownerUuid, String ownerName,
+                                   Set<BlockPos> drained, VisitLog.Visitor owner,
                                    String stage, String mode, IntConsumer onUploaded) {
         CapturedBlob blob = capture.full();
         if (blob == null) { build.reenqueue(drained); return; }
@@ -89,12 +92,15 @@ public final class SharedUploadFlow {
                     build.describe(), blob.base64().length());
             return; // drop drained — nothing we can do; a smaller later edit re-queues
         }
+        List<VisitLog.Visitor> editors = takeEditors(build, blob);
         build.setCallInFlight(true);
         long now = System.currentTimeMillis();
-        SharedCarriageClient.submit(ownerUuid, ownerName, blob.base64(), spec.l(), spec.h(), spec.w(),
-                        blob.text(), stage, mode, spec.kind(), spec.subKind(), build.nameId(), blob.photos())
+        SharedCarriageClient.submit(owner.id().toString().replace("-", ""), owner.name(), blob.base64(), spec.l(), spec.h(), spec.w(),
+                        blob.text(), stage, mode, spec.kind(), spec.subKind(), build.nameId(), blob.photos(),
+                        SharedCarriageClient.editorsJson(editors))
                 .whenComplete((result, err) -> {
                     try {
+                        if (err != null || result == null || result.isEmpty()) build.editors().putBack(editors);
                         applySubmitAnswer(build, result, err, drained, blob.entitySig(), now, onUploaded);
                         if (build.isOnRelay()) build.petsUploaded(blob.pets());
                     } finally {
@@ -148,12 +154,14 @@ public final class SharedUploadFlow {
             build.markRebaseline();
             return;
         }
+        List<VisitLog.Visitor> editors = takeEditors(build, blob);
         build.setCallInFlight(true);
         long now = System.currentTimeMillis();
         SharedCarriageClient.delta(build.relayId(), build.leaseToken(), seq, blob.base64(), blob.text(), build.fuel(),
-                        blob.photos(), SharedCarriageMode.uploadMode())
+                        blob.photos(), SharedCarriageMode.uploadMode(), SharedCarriageClient.editorsJson(editors))
                 .whenComplete((res, err) -> {
                     try {
+                        if (!isSettled(res == null || err != null ? null : res.status())) build.editors().putBack(editors);
                         if (err != null || res == null) {
                             build.reenqueue(drained);                 // transport error → retry these cells
                             build.setRelayFailing(true);
@@ -188,11 +196,14 @@ public final class SharedUploadFlow {
             return;
         }
         int baseSeq = build.currentSeq();
+        List<VisitLog.Visitor> editors = takeEditors(build, blob);
         build.setCallInFlight(true);
         SharedCarriageClient.saveWithFuel(build.relayId(), build.leaseToken(), blob.base64(), blob.text(), baseSeq,
-                        build.fuel(), blob.photos(), SharedCarriageMode.uploadMode())
+                        build.fuel(), blob.photos(), SharedCarriageMode.uploadMode(),
+                        SharedCarriageClient.editorsJson(editors))
                 .whenComplete((status, err) -> {
                     try {
+                        if (!isSettled(status)) build.editors().putBack(editors);
                         if (status == CallStatus.OK) {
                             recordLanded(build, blob, now);
                             build.clearRebaseline();
@@ -205,6 +216,44 @@ public final class SharedUploadFlow {
                         build.setCallInFlight(false);
                     }
                 });
+    }
+
+    /** Whether an answer ends the matter: landed, or the lease is gone. Anything else is sent again later. */
+    static boolean isSettled(CallStatus status) {
+        return status == CallStatus.OK || status == CallStatus.FORBIDDEN || status == CallStatus.UNKNOWN;
+    }
+
+    /**
+     * Who made the changes in {@code blob}, taken off the build. When nobody is known for them (an explosion,
+     * a piston) and one player is online they are that player's; with more online nobody can be credited.
+     */
+    private static List<VisitLog.Visitor> takeEditors(SharedBuild build, CapturedBlob blob) {
+        boolean decorChanged = !build.hasEntitySigBaseline() || blob.entitySig() != build.entitySig();
+        List<VisitLog.Visitor> known = build.editors().take(decorChanged);
+        if (known.isEmpty() && build.level() != null) {
+            List<ServerPlayer> online = build.level().getServer().getPlayerList().getPlayers();
+            if (online.size() == 1) known = List.of(VisitEvents.visitor(online.get(0)));
+        }
+        return known.stream().map(SharedUploadFlow::asAllowedNow).toList();
+    }
+
+    /** {@code who} without their name if they have taken their consent back since. */
+    private static VisitLog.Visitor asAllowedNow(VisitLog.Visitor who) {
+        boolean withdrawn = NetworkConsentMirror.isKnown(who.id()) && !NetworkConsentMirror.isGranted(who.id());
+        return withdrawn ? new VisitLog.Visitor(who.id(), "") : who;
+    }
+
+    /**
+     * Who a fresh build is credited to: the first player who changed it and may be named, else
+     * {@code consenting}, somebody here who has agreed to uploads.
+     */
+    static VisitLog.Visitor creatorOf(SharedBuild build, ServerPlayer consenting) {
+        return namedEditor(build).orElseGet(() -> VisitEvents.visitor(consenting));
+    }
+
+    static Optional<VisitLog.Visitor> namedEditor(SharedBuild build) {
+        return build.editors().peek().stream().map(SharedUploadFlow::asAllowedNow)
+                .filter(who -> !who.name().isEmpty()).findFirst();
     }
 
     /** The relay took {@code blob}: what it holds is now this build's uploaded state. */
@@ -220,8 +269,9 @@ public final class SharedUploadFlow {
         build.setCallInFlight(true);
         long now = System.currentTimeMillis();
         JsonArray visits = build.visits().takeUnsent();
+        SharedCarriagePool.Host host = SharedCarriagePool.host();
         SharedCarriageClient.heartbeat(build.relayId(), build.leaseToken(),
-                        SharedCarriagePool.hostUuid(), SharedCarriagePool.hostName(), build.fuel(), build.nameId(),
+                        host.uuid(), host.name(), build.fuel(), build.nameId(),
                         SharedCarriageMode.uploadMode(), visits)
                 .whenComplete((status, err) -> {
                     try {
@@ -249,6 +299,7 @@ public final class SharedUploadFlow {
         if (id == null || token == null) return false;
         String blocks = null, text = null;
         JsonArray photos = null;
+        JsonArray editors = null;
         int baseSeq = build.currentSeq();
         boolean captured = false;
         if (allowCapture && build.hasPending()) { // else the streamed deltas already reflect every edit
@@ -257,6 +308,7 @@ public final class SharedUploadFlow {
                 blocks = blob.base64();
                 text = blob.text();
                 photos = blob.photos();
+                editors = SharedCarriageClient.editorsJson(takeEditors(build, blob));
                 // No answer is waited for, this being the build's last call. So the pets in it count as sent
                 // only while the relay has been answering; otherwise they stay here with their owner.
                 if (!build.isRelayFailing()) build.petsUploaded(blob.pets());
@@ -264,7 +316,7 @@ public final class SharedUploadFlow {
             }
         }
         SharedCarriageClient.returnLease(id, token, blocks, text, baseSeq, build.fuel(), photos,
-                SharedCarriageMode.uploadMode(), build.visits().takeUnsent());
+                SharedCarriageMode.uploadMode(), build.visits().takeUnsent(), editors);
         return captured;
     }
 }

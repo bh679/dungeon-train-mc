@@ -8,6 +8,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.train.visits.VisitLog;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.builder.relay.SubmitNote;
 import games.brennan.dungeontrain.editor.TemplateLootPrefabs;
@@ -281,16 +282,21 @@ public final class SharedCarriageClient {
                                                                   int l, int h, int w, String text, String stage,
                                                                   String mode, String kind, String subKind,
                                                                   String nameId) {
-        return submit(ownerUuid, ownerName, blocksBase64, l, h, w, text, stage, mode, kind, subKind, nameId, null);
+        return submit(ownerUuid, ownerName, blocksBase64, l, h, w, text, stage, mode, kind, subKind, nameId, null, null);
     }
 
-    /** As above, carrying the community {@code photos} the build holds (null says nothing). */
+    /**
+     * As above, carrying the community {@code photos} the build holds and the {@code editors} who made it
+     * ({@link #editorsJson}); null for either says nothing.
+     */
     public static CompletableFuture<Optional<LeaseResult>> submit(String ownerUuid, String ownerName,
                                                                   String blocksBase64,
                                                                   int l, int h, int w, String text, String stage,
                                                                   String mode, String kind, String subKind,
-                                                                  String nameId, JsonArray photos) {
+                                                                  String nameId, JsonArray photos,
+                                                                  JsonArray editors) {
         JsonObject body = new JsonObject();
+        addEditors(body, editors);
         if (kind != null && !kind.isEmpty()) body.addProperty("kind", kind);
         if (subKind != null && !subKind.isEmpty()) body.addProperty("subKind", subKind);
         body.addProperty("uuid", ownerUuid == null ? "" : ownerUuid);
@@ -1593,7 +1599,14 @@ public final class SharedCarriageClient {
      */
     public static CompletableFuture<DeltaResult> delta(int id, String token, int seq, String cellsBase64, String text,
                                                        int fuel, JsonArray photos, String mode) {
+        return delta(id, token, seq, cellsBase64, text, fuel, photos, mode, null);
+    }
+
+    /** As above, naming the {@code editors} who made these changes ({@link #editorsJson}; null says nothing). */
+    public static CompletableFuture<DeltaResult> delta(int id, String token, int seq, String cellsBase64, String text,
+                                                       int fuel, JsonArray photos, String mode, JsonArray editors) {
         JsonObject body = new JsonObject();
+        addEditors(body, editors);
         addFuel(body, fuel);
         addPhotos(body, photos);
         addMode(body, mode);
@@ -1651,7 +1664,14 @@ public final class SharedCarriageClient {
     /** As above, saying which pool the holder's world is in (see {@link #delta} with a mode). */
     public static CompletableFuture<CallStatus> saveWithFuel(int id, String token, String blocksBase64, String text,
                                                              int baseSeq, int fuel, JsonArray photos, String mode) {
-        return save(id, token, blocksBase64, text, baseSeq, null, null, fuel, photos, mode);
+        return saveWithFuel(id, token, blocksBase64, text, baseSeq, fuel, photos, mode, null);
+    }
+
+    /** As above, naming the {@code editors} who made the changes in it ({@link #editorsJson}; null says nothing). */
+    public static CompletableFuture<CallStatus> saveWithFuel(int id, String token, String blocksBase64, String text,
+                                                             int baseSeq, int fuel, JsonArray photos, String mode,
+                                                             JsonArray editors) {
+        return save(id, token, blocksBase64, text, baseSeq, null, null, fuel, photos, mode, editors);
     }
 
     /**
@@ -1668,13 +1688,14 @@ public final class SharedCarriageClient {
     /** As above, with the loot prefabs the build's chests link to — see {@link #submitBuild}. */
     public static CompletableFuture<CallStatus> save(int id, String token, String blocksBase64, String text,
                                                      int baseSeq, String sidecars, String lootPrefabs) {
-        return save(id, token, blocksBase64, text, baseSeq, sidecars, lootPrefabs, -1, null, null);
+        return save(id, token, blocksBase64, text, baseSeq, sidecars, lootPrefabs, -1, null, null, null);
     }
 
     private static CompletableFuture<CallStatus> save(int id, String token, String blocksBase64, String text,
                                                       int baseSeq, String sidecars, String lootPrefabs, int fuel,
-                                                      JsonArray photos, String mode) {
+                                                      JsonArray photos, String mode, JsonArray editors) {
         JsonObject body = new JsonObject();
+        addEditors(body, editors);
         addFuel(body, fuel);
         addPhotos(body, photos);
         addMode(body, mode);
@@ -1693,6 +1714,27 @@ public final class SharedCarriageClient {
      * real count; -1 means this world knows nothing about it, and the relay then keeps what it has.
      */
     /** The holder world's pool ({@code normal}/{@code freeplay}); null or empty says nothing. */
+    /**
+     * The players an upload credits, as the relay takes them. Someone who has not agreed to be named is left
+     * out entirely, uuid too. An empty list says "nobody to name", and the relay then credits nobody; only a
+     * call without the field falls back to whoever holds the lease.
+     */
+    public static JsonArray editorsJson(List<VisitLog.Visitor> editors) {
+        JsonArray out = new JsonArray();
+        for (VisitLog.Visitor who : editors) {
+            if (who.name() == null || who.name().isEmpty()) continue;
+            JsonObject o = new JsonObject();
+            o.addProperty("uuid", who.id().toString().replace("-", ""));
+            o.addProperty("name", who.name());
+            out.add(o);
+        }
+        return out;
+    }
+
+    static void addEditors(JsonObject body, JsonArray editors) {
+        if (editors != null) body.add("editors", editors);
+    }
+
     static void addMode(JsonObject body, String mode) {
         if (mode != null && !mode.isEmpty()) body.addProperty("mode", mode);
     }
@@ -1851,6 +1893,13 @@ public final class SharedCarriageClient {
     public static CompletableFuture<CallStatus> returnLease(int id, String token, String blocksBase64, String text,
                                                             int baseSeq, int fuel, JsonArray photos, String mode,
                                                             JsonArray visits) {
+        return returnLease(id, token, blocksBase64, text, baseSeq, fuel, photos, mode, visits, null);
+    }
+
+    /** As above; {@code editors} ({@link #editorsJson}) rides only with final blocks, like {@code text}. */
+    public static CompletableFuture<CallStatus> returnLease(int id, String token, String blocksBase64, String text,
+                                                            int baseSeq, int fuel, JsonArray photos, String mode,
+                                                            JsonArray visits, JsonArray editors) {
         JsonObject body = new JsonObject();
         addVisits(body, visits);
         addFuel(body, fuel);
@@ -1866,6 +1915,7 @@ public final class SharedCarriageClient {
                 body.addProperty("baseSeq", baseSeq);
                 if (text != null && !text.isEmpty()) body.addProperty("text", text);
                 addPhotos(body, photos);
+                addEditors(body, editors);
             }
             return statusPost("/carriages/return", body);
         });
