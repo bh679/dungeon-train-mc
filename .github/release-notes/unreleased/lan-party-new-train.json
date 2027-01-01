@@ -14,6 +14,7 @@
     "Anyone still in their tribute room is asked first, and can say not yet.",
     "The host is warned before closing a world while friends are still alive in it."
   ],
+  "pr": 4022,
   "date": "2027-01-01",
   "released": false,
   "released_in": null,
