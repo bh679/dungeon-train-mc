@@ -81,19 +81,15 @@
       "text": "So you stop asking nicely."
     },
     {
-      "until": 14.3,
-      "text": "Two minutes to get safe, or die."
+      "until": 15.2,
+      "text": "Two minutes to find a bed, or die."
     },
     {
-      "until": 17.3,
-      "text": "Your friend runs for a bed."
-    },
-    {
-      "until": 20.1,
+      "until": 18.0,
       "text": "Made it! Both runs are saved."
     },
     {
-      "until": 23.2,
+      "until": 21.1,
       "text": "Later, you both press Reboard"
     }
   ],
