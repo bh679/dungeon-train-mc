@@ -247,6 +247,38 @@ public final class TrainExposure {
         return false;
     }
 
+    /**
+     * {@code sub} around {@code e}'s feet as {@link WindForecast} reads it, by world offset from where it stands now;
+     * {@code null} when there is no carriage.
+     */
+    @Nullable
+    static WindForecast.Deck deckAround(SubLevel sub, Entity e) {
+        if (sub == null || sub.isRemoved() || sub.getPlot() == null) return null;
+        LevelPlot plot = sub.getPlot();
+        Pose3dc pose = sub.logicalPose();
+        Vector3d feet = pose.transformPositionInverse(new Vector3d(e.getX(), e.getY() + 0.05, e.getZ()));
+        return new WindForecast.Deck() {
+            @Override
+            public boolean under(double dx, double dz) {
+                BlockPos column = at(dx, 0, dz);
+                for (int dy = 0; dy <= DECK_SCAN; dy++) {
+                    if (TrainExposure.solid(plot, column.below(dy))) return true;
+                }
+                return false;
+            }
+
+            @Override
+            public boolean solid(double dx, double dy, double dz) {
+                return TrainExposure.solid(plot, at(dx, dy, dz));
+            }
+
+            private BlockPos at(double dx, double dy, double dz) {
+                Vector3d by = pose.transformNormalInverse(new Vector3d(dx, dy, dz));
+                return BlockPos.containing(feet.x + by.x, feet.y + by.y, feet.z + by.z);
+            }
+        };
+    }
+
     private static boolean overDeck(LevelPlot plot, Vector3d feet, double half) {
         double[][] probes = {{0, 0}, {-half, -half}, {-half, half}, {half, -half}, {half, half}};
         for (double[] o : probes) {
