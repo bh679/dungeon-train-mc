@@ -2,6 +2,7 @@ package games.brennan.dungeontrain.client;
 
 import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.client.party.CloseWorldWarning;
 import games.brennan.dungeontrain.client.builder.BuilderProfileScreen;
 import games.brennan.dungeontrain.client.builder.BuilderWorldCheck;
 import games.brennan.dungeontrain.client.crash.CrashRunTracker;
@@ -291,7 +292,8 @@ public final class PauseMenuLayoutHandler {
     private static void addShiftExitPair(ScreenEvent.Init.Post event,
                                          int slotX, int slotY, int slotW, int slotH) {
         addShiftExitPair(event, slotX, slotY, slotW, slotH,
-                DeathScreenLayoutHandler::goToTitleScreen, DeathScreenLayoutHandler::quitToDesktop);
+                () -> CloseWorldWarning.confirmThen(event.getScreen(), DeathScreenLayoutHandler::goToTitleScreen),
+                () -> CloseWorldWarning.confirmThen(event.getScreen(), DeathScreenLayoutHandler::quitToDesktop));
     }
 
     private static void addShiftExitPair(ScreenEvent.Init.Post event, int slotX, int slotY, int slotW, int slotH,
@@ -355,8 +357,8 @@ public final class PauseMenuLayoutHandler {
         Screen screen = event.getScreen();
         event.addListener(new DarkTintedButton(x, y, width, height, FRESH_RUN_LABEL, b -> {
             LOGGER.info("PauseMenuLayout: fresh run asked for from the salvage session.");
-            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(screen,
-                    () -> DeathScreenLayoutHandler.launchWorld(screen, false));
+            CloseWorldWarning.confirmThen(screen, () -> games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(screen,
+                    () -> DeathScreenLayoutHandler.launchWorld(screen, false)));
         }));
         return true;
     }

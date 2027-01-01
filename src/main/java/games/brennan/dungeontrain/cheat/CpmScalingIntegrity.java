@@ -48,6 +48,10 @@ public final class CpmScalingIntegrity {
         if (player.tickCount % CHECK_TICKS != 0 || !isInstalled()) return;
         if (RunIntegrity.isPermanentlyCheated(player)) return;
         if (!isScaled(player)) return;
+        if (LiveServer.isEnforcing()) {
+            LiveServer.kick(player, LiveServer.Offence.SCALED_BODY, "");
+            return;
+        }
         // A guest's own body: it costs only them (ActionReach).
         RunIntegrity.markOwnAction(player, Component.translatable("chat.dungeontrain.free_play.cause.cpm_scaling"));
     }

@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.client;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.FreePlayConfirmResponsePacket;
+import games.brennan.dungeontrain.net.ShowFreePlayConfirmPacket;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -15,11 +16,17 @@ public final class FreePlayConfirmClient {
 
     private FreePlayConfirmClient() {}
 
-    public static void onShow(String label) {
+    public static void onShow(ShowFreePlayConfirmPacket packet) {
+        if (packet.live()) {
+            // Always shown, whatever "Don't show this again" says: here a yes is a kick.
+            Minecraft.getInstance().setScreen(
+                new LiveServerWarningScreen(packet.label(), packet.kicks(), packet.kicksBeforeBan()));
+            return;
+        }
         if (ClientDisplayConfig.isFreePlayConfirmOptedOut()) {
             DungeonTrainNet.sendToServer(new FreePlayConfirmResponsePacket(true));
             return;
         }
-        Minecraft.getInstance().setScreen(new FreePlayConfirmScreen(label));
+        Minecraft.getInstance().setScreen(new FreePlayConfirmScreen(packet.label()));
     }
 }

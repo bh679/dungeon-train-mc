@@ -368,12 +368,12 @@ public final class TributeTvVisit {
             tubeHeld = true;
             // Perks on: the new run starts empty, so ask first when there is something to lose.
             // Going back puts them back in the room, not blind at the tube's far end.
-            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmTributeThen(null, () -> {
+            games.brennan.dungeontrain.client.party.CloseWorldWarning.confirmBoardingThen(null, () -> games.brennan.dungeontrain.client.menu.NewRunWarning.confirmTributeThen(null, () -> {
                 LOGGER.info("[DungeonTrain] tribute room: walked out through a tube — boarding anew");
                 TributeArrivalScreen black = new TributeArrivalScreen();
                 mc.setScreen(black);
                 endRun(black, false);
-            }, TributeTvVisit::backIntoRoom);
+            }, TributeTvVisit::backIntoRoom), TributeTvVisit::backIntoRoom);
         }
     }
 
@@ -726,6 +726,11 @@ public final class TributeTvVisit {
      * @param quitGame out of the game rather than to the title screen
      */
     public static void leave(boolean quitGame) {
+        // It closes the host's world: ask first when friends are still alive in it.
+        games.brennan.dungeontrain.client.party.CloseWorldWarning.confirmThen(Minecraft.getInstance().screen, () -> leaveAsked(quitGame));
+    }
+
+    private static void leaveAsked(boolean quitGame) {
         // Perks on: leaving a finished run wipes the Ender Chest, so ask first when there is something to lose.
         Minecraft mc = Minecraft.getInstance();
         games.brennan.dungeontrain.client.menu.NewRunWarning.confirmTributeLeaveThen(mc.screen, () -> {
@@ -783,7 +788,9 @@ public final class TributeTvVisit {
     public static void reboard() {
         Minecraft mc = Minecraft.getInstance();
         // Perks on: the new run starts empty, so ask first when there is something to lose.
-        games.brennan.dungeontrain.client.menu.NewRunWarning.confirmTributeThen(mc.screen, TributeTvVisit::reboardNow, () -> {});
+        Screen from = mc.screen;
+        games.brennan.dungeontrain.client.party.CloseWorldWarning.confirmBoardingThen(from, () -> games.brennan.dungeontrain.client.menu.NewRunWarning
+            .confirmTributeThen(from, TributeTvVisit::reboardNow, () -> {}), () -> {});
     }
 
     private static void reboardNow() {

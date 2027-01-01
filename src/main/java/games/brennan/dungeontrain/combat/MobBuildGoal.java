@@ -3,30 +3,22 @@ package games.brennan.dungeontrain.combat;
 import com.mojang.logging.LogUtils;
 import dev.ryanhcode.sable.Sable;
 import games.brennan.dungeontrain.difficulty.BlockPlacers;
-import games.brennan.dungeontrain.train.MobBreakContext;
-import games.brennan.dungeontrain.train.SharedRoomRegistry;
+import games.brennan.dungeontrain.difficulty.BuilderBlocks;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import games.brennan.playermob.entity.ReachPolicy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.WrappedGoal;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.SpellcasterIllager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.TridentItem;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 import org.slf4j.Logger;
 
@@ -53,15 +45,13 @@ public final class MobBuildGoal extends Goal {
     /** Getting this much closer resets the stuck clock. */
     private static final double PROGRESS_EPS = 0.5;
     /** Ticks between blocks, so building reads as deliberate. */
-    private static final int PLACE_INTERVAL = 6;
+    static final int PLACE_INTERVAL = 6;
     /** Longest single attempt. */
     private static final int MAX_TICKS = 600;
     /** Gives up after this many ticks in a row with nothing it can do. */
     private static final int STUCK_GIVE_UP = 40;
     /** How often it looks for a walkable path again, once it has built or its target has moved. */
     private static final int PATH_RECHECK_TICKS = 40;
-    /** Lifts the feet off the block line before finding their cell: a moving carriage jitters the height. */
-    private static final double FEET_PROBE = 0.2;
     /** How far (squared) off the middle of its cell a mob may be and still stack straight up. */
     private static final double PILLAR_CENTRE_SQR = 0.2 * 0.2;
     /** Knocked this far (squared) off its column mid-jump, it gives the tower block up. */
@@ -72,7 +62,6 @@ public final class MobBuildGoal extends Goal {
     /** Ticks a mob may still be on the ground after asking to jump: the jump happens later in its tick. */
     private static final int JUMP_DELAY_TICKS = 3;
 
-    private static final BlockState BLOCK = Blocks.COBBLESTONE.defaultBlockState();
 
     private final Mob mob;
 
@@ -102,10 +91,7 @@ public final class MobBuildGoal extends Goal {
     /** Give {@code mob} the goal if it has blocks to place and no such goal yet: at the spawn roll and on load. */
     public static void attach(Mob mob) {
         if (mob.level().isClientSide() || mob instanceof PlayerMobEntity || BlockPlacers.blocksLeft(mob) <= 0) return;
-        for (WrappedGoal wrapped : mob.goalSelector.getAvailableGoals()) {
-            if (wrapped.getGoal() instanceof MobBuildGoal) return;
-        }
-        mob.goalSelector.addGoal(MobDigGoal.PRIORITY, new MobBuildGoal(mob));
+        MobTrickGoals.addOnce(mob, MobDigGoal.PRIORITY, MobBuildGoal.class, MobBuildGoal::new);
     }
 
     @Override
@@ -175,6 +161,11 @@ public final class MobBuildGoal extends Goal {
     }
 
     private boolean fightsFromRange() {
+        return fightsFromRange(mob);
+    }
+
+    /** Shoots, throws tridents or casts rather than hitting. */
+    static boolean fightsFromRange(Mob mob) {
         ItemStack held = mob.getMainHandItem();
         return held.getItem() instanceof ProjectileWeaponItem || held.getItem() instanceof TridentItem
                 || mob instanceof SpellcasterIllager;
@@ -210,12 +201,14 @@ public final class MobBuildGoal extends Goal {
         targetAtCheck = BlockPos.containing(frame.toFrame(trackedTarget.position()));
         pillarCell = null;
         mob.getNavigation().stop();
+        holdBlock();
         LOGGER.debug("[DungeonTrain] MobBuildGoal start: mob={} blocks={} carriage={}",
                 mob.getUUID(), BlockPlacers.blocksLeft(mob), frame.onCarriage());
     }
 
     @Override
     public void stop() {
+        MobHand.hide(mob, MobHand.Use.BUILD);
         pillarCell = null;
         if (placedThisRun > 0) restartClock(mob.tickCount);
         else giveUp(mob.tickCount);
@@ -224,12 +217,23 @@ public final class MobBuildGoal extends Goal {
 
     // ---- building ----
 
+    /** In its hand from the moment it decides to build, until its last one is placed. */
+    private void holdBlock() {
+        if (BlockPlacers.blocksLeft(mob) <= 0) MobHand.hide(mob, MobHand.Use.BUILD);
+        else MobHand.show(mob, MobHand.Use.BUILD, new ItemStack(BuilderBlocks.of(frame.level(), mob).getBlock()), false);
+    }
+
+    private boolean mayPlace() {
+        return placeCooldown == 0 && MobHand.ready(mob, MobHand.Use.BUILD);
+    }
+
     @Override
     public void tick() {
         LivingEntity target = mob.getTarget();
         if (target == null || frame.gone() || !(mob.level() instanceof ServerLevel level)) return;
         runTicks++;
         if (placeCooldown > 0) placeCooldown--;
+        holdBlock();
         mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
         if (pillarCell != null) {
             tickPillar();
@@ -248,7 +252,7 @@ public final class MobBuildGoal extends Goal {
             case PILLAR -> startPillar(feetCell());
             case PLACE -> {
                 holdStill();
-                if (placeCooldown > 0) return;
+                if (!mayPlace()) return;
                 // Leaning over the cell it wants to fill: step back to the middle of its own first.
                 if (mob.getBoundingBox().intersects(frame.worldBox(step.cell()).deflate(0.01))) moveToward(feetCell());
                 else place(step.cell());
@@ -302,7 +306,7 @@ public final class MobBuildGoal extends Goal {
         double dx = them.x - me.x, dz = them.z - me.z;
         Direction ahead = Direction.getNearest(Math.abs(dx) >= Math.abs(dz) ? dx : 0, 0,
                 Math.abs(dx) >= Math.abs(dz) ? 0 : dz);
-        for (BlockPos at = feet.above(); at.getY() <= them.y + FEET_PROBE; at = at.above()) {
+        for (BlockPos at = feet.above(); at.getY() <= them.y + BuildFrame.FEET_PROBE; at = at.above()) {
             if (solid.test(at.above())) return false;
             BlockPos front = at.relative(ahead);
             if (!solid.test(front) && !solid.test(front.above())) return true;
@@ -317,11 +321,8 @@ public final class MobBuildGoal extends Goal {
         return false;
     }
 
-    /** The cell its legs are in: above the feet's own cell when that holds part of the floor (a slab). */
     private BlockPos feetCell() {
-        Vec3 me = frame.toFrame(mob.position());
-        BlockPos feet = BlockPos.containing(me.x, me.y + FEET_PROBE, me.z);
-        return frame.solid(feet) ? feet.above() : feet;
+        return frame.feetCell(mob);
     }
 
     private void startPillar(BlockPos feet) {
@@ -330,7 +331,7 @@ public final class MobBuildGoal extends Goal {
             return;
         }
         holdStill();
-        if (placeCooldown > 0) return;
+        if (!mayPlace()) return;
         pillarCell = feet;
         mob.getJumpControl().jump();
     }
@@ -361,34 +362,12 @@ public final class MobBuildGoal extends Goal {
 
     /** Put a block in {@code cell} if it is free, nobody stands in it, and nothing protects it. */
     private boolean place(BlockPos cell) {
-        ServerLevel level = frame.level();
-        if (!EventHooks.canEntityGrief(level, mob) || !frame.free(cell)) return false;
-        if (!frame.onCarriage() && !level.getBlockState(cell).isAir() && SharedRoomRegistry.byWorldPos(level, cell) != null) return false;
-        if (!level.getEntities(mob, frame.worldBox(cell), MobBuildGoal::blocksPlacing).isEmpty()) return false;
-        boolean placed = MobBreakContext.runPlacing(() -> {
-            BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, cell);
-            if (!frame.set(cell, BLOCK)) return false;
-            if (!EventHooks.onBlockPlace(mob, before, Direction.UP)) return true;
-            frame.set(cell, before.getState());   // something protects this place
-            return false;
-        });
-        if (!placed) return false;
-        frame.markPlaced(cell);
+        if (!MobBlockPlacing.place(mob, frame, cell, BuilderBlocks.of(frame.level(), mob), InteractionHand.MAIN_HAND, true)) return false;
         BlockPlacers.useBlock(mob);
         placedThisRun++;
         builtSinceCheck = true;
         placeCooldown = PLACE_INTERVAL;
-        mob.swing(InteractionHand.MAIN_HAND);
-        // At the mob: a carriage block's own position is in its far-off plot, where nobody hears it.
-        level.playSound(null, mob.blockPosition(), BLOCK.getSoundType().getPlaceSound(), SoundSource.BLOCKS,
-                1.0F, 0.9F + mob.getRandom().nextFloat() * 0.1F);
-        LOGGER.debug("[DungeonTrain] MobBuildGoal place: mob={} cell={} carriage={} left={}",
-                mob.getUUID(), cell, frame.onCarriage(), BlockPlacers.blocksLeft(mob));
         return true;
-    }
-
-    private static boolean blocksPlacing(Entity e) {
-        return !(e instanceof ItemEntity) && !(e instanceof ExperienceOrb) && !e.isSpectator();
     }
 
     private void moveToward(BlockPos cell) {

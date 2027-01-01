@@ -17,6 +17,8 @@ import games.brennan.dungeontrain.client.worldgen.PendingWorldPreset;
 import games.brennan.dungeontrain.world.DungeonTrainWorldData;
 import games.brennan.dungeontrain.world.StartingDimension;
 import games.brennan.dungeontrain.nap.NapGuests;
+import games.brennan.dungeontrain.nap.party.NextPartyRun;
+import games.brennan.dungeontrain.player.restart.PartyLives;
 import games.brennan.dungeontrain.player.SharedRun;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -181,6 +183,22 @@ public final class DeathScreenLayoutHandler {
     }
 
     /**
+     * The party starts again together ({@code player/restart/PartyRestart}): the guests have left and look for
+     * {@code runId}. What could be asked was asked before they went, so nothing stops it here.
+     */
+    public static void launchPartyWorld(UUID runId, int port) {
+        CustomContentGate.answerFromMemory();
+        NextPartyRun.set(runId, port);
+        launchWorldNow(new TitleScreen(), false, true, true);
+    }
+
+    /** The host was warned that friends are still alive here and closes the world on them for a new one. */
+    public static void launchWorldClosingShared(Screen lastScreen, boolean sameSeed) {
+        if (CustomContentGate.askFirst(lastScreen, () -> launchWorldNow(lastScreen, sameSeed, false, true))) return;
+        launchWorldNow(lastScreen, sameSeed, false, true);
+    }
+
+    /**
      * Is the world this client is in the local player's to end: their own integrated server, with nobody
      * else on it ({@link SharedRun#endsWorld})? False on a remote server, and for a host while a guest is
      * on, who dies and respawns as the guest does. Every "new run" control asks this.
@@ -191,13 +209,18 @@ public final class DeathScreenLayoutHandler {
     }
 
     private static void launchWorldNow(Screen lastScreen, boolean sameSeed, boolean forceSurvival) {
+        launchWorldNow(lastScreen, sameSeed, forceSurvival, false);
+    }
+
+    /** @param closesShared go ahead although others may be on this world: they, or the host, have been asked */
+    private static void launchWorldNow(Screen lastScreen, boolean sameSeed, boolean forceSurvival, boolean closesShared) {
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) {
             LOGGER.warn("DeathScreenLayout: launchWorld called with no singleplayer server");
             return;
         }
-        if (!ownsWorld()) {
+        if (!closesShared && !ownsWorld()) {
             // The last line of defence: the callers already offer a host with guests a respawn instead.
             // A new world here would close the one the guests are playing in.
             LOGGER.warn("DeathScreenLayout: launchWorld refused, other players are on this world");
@@ -393,6 +416,13 @@ public final class DeathScreenLayoutHandler {
             // Other players' saved gear lives in this folder (a guest who is on, or one who has left):
             // it is not the host's alone to throw away. The same rule a nap follows (NapGuests).
             java.util.UUID owner = Minecraft.getInstance().getGameProfile().getId();
+            // A party that died and left together leaves nobody's gear behind, unless someone who was away
+            // has a run to come back to.
+            if (NextPartyRun.pending()) {
+                if (!SharedRun.othersHere(server) && !unfinishedRunsIn(server, owner)) return levelId;
+                LOGGER.info("DeathScreenLayout: world '{}' still holds someone's run; keeping it.", levelId);
+                return null;
+            }
             if (SharedRun.othersHere(server) || NapGuests.othersSaved(server, owner)) {
                 LOGGER.info("DeathScreenLayout: world '{}' holds other players; keeping it.", levelId);
                 return null;
@@ -401,6 +431,19 @@ public final class DeathScreenLayoutHandler {
         } catch (Exception e) {
             LOGGER.warn("DeathScreenLayout: could not resolve current save folder; world will be kept.", e);
             return null;
+        }
+    }
+
+    /** Whether anyone but the owner has a life in this world. Read on the server thread; no answer counts as yes. */
+    private static boolean unfinishedRunsIn(MinecraftServer server, UUID owner) {
+        try {
+            return !server.submit(() -> PartyLives.others(server, owner)).get(5, java.util.concurrent.TimeUnit.SECONDS).isEmpty();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return true;
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            LOGGER.warn("DeathScreenLayout: could not tell whose runs are in this world; keeping it.", e);
+            return true;
         }
     }
 
@@ -472,6 +515,8 @@ public final class DeathScreenLayoutHandler {
                 GameRules rules = server.getGameRules();
                 boolean keep = rules.getBoolean(GameRules.RULE_KEEPINVENTORY);
                 boolean immediateRespawn = rules.getBoolean(GameRules.RULE_DO_IMMEDIATE_RESPAWN);
+                // Only a party going on together carries its guests' things (PartyRestart put them there).
+                if (!NextPartyRun.pending()) PendingInventory.clear();
                 if (keep && localId != null) {
                     ServerPlayer player = server.getPlayerList().getPlayer(localId);
                     if (player != null) {

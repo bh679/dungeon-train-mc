@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.compat;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import games.brennan.dungeontrain.cheat.LiveServer;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.event.CheatDetectionEvents;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,6 +67,8 @@ public final class EffortlessBuildingGate {
      */
     public static boolean gate(ServerPlayer player) {
         if (player == null) return false;
+        // A Live server asks everyone, an operator (Free Play for being one) included.
+        if (LiveServer.isEnforcing()) return CheatDetectionEvents.requestFreePlayConfirm(player, LABEL);
         if (RunIntegrity.isCheated(player)) return false; // already Free Play — let it run
         return CheatDetectionEvents.requestFreePlayConfirm(player, LABEL);
     }

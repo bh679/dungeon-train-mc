@@ -18,11 +18,12 @@ import java.util.List;
  * at pool-fetch time, from the HOST / primary player and passed to the relay, which returns only
  * content in that language family (falling back to English when the family has none).
  *
- * <p>Resolution order (host-first, per the feature's chosen multiplayer policy):</p>
+ * <p>On a dedicated server the language and the Political Filter come from {@link ServerStoryLanguage}
+ * (the owner's settings), never from whoever is online. Everywhere else, host-first:</p>
  * <ol>
  *   <li>The single-player / LAN-host owner ({@link MinecraftServer#getSingleplayerProfile()}), if that
  *       player is online — the common case, where the world language is simply the owner's.</li>
- *   <li>Else (a dedicated server with no host) the first online player, as a reasonable primary.</li>
+ *   <li>Else (the owner is not in yet) the first online player.</li>
  *   <li>Else (nobody online) {@code ""} — the relay then leaves the pool unfiltered / defaults to
  *       English, and the next refresh re-resolves once a player is on.</li>
  * </ol>
@@ -35,12 +36,13 @@ public final class WorldLanguage {
     private WorldLanguage() {}
 
     /**
-     * The host / primary player's raw client locale (e.g. {@code "en_us"}), or {@code ""} when it cannot
+     * The host's raw client locale, or a dedicated server's story language (e.g. {@code "en_us"}), or {@code ""} when it cannot
      * be determined. Reuses {@link WorldInfoReporter#clientLanguage(ServerPlayer)} for the per-player read.
      */
     public static String hostLocale(MinecraftServer server) {
         if (server == null) return "";
         try {
+            if (server.isDedicatedServer()) return ServerStoryLanguage.language(server);
             ServerPlayer host = resolveHost(server);
             if (host == null) return "";
             return WorldInfoReporter.clientLanguage(host); // "" when unavailable — never throws
@@ -60,7 +62,8 @@ public final class WorldLanguage {
      * then omits the param and the relay serves an unpersonalised window, exactly as before. Never throws;
      * any failure yields {@code ""}.</p>
      *
-     * <p>Same host as {@link #hostLocale}, so the pool is scoped to one consistent primary player.
+     * <p>Same host as {@link #hostLocale}, except on a dedicated server, where this is still the first
+     * player in the list: it only orders the pool by what they have read.
      * Multiplayer non-goal: the pool is a single shared fetch, so it personalises to the host only; other
      * players fall back to their own client-side read set (see {@code SharedBookReadMirror}).</p>
      */
@@ -78,7 +81,7 @@ public final class WorldLanguage {
 
     /**
      * Whether politically-tagged narrative series should be withheld from this WORLD's lecterns —
-     * the host / primary player's Political Filter answer.
+     * the host's Political Filter answer, or a dedicated server's {@code politicalFilter} setting.
      *
      * <p>World-scoped, unlike the per-player answer community books get. A narrative lectern locks its
      * resolved letter into the block entity on first interaction and shows that same letter to everyone
@@ -97,6 +100,7 @@ public final class WorldLanguage {
     public static boolean hostPoliticalFilter(MinecraftServer server) {
         if (server == null) return false;
         try {
+            if (server.isDedicatedServer()) return ServerStoryLanguage.politicalFilter(server);
             ServerPlayer host = resolveHost(server);
             return host != null && PoliticalFilterMirror.isEnabled(host);
         } catch (Throwable t) {

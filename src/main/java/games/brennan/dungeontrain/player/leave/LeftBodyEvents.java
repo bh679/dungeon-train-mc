@@ -4,11 +4,13 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.effects.warlock.minion.Minions;
 import games.brennan.dungeonperks.perks.effects.warlock.ConvertMobEvents;
 import games.brennan.dungeontrain.DungeonTrain;
+import games.brennan.dungeontrain.cheat.LiveServer;
 import games.brennan.dungeontrain.cheat.ProtectionHolds;
 import games.brennan.dungeontrain.event.HostAwayPause;
 import games.brennan.dungeontrain.event.MultiplayerAfk;
 import games.brennan.dungeontrain.event.PlayerJoinEvents;
 import games.brennan.dungeontrain.mixin.ServerPlayerSpawnProtectionAccessor;
+import games.brennan.dungeontrain.nap.party.GuestHandOver;
 import games.brennan.dungeontrain.player.SafeLeave;
 import games.brennan.dungeontrain.player.spectate.DeadSpectators;
 import games.brennan.dungeontrain.portal.tribute.TributeRoomVisitSessions;
@@ -134,6 +136,8 @@ public final class LeftBodyEvents {
         RejoinPlacement.forget(uuid);
         MinecraftServer server = player.getServer();
         if (server == null) return;
+        // Their run is saved and leaves with them: there is nobody left to stand here.
+        if (GuestHandOver.isSaved(uuid)) return;
         ServerLevel level = player.serverLevel();
         LeftBodies bodies = LeftBodies.get(server);
         LeftBodies.Entry existing = bodies.get(uuid);
@@ -164,6 +168,11 @@ public final class LeftBodyEvents {
         boolean runWorld = MultiplayerAfk.isRunWorld(server);
         boolean visiting = TributeRoomVisitSessions.isVisiting(uuid);
         boolean peaceful = level.getDifficulty() == Difficulty.PEACEFUL;
+        if (LiveServer.leavesNoBody(uuid)) {
+            LOGGER.debug("[DungeonTrain] Left body: none for {}, sent away by a Live server for what their game brought",
+                player.getGameProfile().getName());
+            return;
+        }
         if (!SafeLeave.leavesBody(dedicated, owner, stopping, player.isAlive(), survival, freePlay, runWorld,
                 visiting, spot != null, peaceful, deathOwed)) {
             LOGGER.debug("[DungeonTrain] Left body: none for {} (dedicated={} owner={} stopping={} alive={} survival={} freePlay={} runWorld={} visiting={} onTrain={} peaceful={} deathOwed={})",

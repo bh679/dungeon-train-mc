@@ -43,6 +43,11 @@ public final class NapWakeReports {
         report(PlayerBackupSpool.napWakes(), owner, slot, nap.napId(), System.currentTimeMillis());
     }
 
+    /** {@code owner}'s run has just woken in a friend's world: their own game reports it. */
+    public static void wokeElsewhere(UUID owner, String slot, NapSnapshot nap) {
+        report(PlayerBackupSpool.napWakes(), owner, slot, nap.napId(), System.currentTimeMillis());
+    }
+
     static void report(PlayerBackupSpool spool, UUID owner, String slot, UUID napId, long wokeAt) {
         if (NapSlot.isTest(slot)) return; // Test mode is off the record
         spool.submit(napId, () -> body(owner, slot, napId, wokeAt, InstallTag.get().orElse(null)));

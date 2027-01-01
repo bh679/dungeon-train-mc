@@ -131,6 +131,8 @@ public final class Install {
         System.out.println("  1. Start the server once: run.sh (macOS, Linux) or run.bat (Windows).");
         System.out.println("  2. Read the Minecraft EULA, then set eula=true in eula.txt.");
         System.out.println("  3. Start it again.");
+        System.out.println("Cheats get players kicked. To allow them, set playMode to FREE_PLAY in");
+        System.out.println("config/dungeontrain-multiplayer-server.toml and restart.");
         System.out.println("Guide: https://github.com/bh679/dungeon-train-mc/blob/main/docs/guides/server.md");
     }
 

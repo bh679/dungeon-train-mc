@@ -136,4 +136,14 @@ class NewWorldLookTest {
             assertTrue(lang.has(key), key);
         }
     }
+
+    @Test
+    void aRunInAFriendsWorldNamesThemEvenOffline() {
+        NewWorldLook look = NewWorldLook.of(true, State.OFFLINE, Reason.NONE)
+            .inFriendsWorld(new NextRunNap.Friend("Sam", 5L));
+        assertEquals(NewWorldLook.REBOARD_KEY, look.labelKey());
+        assertEquals(NewWorldLook.FRIEND_KEY, look.tooltipKey());
+        assertEquals("Sam", look.friendName());
+        assertEquals(5L, look.tooltipDateMs());
+    }
 }

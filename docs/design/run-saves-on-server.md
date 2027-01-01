@@ -1,8 +1,9 @@
 # Run saves on the server (multiplayer saving)
 
 Design agreed with Brennan on 2026-12-26. Step 1 is built on `dev/server-saves-that-wake` (mod) and
-`dev/nap-follow` (relay). The 4-minute body of step 3 is built (see "The body, as built" below); the
-rest of steps 2 to 4 is not started.
+`dev/nap-follow` (relay). The 4-minute body of step 3 is built (see "The body, as built" below). Step 2
+is built for LAN worlds, with step 4's move to singleplayer (see "LAN saves, as built"). Not started:
+dedicated servers, and Abandon replacing Disconnect.
 
 ## Why
 
@@ -126,6 +127,47 @@ Agreed with Brennan:
 
 Unchanged: a server start still counts standing bodies as lasted, since trains are rebuilt then.
 
+## LAN saves, as built (2026-12-31)
+
+Agreed with Brennan on 2026-12-30/31. Code: `nap/party/` (server side), `client/nap/party/` (screens,
+finding the friend's world), `net/party/` (packets).
+
+**The run ID, not `WorldIds`.** A shared world has a random run ID and a signing key
+(`PartyRunData`). The host's save carries both, so the fresh world their Reboard makes is still the
+same shared run. As in singleplayer, anything built in the old world is gone.
+
+**A guest's save** (`GuestHandOver`)
+- The host's game captures the guest, signs the run and sends it. The guest's game stores it, uploads its
+  copy as for any save, and answers. Only then does the host forget it. No answer in 10 seconds: the host
+  keeps it (`HeldRun`) and hands it over at the guest's next join.
+- The guest leaves with no body. A guest alone at a bed saves only themself.
+- Edited, already used or someone else's runs are refused at the next join (`RunSignature`, the used list).
+
+**The host's bed** (`PartySave`, `PartyVote`, `PartyReadiness`; screen `PartyPromptScreen`)
+
+| State | Main button |
+|---|---|
+| Someone not ready, not asked | Request Sleep |
+| Asked, someone still not ready | Main Menu & Kill (red) |
+| Waiting for answers, 2 minutes | Cancel |
+| Everyone safe | Save All |
+
+- Safe: at a bed, Respawn Anchor or Respawn Obelisk, or on solid ground with no hostile mob near (the bed's
+  own distance). Everyone else is Not Save Ready.
+- Yes, or no answer in 2 minutes: the save goes ahead. Safe players are saved, the rest die.
+  Someone in the air at that moment is saved too if no mob is near and they were on the ground in the last 5 seconds.
+- One no: nobody is saved, nobody dies, back to Request Sleep.
+- Players who left earlier are read from the world's files (`AwayRuns`) and wake when they next join. A body
+  killed while its player was away still means death.
+- After a crash the same happens through `CrashNapRecovery`.
+
+**Reboard**
+- Host: the fresh world opens to LAN by itself (`HostLanOpener`), on the same port when it is free.
+- Guest: the button finds the world by the run ID in its LAN announcement, else at its last address, and
+  joins. Unreachable: "Move run" makes it an ordinary singleplayer save, for good.
+- A player with a saved run on that difficulty, solo or shared, can't join another world until it is over
+  (`RunAskTask`, during login).
+
 ## What exists already
 
 - Mod: `nap/NapStore` (local saves, sealed per install, wake once), `backup/NapBackupUpload` (uploads a
@@ -135,6 +177,22 @@ Unchanged: a server start still counts standing bodies as lasted, since trains a
 - Relay (`dp-relay`): `nap-backups.js`, `nap-restores.js`, `nap-wakes.js`, `nap-check.js`,
   `nap-warnings.js`, `nap-backups-routes.js`, `owner-proof.js`.
 - Step 1 reuses the restore path, with the server queuing the restore itself.
+
+## A dead LAN party starts again together, as built (2027-01-01)
+
+Code: `player/restart/` (rules and server side), `net/party/Restart*` and `NextTrainPacket`, `client/party/`.
+
+- Once nobody on a shared run world is alive, `DeadSpectatorEvents` asks `PartyRestart.holds` before it returns the
+  party. The host chooses **New Train** or **Back to This Train**; no choice in 2 minutes is back to this train.
+  While the host isn't back from their own death for 2 minutes, a guest may send the party back.
+- New Train asks everyone in a tribute room or on the death screen (`PartyVote`'s rules: one no stops it, no answer
+  in 2 minutes is a yes). Rooms are saved to disk before anyone leaves; a failed save keeps the party here.
+- The host's server makes up the next run id first and tells the guests, who leave by themselves. The new world
+  takes that id (`NextPartyRun`) and opens to LAN on the same port, so guests find it as they find a saved run
+  (`FollowParty`, `LanRunFinder.await`). Through Essential the guest has a Join button, and the host is told to host again.
+- The old world is deleted only if nobody else has an unfinished run in it (`PartyLives`).
+- `CloseWorldWarning` stands in front of every way the host can close a shared world while `PartyLives` lists anyone:
+  alive, left with their body still on the train, or away with a run that isn't over. It comes before the item warnings.
 
 ## Step 1 files (from the approved plan, cards removed)
 

@@ -57287,6 +57287,465 @@
       "released": true,
       "released_in": "v0.3073.0",
       "released_at": "2026-12-31T07:50:28Z"
+    },
+    {
+      "id": "bug-report-tweak-2026-12-31",
+      "version": "0.3087.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Bug report tweak",
+      "summary": "A small change to bug reports.",
+      "highlights": [],
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "clear-way-stream-shots",
+      "version": "0.3086.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "community"
+      ],
+      "title": "Smarter stream cameras",
+      "summary": "Outside shots on your live stream now only start early when your way out is clear and no hostile mobs are near it.",
+      "highlights": [],
+      "pr": 4017,
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "convert-mob-fix",
+      "version": "0.3075.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "mobs"
+      ],
+      "title": "Convert Mob Fix",
+      "summary": "Mobs you convert stop attacking you straight away and turn on your enemies.",
+      "highlights": [],
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "dimensional-carriage-upkeep-2026-12-31",
+      "version": "0.3078.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "internal"
+      ],
+      "title": "Dimensional carriage upkeep",
+      "summary": "Small behind-the-scenes fixes.",
+      "highlights": [],
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "groundwork-later-feature-2026-12-31",
+      "version": "0.3079.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Groundwork for a later feature",
+      "summary": "Behind-the-scenes groundwork.",
+      "highlights": [],
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "groundwork-room-flag",
+      "version": "0.3076.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Groundwork for a later feature",
+      "summary": "Behind-the-scenes work for something coming later. Nothing changes in play yet.",
+      "highlights": [],
+      "pr": 4005,
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "level-stream-shots",
+      "version": "0.3074.0",
+      "type": "fix",
+      "tags": [
+        "fix",
+        "community"
+      ],
+      "title": "Level cinematic shots on streams",
+      "summary": "Outside shots on your live stream now stay level while you walk.",
+      "highlights": [],
+      "pr": 4004,
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "multiplayer-fix-dec31",
+      "version": "0.3085.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Multiplayer fix",
+      "summary": "A small multiplayer improvement.",
+      "highlights": [],
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "player-mobs-avoid-floor-holes",
+      "version": "0.3077.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs"
+      ],
+      "title": "Player mobs stop falling into floor holes",
+      "summary": "Player mobs now deal with holes in the train floor instead of walking into them.",
+      "highlights": [
+        "They walk round a hole, jump it, or build a bridge with their own blocks",
+        "Mobs short of blocks go and get some, wood first",
+        "Mobs that fall off together are much better at climbing back on",
+        "Boats and minecarts no longer pick player mobs up"
+      ],
+      "pr": 4000,
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "room-copy-groundwork",
+      "version": "0.3080.0",
+      "type": "chore",
+      "tags": [
+        "internal"
+      ],
+      "title": "Groundwork for a later feature",
+      "summary": "Behind-the-scenes groundwork for a later feature. Nothing changes in play yet.",
+      "highlights": [],
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "train-fix-things-left-aboard",
+      "version": "0.3088.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Train fix",
+      "summary": "A fix for things left on the train.",
+      "highlights": [],
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "tribute-room-tv-switch",
+      "version": "0.3082.0",
+      "type": "fix",
+      "tags": [
+        "fix"
+      ],
+      "title": "Switch the TVs in your tribute room",
+      "summary": "You can now switch any TV in your own tribute room on and off, even one you put up in an earlier life.",
+      "highlights": [],
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "villager-bigger-cut",
+      "version": "0.3083.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "loot",
+        "balance"
+      ],
+      "title": "Villagers take a bigger cut of very valuable items",
+      "summary": "The more an item is worth, the bigger the villager's share when you sell it.",
+      "highlights": [
+        "Items worth up to 64 emeralds sell for the same as before",
+        "A more valuable item never sells for less than a cheaper one"
+      ],
+      "pr": 4015,
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "live-armour-tooltip",
+      "version": "0.3089.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "ui"
+      ],
+      "title": "See your Live Armour",
+      "summary": "The Live Eye or TV you're wearing now shows the armour it gives you from the Live Armour perk, also when you compare it with a helmet.",
+      "highlights": [],
+      "pr": 4019,
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3089.0",
+      "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "deep-mobs-new-tricks",
+      "version": "0.3090.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Deep mobs have new tricks",
+      "summary": "Far into the journey, mobs are getting smarter about not letting you get away.",
+      "highlights": [],
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3091.0",
+      "released_at": "2027-01-01T08:07:13Z",
+      "major": true,
+      "notable": true,
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs.loop.mp4",
+      "video_cover": 4.6,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs-tiktok.mp4"
+      },
+      "bilibili": {
+        "title": {
+          "zh": "\u5730\u7262\u5217\u8f66 \u66f4\u65b0\uff1a\u6df1\u5904\u7684\u602a\u7269\u5b66\u4f1a\u4e86\u65b0\u82b1\u62db | \u6211\u7684\u4e16\u754c\u6a21\u7ec4",
+          "en": "Dungeon Train Update: Deep Mobs Have New Tricks | Minecraft Mod"
+        },
+        "description": {
+          "zh": "\u65c5\u7a0b\u6df1\u5904\uff0c\u602a\u7269\u8d8a\u6765\u8d8a\u806a\u660e\uff0c\u4e0d\u4f1a\u8f7b\u6613\u8ba9\u4f60\u9003\u8d70\u3002\n\n\u5b8c\u6574\u66f4\u65b0\u8bf4\u660e\uff1adungeon.training/update\n\u4e0b\u8f7d\uff1a\u5728 CurseForge \u6216 Modrinth \u641c\u7d22 Dungeon Train\n\u5730\u7262\u5217\u8f66\u662f\u4e00\u4e2a Minecraft\uff08\u6211\u7684\u4e16\u754c\uff09NeoForge 1.21.1 \u6a21\u7ec4\uff1a\u5728\u4e00\u5217\u6c38\u4e0d\u505c\u6b47\u7684\u5217\u8f66\u4e0a\u5192\u9669\u3001\u641c\u522e\u3001\u751f\u5b58\u3002",
+          "en": "Far into the journey, mobs are getting smarter about not letting you get away.\n\nFull notes: dungeon.training/update\nDownload: search Dungeon Train on CurseForge or Modrinth\nDungeon Train is a Minecraft NeoForge 1.21.1 mod: loot, fight and survive aboard a train that never stops."
+        },
+        "tags": {
+          "zh": [
+            "\u6211\u7684\u4e16\u754c",
+            "Minecraft",
+            "\u6a21\u7ec4",
+            "\u5730\u7262\u5217\u8f66",
+            "\u602a\u7269",
+            "\u751f\u5b58",
+            "\u6e38\u620f\u66f4\u65b0",
+            "\u8089\u9e3d",
+            "NeoForge",
+            "MOD"
+          ],
+          "en": [
+            "Minecraft",
+            "mod",
+            "Dungeon Train",
+            "mobs",
+            "roguelike",
+            "survival",
+            "game update",
+            "NeoForge"
+          ]
+        },
+        "by": "Claude Opus 5.6"
+      }
+    },
+    {
+      "id": "lan-bed-saves",
+      "version": "0.3092.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer",
+        "ui"
+      ],
+      "title": "Save your run on LAN, together",
+      "summary": "Beds now save your run in a friend's LAN world. Reboard later and carry on together, each with your own gear. This is still in development, so please report any bugs you find.",
+      "highlights": [
+        "Guests can save and leave whenever they reach a bed, and the host plays on",
+        "The host sees who is ready to save, and can ask everyone to get to a bed",
+        "Host leaving while someone isn't ready? They get two minutes to get safe or say no, or they die",
+        "Reboard brings the host's world back on LAN and takes you straight to it",
+        "Friend's world gone? Move your run to singleplayer and finish it there"
+      ],
+      "pr": 4013,
+      "date": "2026-12-31",
+      "released": true,
+      "released_in": "v0.3096.0",
+      "released_at": "2027-01-01T10:51:09Z",
+      "major": true,
+      "notable": true,
+      "bilibili": {
+        "title": {
+          "zh": "\u5730\u7262\u5217\u8f66 \u66f4\u65b0\uff1a\u548c\u670b\u53cb\u4e00\u8d77\u5b58\u6863 | \u6211\u7684\u4e16\u754c\u6a21\u7ec4",
+          "en": "Dungeon Train Update: Save Your Run Together | Minecraft Mod"
+        },
+        "description": {
+          "zh": "\u73b0\u5728\uff0c\u5728\u670b\u53cb\u7684\u5c40\u57df\u7f51\u4e16\u754c\u91cc\uff0c\u5e8a\u4e5f\u80fd\u4fdd\u5b58\u4f60\u7684\u65c5\u7a0b\u3002\u4e4b\u540e\u91cd\u65b0\u767b\u8f66\uff0c\u5e26\u7740\u5404\u81ea\u7684\u88c5\u5907\u4e00\u8d77\u7ee7\u7eed\u3002\u6709\u4eba\u8fd8\u6ca1\u51c6\u5907\u597d\uff1f\u623f\u4e3b\u53ef\u4ee5\u8bf7\u5927\u5bb6\u4e0a\u5e8a\uff0c\u5bf9\u65b9\u6709\u4e24\u5206\u949f\u65f6\u95f4\u8eb2\u5230\u5b89\u5168\u7684\u5730\u65b9\u3002\u6b64\u529f\u80fd\u4ecd\u5728\u5f00\u53d1\u4e2d\uff0c\u9047\u5230\u95ee\u9898\u8bf7\u53cd\u9988\u7ed9\u6211\u4eec\u3002\n\n\u5b8c\u6574\u66f4\u65b0\u8bf4\u660e\uff1adungeon.training/update\n\u4e0b\u8f7d\uff1a\u5728 CurseForge \u6216 Modrinth \u641c\u7d22 Dungeon Train\n\u5730\u7262\u5217\u8f66\u662f\u4e00\u4e2a Minecraft\uff08\u6211\u7684\u4e16\u754c\uff09NeoForge 1.21.1 \u6a21\u7ec4\uff1a\u5728\u4e00\u5217\u6c38\u4e0d\u505c\u6b47\u7684\u5217\u8f66\u4e0a\u5192\u9669\u3001\u641c\u522e\u3001\u751f\u5b58\u3002",
+          "en": "Beds now save your run in a friend's LAN world. Reboard later and carry on together, each with your own gear. Someone not ready? The host can ask everyone to get to a bed, and they get two minutes to reach safety. This is still in development, so please report any bugs you find.\n\nFull notes: dungeon.training/update\nDownload: search Dungeon Train on CurseForge or Modrinth\nDungeon Train is a Minecraft NeoForge 1.21.1 mod: loot, fight and survive aboard a train that never stops."
+        },
+        "tags": {
+          "zh": [
+            "\u6211\u7684\u4e16\u754c",
+            "Minecraft",
+            "\u6a21\u7ec4",
+            "\u5730\u7262\u5217\u8f66",
+            "\u8054\u673a",
+            "\u5c40\u57df\u7f51",
+            "\u591a\u4eba\u6e38\u620f",
+            "\u751f\u5b58",
+            "NeoForge",
+            "MOD"
+          ],
+          "en": [
+            "Minecraft",
+            "mod",
+            "Dungeon Train",
+            "multiplayer",
+            "LAN",
+            "co-op",
+            "survival",
+            "NeoForge"
+          ]
+        },
+        "by": "Claude Opus 5.6"
+      },
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves.loop.mp4",
+      "feed": "fit",
+      "video_cover": 11.5,
+      "video_captions": [
+        {
+          "until": 3.2,
+          "text": "Time to stop for the night."
+        },
+        {
+          "until": 5.3,
+          "text": "You ask your friend to find a bed."
+        },
+        {
+          "until": 7.0,
+          "text": "They're a bit busy."
+        },
+        {
+          "until": 9.1,
+          "text": "So you stop asking nicely."
+        },
+        {
+          "until": 12.8,
+          "text": "Two minutes to find a bed, or die."
+        },
+        {
+          "until": 15.3,
+          "text": "They make a run for it."
+        },
+        {
+          "until": 18.1,
+          "text": "Made it! Both runs are saved."
+        },
+        {
+          "until": 19.9,
+          "text": "Later, you press Reboard."
+        },
+        {
+          "until": 21.9,
+          "text": "Then your friend does."
+        }
+      ],
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/lan-bed-saves-tiktok.mp4"
+      }
+    },
+    {
+      "id": "lan-party-new-train",
+      "version": "0.3096.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer",
+        "ui"
+      ],
+      "title": "Start again together on LAN",
+      "summary": "When everyone on a LAN world has died, the host can now take the whole party to a new train. Friends follow by themselves.",
+      "highlights": [
+        "The host picks New Train, or Back to This Train to carry on as before.",
+        "Anyone still in their tribute room is asked first, and can say not yet.",
+        "The host is warned before closing a world while friends are still alive in it."
+      ],
+      "pr": 4022,
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3096.0",
+      "released_at": "2027-01-01T10:51:09Z"
+    },
+    {
+      "id": "server-fair-play-setting",
+      "version": "0.3094.0",
+      "type": "feat",
+      "tags": [
+        "feature"
+      ],
+      "title": "Fair play update",
+      "summary": "Server owners can choose how fair play works on their server. See the server guide.",
+      "highlights": [],
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3096.0",
+      "released_at": "2027-01-01T10:51:09Z"
+    },
+    {
+      "id": "server-story-language",
+      "version": "0.3093.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "multiplayer",
+        "books"
+      ],
+      "title": "Servers can choose their story language",
+      "summary": "Server owners can now choose the language of the stories and shared books on their server, and whether political stories are left out. If they don't, the server keeps the language of the first player who joined.",
+      "highlights": [],
+      "pr": 4021,
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3096.0",
+      "released_at": "2027-01-01T10:51:09Z"
     }
   ]
 }
