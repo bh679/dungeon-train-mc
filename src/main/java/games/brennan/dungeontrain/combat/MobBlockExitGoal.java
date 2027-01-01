@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.combat;
 
 import games.brennan.dungeontrain.difficulty.BlockPlacers;
+import games.brennan.dungeontrain.difficulty.BuilderBlocks;
 import games.brennan.dungeontrain.player.PlayerRunState;
 import games.brennan.dungeontrain.portal.PortalCarriageSelection;
 import games.brennan.dungeontrain.registry.ModDataAttachments;
@@ -230,7 +231,7 @@ public final class MobBlockExitGoal extends Goal {
 
     private void fillNext() {
         BlockPos next = frame.solid(column) ? column.above() : column;
-        if (!MobBlockPlacing.place(mob, frame, next, MobBuildGoal.BLOCK, InteractionHand.MAIN_HAND, true)) return;
+        if (!MobBlockPlacing.place(mob, frame, next, BuilderBlocks.of(frame.level(), mob), InteractionHand.MAIN_HAND, true)) return;
         BlockPlacers.useBlock(mob);
         List<BlockPos> now = new ArrayList<>(placed);
         now.add(next);
@@ -244,7 +245,7 @@ public final class MobBlockExitGoal extends Goal {
         // Half an exit helps nobody: one block alone would still keep mobs out.
         if (!done) {
             for (BlockPos cell : placed) {
-                if (MobBlockPlacing.takeBack(frame, cell, MobBuildGoal.BLOCK)) BlockPlacers.returnBlock(mob);
+                if (MobBlockPlacing.takeBack(frame, cell, BuilderBlocks.of(frame.level(), mob))) BlockPlacers.returnBlock(mob);
             }
         }
         nextSearchTick = mob.tickCount + (done ? SEARCH_TICKS : GIVE_UP_COOLDOWN_TICKS);

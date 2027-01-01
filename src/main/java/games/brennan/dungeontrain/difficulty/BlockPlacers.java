@@ -36,10 +36,11 @@ public final class BlockPlacers {
         return builders <= 0.0 ? 0.0 : Math.min(1.0, AbilityCurve.share(level, EXIT_START_LEVEL) / builders);
     }
 
-    /** Rolls both abilities for {@code mob}, and records its blocks if it wins. */
+    /** Rolls both abilities for {@code mob}, and records its blocks and their kind ({@link BuilderBlocks}) if it wins. */
     static boolean roll(Mob mob, int level, RandomSource rng) {
         if (level < START_LEVEL || rng.nextDouble() >= chance(level)) return false;
         mob.getPersistentData().putInt(BLOCKS_KEY, BLOCKS);
+        BuilderBlocks.roll(mob, level, rng);
         if (rng.nextDouble() < exitChanceForBuilder(level)) mob.getPersistentData().putBoolean(EXITS_KEY, true);
         return true;
     }

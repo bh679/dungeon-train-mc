@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.combat;
 import com.mojang.logging.LogUtils;
 import dev.ryanhcode.sable.Sable;
 import games.brennan.dungeontrain.difficulty.BlockPlacers;
+import games.brennan.dungeontrain.difficulty.BuilderBlocks;
 import games.brennan.playermob.entity.PlayerMobEntity;
 import games.brennan.playermob.entity.ReachPolicy;
 import net.minecraft.core.BlockPos;
@@ -16,7 +17,6 @@ import net.minecraft.world.entity.monster.SpellcasterIllager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.TridentItem;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
@@ -62,7 +62,6 @@ public final class MobBuildGoal extends Goal {
     /** Ticks a mob may still be on the ground after asking to jump: the jump happens later in its tick. */
     private static final int JUMP_DELAY_TICKS = 3;
 
-    static final BlockState BLOCK = Blocks.COBBLESTONE.defaultBlockState();
 
     private final Mob mob;
 
@@ -350,7 +349,7 @@ public final class MobBuildGoal extends Goal {
 
     /** Put a block in {@code cell} if it is free, nobody stands in it, and nothing protects it. */
     private boolean place(BlockPos cell) {
-        if (!MobBlockPlacing.place(mob, frame, cell, BLOCK, InteractionHand.MAIN_HAND, true)) return false;
+        if (!MobBlockPlacing.place(mob, frame, cell, BuilderBlocks.of(frame.level(), mob), InteractionHand.MAIN_HAND, true)) return false;
         BlockPlacers.useBlock(mob);
         placedThisRun++;
         builtSinceCheck = true;

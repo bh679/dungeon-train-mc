@@ -52,11 +52,26 @@ final class AbilityCurveTest {
         assertEquals(2, WebTrappers.maxWebs(300));
         assertEquals(6, WebTrappers.maxWebs(500));
         assertEquals(16, WebTrappers.maxWebs(1000));
-        assertEquals(16, WebTrappers.maxWebs(5000));
+        assertEquals(63, WebTrappers.maxWebs(3399));
+        assertEquals(64, WebTrappers.maxWebs(3400));
+        assertEquals(64, WebTrappers.maxWebs(9000));
         assertEquals(0, PearlThrowers.maxPearls(499));
         assertEquals(2, PearlThrowers.maxPearls(500));
         assertEquals(3, PearlThrowers.maxPearls(600));
         assertEquals(8, PearlThrowers.maxPearls(1100));
-        assertEquals(8, PearlThrowers.maxPearls(5000));
+        assertEquals(31, PearlThrowers.maxPearls(3499));
+        assertEquals(32, PearlThrowers.maxPearls(3500));
+        assertEquals(32, PearlThrowers.maxPearls(9000));
+    }
+
+    @Test
+    @DisplayName("pearls only bring a mob back until 600; by 1100 every mob with pearls also throws them at a player")
+    void closingIn() {
+        assertEquals(0.0, PearlThrowers.closeInShare(500));
+        assertEquals(0.0, PearlThrowers.closeInShare(600));
+        assertEquals(0.002, PearlThrowers.closeInShare(601), 1e-9);
+        assertEquals(0.5, PearlThrowers.closeInShare(850), 1e-9);
+        assertEquals(1.0, PearlThrowers.closeInShare(1100));
+        assertEquals(1.0, PearlThrowers.closeInShare(9000));
     }
 }

@@ -20,4 +20,9 @@ final class AbilityCurve {
         if (level < startLevel) return 0.0;
         return Math.min(MAX_SHARE, FIRST_SHARE + SHARE_PER_LEVEL * (level - startLevel));
     }
+
+    /** Evenly from 0 at {@code startLevel} to 1 at {@code fullLevel}. */
+    static double ramp(int level, int startLevel, int fullLevel) {
+        return Math.clamp((double) (level - startLevel) / (fullLevel - startLevel), 0.0, 1.0);
+    }
 }

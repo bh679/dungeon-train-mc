@@ -18,8 +18,8 @@ public final class WebTrappers {
     static final int FIRST_MAX_WEBS = 2;
     /** Levels for one more web at most. */
     static final int LEVELS_PER_WEB = 50;
-    /** Most webs any mob carries. */
-    static final int MAX_WEBS = 16;
+    /** Most webs any mob carries: a full stack. */
+    static final int MAX_WEBS = 64;
 
     private WebTrappers() {}
 

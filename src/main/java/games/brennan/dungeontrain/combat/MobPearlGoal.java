@@ -17,7 +17,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -31,9 +30,9 @@ import org.slf4j.Logger;
 /**
  * A mob that rolled ender pearls ({@link PearlThrowers}) throws them ({@link MobPearl}) for two things:
  * <ul>
- *   <li><b>To close in:</b> a mob that fights hand to hand and has no Speed, at a player it can see but is too far
- *       from to hit. With Speed it gets there on foot.</li>
  *   <li><b>To get back on:</b> any mob knocked off the train, up onto the nearest carriage.</li>
+ *   <li><b>To close in:</b> deeper on, a mob that fights hand to hand and {@link PearlThrowers#closesIn}, at a
+ *       player it can see but is too far from to hit.</li>
  * </ul>
  *
  * <p>It claims neither movement nor aim: the mob keeps coming while the pearl flies. Never into a tribute room, and
@@ -103,7 +102,7 @@ public final class MobPearlGoal extends Goal {
 
     private boolean closeIn(ServerLevel level) {
         ServerPlayer player = PlayerPrey.of(mob);
-        if (player == null || !worthAThrow(mob.distanceTo(player)) || mob.hasEffect(MobEffects.MOVEMENT_SPEED)
+        if (player == null || !PearlThrowers.closesIn(mob) || !worthAThrow(mob.distanceTo(player))
                 || MobBuildGoal.fightsFromRange(mob) || !mob.getSensing().hasLineOfSight(player)) {
             inSightSince = -1;
             return false;
