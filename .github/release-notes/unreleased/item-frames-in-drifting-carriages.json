@@ -1,0 +1,18 @@
+{
+  "id": "item-frames-in-drifting-carriages",
+  "version": "0.3106.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "community",
+    "train"
+  ],
+  "title": "Item frames stay up in drifting carriages",
+  "summary": "Hang an item frame in a drifting carriage and it travels on with the carriage, still on the wall with its item in it.",
+  "highlights": [],
+  "pr": 4035,
+  "date": "2027-01-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

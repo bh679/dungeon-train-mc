@@ -22,6 +22,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
@@ -34,6 +35,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -46,8 +48,9 @@ import java.util.stream.Stream;
  * <h2>Ship space, not world space</h2>
  * A carriage's blocks live in its Sable sub-level's plot chunks, but its entities are ordinary
  * <b>world-space</b> entities that Sable re-anchors onto the moving carriage each tick (the same truth
- * {@link ContentsEntitySnapshot} is built on). Their world position means nothing to another world, so
- * capture converts through {@link ManagedShip#worldToShip} and stores the offset from the carriage's own
+ * {@link ContentsEntitySnapshot} is built on). The exceptions are the types Sable keeps in the plot
+ * (item frames, paintings, minecarts), which stand at ship coordinates already ({@link #shipOffset}).
+ * A world position means nothing to another world, so capture converts it through {@link ManagedShip#worldToShip} and stores the offset from the carriage's own
  * origin — the exact frame the blocks' {@code p} offsets use, so a card in the 3D preview and a
  * respawned armor stand land at the same spot as the block they stand on.
  *
@@ -320,11 +323,24 @@ public final class CarriageEntitySnapshot {
      * it falls outside this carriage's footprint (a group holds several carriages inside one ship box).
      */
     private static double[] footprintOffset(ManagedShip ship, BlockPos origin, CarriageDims dims, Entity entity) {
-        // worldToShip mutates its argument in place, so this must be a fresh vector per entity.
-        Vector3d ship_ = ship.worldToShip(new Vector3d(entity.getX(), entity.getY(), entity.getZ()));
-        double dx = ship_.x - origin.getX();
-        double dy = ship_.y - origin.getY();
-        double dz = ship_.z - origin.getZ();
+        return shipOffset(new Vector3d(entity.getX(), entity.getY(), entity.getZ()), origin, dims, ship::worldToShip);
+    }
+
+    /**
+     * {@link #footprintOffset} over plain numbers. An entity Sable keeps in the plot (a hung item frame, a
+     * minecart on a rail) is found by the same sweep as the ones in the world, but already stands at ship
+     * coordinates: converting those a second time would put it far outside every carriage.
+     */
+    static double[] shipOffset(Vector3d pos, BlockPos origin, CarriageDims dims, UnaryOperator<Vector3d> worldToShip) {
+        double[] inPlot = within(pos, origin, dims);
+        // worldToShip mutates its argument in place, so hand it a copy.
+        return inPlot != null ? inPlot : within(worldToShip.apply(new Vector3d(pos)), origin, dims);
+    }
+
+    private static double[] within(Vector3d shipPos, BlockPos origin, CarriageDims dims) {
+        double dx = shipPos.x - origin.getX();
+        double dy = shipPos.y - origin.getY();
+        double dz = shipPos.z - origin.getZ();
         if (outside(dx, dims.length()) || outside(dy, dims.height()) || outside(dz, dims.width())) return null;
         return new double[]{dx, dy, dz};
     }
@@ -449,9 +465,9 @@ public final class CarriageEntitySnapshot {
      *
      * <p>Every spawned entity is tagged {@link CarriagePlacer}-style with
      * {@link CarriageContentsPlacer#contentsTagFor(int)} and its spawn anchor. That tag is load-bearing,
-     * not bookkeeping: {@link TrainStaticContentsCarrier} carries item frames, paintings and end crystals
-     * with the moving train only if they carry it — untagged, a leased build's decor is left standing on
-     * the tracks the moment the train pulls away.</p>
+     * not bookkeeping: {@link TrainStaticContentsCarrier} carries end crystals with the moving train only if
+     * they carry it — untagged, a leased build's crystal is left standing on the tracks the moment the train
+     * pulls away. Item frames and paintings stay in the plot, attached to their wall.</p>
      */
     public static int spawn(ServerLevel level, BlockPos shipyardOrigin, ListTag ents, int carriagePIdx) {
         return spawn(level, shipyardOrigin, ents, carriagePIdx, 1, 1);
@@ -505,6 +521,7 @@ public final class CarriageEntitySnapshot {
         pos.add(DoubleTag.valueOf(at.y));
         pos.add(DoubleTag.valueOf(at.z));
         nbt.put("Pos", pos);
+        moveAnchorTo(nbt, BlockPos.containing(at));
 
         // A leased build is a template in another world: its villagers, riding or not, roll their own
         // pigman chance, and mobs frozen in the editor are thawed.
@@ -532,6 +549,17 @@ public final class CarriageEntitySnapshot {
             }
         }
         return true;
+    }
+
+    /**
+     * Point a saved hanging entity's own block position ({@code TileX/Y/Z}) at where it is about to hang.
+     * It still names the block it hung on in the world that built it, which the game logs as invalid.
+     */
+    static void moveAnchorTo(CompoundTag nbt, BlockPos at) {
+        if (!nbt.contains("TileX", Tag.TAG_INT)) return;
+        nbt.putInt("TileX", at.getX());
+        nbt.putInt("TileY", at.getY());
+        nbt.putInt("TileZ", at.getZ());
     }
 
     /**
@@ -578,7 +606,7 @@ public final class CarriageEntitySnapshot {
      * compares the LIVE value ({@link #liveDecorFingerprint}) against the one last uploaded to notice an
      * entity-only edit — placing an armor stand changes no block, so nothing else would ever queue an
      * upload for it. Positions are rounded to a third of a block, which is finer than any deliberate
-     * reposition and coarser than float drift.
+     * reposition and coarser than float drift. What an item frame holds, and how it is turned, counts too.
      */
     public static long decorFingerprint(ListTag ents) {
         long h = SEED;
@@ -588,7 +616,8 @@ public final class CarriageEntitySnapshot {
             String id = e.getString("id");
             if (!DECOR_TYPES.contains(id)) continue;
             ListTag p = e.getList("p", Tag.TAG_DOUBLE);
-            h = mix(h, id, e.getString("dn"),
+            CompoundTag n = e.getCompound("n");
+            h = mix(h, id, e.getString("dn"), framed(n.getCompound("Item"), n.getByte("ItemRotation")),
                     p.size() >= 3 ? new double[]{p.getDouble(0), p.getDouble(1), p.getDouble(2)} : new double[3]);
         }
         return h;
@@ -596,7 +625,8 @@ public final class CarriageEntitySnapshot {
 
     /**
      * The same fingerprint computed from the LIVE carriage without serialising anything — the sweep runs
-     * this every 30s per shared carriage, so it must stay a position read, not a capture.
+     * this every 30s per shared carriage, so it must stay a position read, not a capture. The one thing
+     * it serialises is the item in a filled frame.
      */
     public static long liveDecorFingerprint(SableManagedShip ship, ServerLevel level, BlockPos origin,
                                             CarriageDims dims) {
@@ -613,9 +643,22 @@ public final class CarriageEntitySnapshot {
             double[] offset = footprintOffset(ship, origin, dims, entity);
             if (offset == null) continue;
             String name = entity.getCustomName() == null ? "" : entity.getCustomName().getString();
-            h = mix(h, id, name, offset);
+            h = mix(h, id, name, framed(entity), offset);
         }
         return h;
+    }
+
+    /** What a live item frame shows, hashed as {@link #framed(CompoundTag, int)} hashes a captured one. */
+    private static int framed(Entity entity) {
+        if (!(entity instanceof ItemFrame frame) || frame.getItem().isEmpty()) return 0;
+        if (!(frame.getItem().save(frame.registryAccess()) instanceof CompoundTag item)) return 0;
+        LiveEyeUploads.restorePending(item); // as an upload does
+        return framed(item, frame.getRotation());
+    }
+
+    /** The item in a frame and its rotation as one number; 0 for an empty frame and for any other decor. */
+    private static int framed(CompoundTag item, int rotation) {
+        return item.isEmpty() ? 0 : 31 * item.hashCode() + rotation;
     }
 
     private static final long SEED = 1125899906842597L;
@@ -625,9 +668,10 @@ public final class CarriageEntitySnapshot {
      * same entities in different orders, and a fingerprint that disagreed with itself over ordering would
      * re-upload the carriage on every single sweep.
      */
-    private static long mix(long acc, String id, String name, double[] pos) {
+    private static long mix(long acc, String id, String name, int framed, double[] pos) {
         long h = id.hashCode();
         h = 31 * h + name.hashCode();
+        h = 31 * h + framed;
         for (double v : pos) h = 31 * h + Math.round(v * 3.0);
         return acc ^ (h * 0x9E3779B97F4A7C15L);
     }

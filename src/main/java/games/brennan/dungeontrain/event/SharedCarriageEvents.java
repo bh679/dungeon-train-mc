@@ -452,8 +452,8 @@ public final class SharedCarriageEvents {
         inst.releaseParked(pos -> StorageContents.read(inst.level, pos));
         SableManagedShip ship = liveShip(inst.level, inst);
         boolean readable = ship != null && CarriageEntitySnapshot.entitiesReadable(inst.level, ship);
-        // A pet sat down or taken away since the last upload changes no block, so nothing is queued for it.
-        if (readable && inst.isOnRelay() && petsChanged(inst, ship)) inst.enqueue(inst.shipyardOrigin);
+        // A pet sat down or a frame hung since the last upload changes no block, so nothing is queued for it.
+        if (readable && inst.isOnRelay() && entitiesChanged(inst)) inst.enqueue(inst.shipyardOrigin);
         // Not readable → the flow does a bare return (allowCapture is moot).
         boolean capture = allowCapture && readable && inst.isOnRelay() && inst.hasPending()
                 && SaveBeforeUpload.ensure(inst.level);
