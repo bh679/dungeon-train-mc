@@ -122,6 +122,7 @@ public final class MobWindSense {
         // Never in mid-air: the jump was judged crouching.
         boolean safe = mob.onGround() && tick - sense.dangerAt >= STAND_UP_AFTER;
         if (sense.crouching && (!sense.exposed || safe)) standUp(mob, sense);
+        if (sense.crouching) holdPose(mob, sense);
     }
 
     /** Stand up every mob that left the wind without another look: gone indoors, off the train, or the wind stopped. */
