@@ -42,6 +42,6 @@ public abstract class FrustumPortalSealMixin {
     @Inject(method = "isVisible(Lnet/minecraft/world/phys/AABB;)Z", at = @At("HEAD"), cancellable = true)
     private void dungeontrain$cullBeyondTwinSeal(AABB aabb, CallbackInfoReturnable<Boolean> cir) {
         if (!ClientPortalSeal.sealed()) return;
-        if (ClientPortalSeal.hides(aabb.minY, aabb.maxY)) cir.setReturnValue(false);
+        if (ClientPortalSeal.hides(aabb.minX, aabb.maxX, aabb.minY, aabb.maxY)) cir.setReturnValue(false);
     }
 }

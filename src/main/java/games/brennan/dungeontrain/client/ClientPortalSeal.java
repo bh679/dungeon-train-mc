@@ -1,5 +1,6 @@
 package games.brennan.dungeontrain.client;
 
+import games.brennan.dungeontrain.client.skybox.SunkLidSkyPlane;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
 import games.brennan.dungeontrain.config.DungeonTrainCommonConfig;
 import games.brennan.dungeontrain.net.PortalRoomDepthPacket;
@@ -11,6 +12,8 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+
+import java.util.List;
 
 /**
  * The seal cut in force this frame — the client half of {@link PortalSealPlane}, and the one thing
@@ -31,6 +34,9 @@ public final class ClientPortalSeal {
 
     /** Volatile: written on the render thread, read from chunk-build threads through the frustum. */
     private static volatile PortalSealPlane.Cut cut = PortalSealPlane.Cut.NONE;
+
+    /** The stock floor beside the sunk band this frame. Volatile for the same reason as {@link #cut}. */
+    private static volatile PortalSealPlane.StockFloor stockFloor = PortalSealPlane.StockFloor.NONE;
 
     /**
      * Camera column of this frame, in blocks, and how far from it a block may be trimmed. Volatile
@@ -58,6 +64,7 @@ public final class ClientPortalSeal {
         trimCentreX = Mth.floor(cameraX);
         trimCentreZ = Mth.floor(cameraZ);
         trimReach = viewReach() + TRIM_REACH_SLACK;
+        stockFloor = computeStockFloor(cameraX, cameraY, cameraZ);
         cut = computeCut(cameraX, cameraY, cameraZ);
         if (!sameTrim(before, cut)) rebuildTrimmedSections(before, cut, cameraX, cameraZ);
     }
@@ -79,6 +86,30 @@ public final class ClientPortalSeal {
             ClientUpsideDownBand.roofY(),
             ClientUpsideDownBand.isInBand(camX),
             cameraY);
+    }
+
+    /** The stock floor for the columns beside the sunk band, when {@link #computeCut} lowers its own for it. */
+    private static PortalSealPlane.StockFloor computeStockFloor(double cameraX, double cameraY, double cameraZ) {
+        if (!ClientDisplayConfig.isPortalTwinSealCulling() || !inTheSyncedWorld()) {
+            return PortalSealPlane.StockFloor.NONE;
+        }
+        AmplifiedDrop drop = ClientUpsideDownBand.amplifiedDrop();
+        int camX = Mth.floor(cameraX);
+        if (drop == null || !ClientUpsideDownBand.isSunkZoneWithin(camX, viewReach())) {
+            return PortalSealPlane.StockFloor.NONE;
+        }
+        boolean overSunk = ClientUpsideDownBand.isInSunkZone(camX);
+        boolean inAttic = overSunk && cameraY > drop.lidY() + 1;
+        if (inAttic || cameraY < drop.floorY(ClientUpsideDownBand.bedrockY())
+            || carriageCut(drop, cameraX, cameraY, cameraZ) != null) {
+            return PortalSealPlane.StockFloor.NONE;
+        }
+        // Past the view's edge too: a column left out of the list would count as unsunk.
+        List<PortalSealPlane.Columns> sunk = SunkLidSkyPlane
+            .spans(camX, viewReach() + TRIM_REACH_SLACK, ClientUpsideDownBand::isInSunkZone).stream()
+            .map(span -> new PortalSealPlane.Columns(span.minX(), span.maxX()))
+            .toList();
+        return PortalSealPlane.StockFloor.beside(ClientUpsideDownBand.bedrockY(), sunk, overSunk, cameraY);
     }
 
     /**
@@ -167,6 +198,7 @@ public final class ClientPortalSeal {
     /** Forget the cut. Wired to logging out, so a seal never leaks into the next world. */
     public static void reset() {
         cut = PortalSealPlane.Cut.NONE;
+        stockFloor = PortalSealPlane.StockFloor.NONE;
     }
 
     /** The cut in force this frame, for the arrival trace — which of the two cuts, not just whether. */
@@ -193,8 +225,13 @@ public final class ClientPortalSeal {
         return Math.abs(x - trimCentreX) <= reach && Math.abs(z - trimCentreZ) <= reach;
     }
 
-    /** Whether a box spanning {@code [minY, maxY]} is wholly on the hidden side of this frame's cut. */
-    public static boolean hides(double minY, double maxY) {
-        return cut.hides(minY, maxY);
+    /** The stock floor held to beside the sunk band this frame, for the map. */
+    public static PortalSealPlane.StockFloor stockFloor() {
+        return stockFloor;
+    }
+
+    /** Whether a box is wholly on the hidden side of this frame's cut, or under the stock floor beside the sunk band. */
+    public static boolean hides(double minX, double maxX, double minY, double maxY) {
+        return cut.hides(minY, maxY) || stockFloor.hides(minX, maxX, maxY);
     }
 }

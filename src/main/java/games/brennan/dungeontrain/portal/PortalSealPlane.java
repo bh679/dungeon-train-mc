@@ -1,5 +1,7 @@
 package games.brennan.dungeontrain.portal;
 
+import java.util.List;
+
 /**
  * Which side of a twin's seal a camera is on, and what that hides — the geometry behind "the two
  * halves of a sealed world never see each other".
@@ -44,6 +46,53 @@ public final class PortalSealPlane {
     private static final int SECTION = 16;
 
     private PortalSealPlane() {}
+
+    /** A run of X columns {@code [minX, maxX)}. */
+    public record Columns(int minX, int maxX) {
+
+        /** Whether the box spanning {@code [boxMinX, boxMaxX]} reaches into these columns. */
+        boolean touches(double boxMinX, double boxMaxX) {
+            return boxMaxX > minX && boxMinX < maxX;
+        }
+    }
+
+    /**
+     * The stock floor, still in force beside the sunk band: what {@link #cutForAmplified}'s lowered floor
+     * gives up everywhere, held to for every column that is not itself sunk.
+     *
+     * <p>A {@link Cut} has one floor for the whole view, and near the sunk band it must be the sunk one or
+     * the valleys go. But the basement beside the band still holds twins, and the spheres band that leads
+     * into it has no ground to hide them, so they hung in view under the train.</p>
+     *
+     * @param floorY hide anything whose top is at or below this, unless it reaches into {@code sunk}.
+     *               {@link Integer#MIN_VALUE} for "nothing more is hidden"
+     * @param sunk   the sunk columns in view, where only the cut's own floor applies
+     */
+    public record StockFloor(int floorY, List<Columns> sunk) {
+
+        /** Nothing hidden beyond the cut itself. */
+        public static final StockFloor NONE = new StockFloor(Integer.MIN_VALUE, List.of());
+
+        /**
+         * The stock floor for a camera at {@code cameraY}. Only for a camera in the world: one under the
+         * bedrock row away from the sunk columns is in the basement itself, perhaps in a twin whose box
+         * has not arrived yet, and must keep seeing it.
+         */
+        public static StockFloor beside(int bedrockY, List<Columns> sunk, boolean cameraOverSunk, double cameraY) {
+            if (bedrockY == Integer.MIN_VALUE) return NONE;
+            if (!cameraOverSunk && cameraY < bedrockY) return NONE;
+            return new StockFloor(bedrockY, List.copyOf(sunk));
+        }
+
+        /** Whether a box is wholly under the stock floor and clear of every sunk column. */
+        public boolean hides(double minX, double maxX, double maxY) {
+            if (floorY == Integer.MIN_VALUE || maxY > floorY) return false;
+            for (Columns columns : sunk) {
+                if (columns.touches(minX, maxX)) return false;
+            }
+            return true;
+        }
+    }
 
     /**
      * The cut in force for one frame: the two planes bounding what may be drawn.
@@ -144,7 +193,8 @@ public final class PortalSealPlane {
      *
      * <p>Below the sunk floor and inside the attic behave as the basement and the attic do in
      * {@link #cutFor}. From the world there is only a floor cut, at the <em>sunk</em> floor — the
-     * stock floor would cull every valley under it. There is deliberately no cut above the lid: the
+     * stock floor would cull every valley under it. The columns beside the band keep the stock floor
+     * through {@link StockFloor}. There is deliberately no cut above the lid: the
      * band's fades mix in ordinary chunks whose peaks can pass the lid height, and a plane there would
      * shear their tops off. The twins over the lid are hidden from below by a sky plane on the lid
      * instead ({@code client.skybox.SunkLidSkyPlane}), which covers only the zone's own columns.</p>
