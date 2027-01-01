@@ -74,9 +74,19 @@ class LiveHonourChatTest {
     @DisplayName("the join is renewed every hour, well inside the relay's six")
     void rejoin() {
         long joined = 1_000_000L;
-        assertFalse(LiveChatBridge.rejoinDue(joined, joined + LiveChatBridge.REJOIN_MS - 1));
-        assertTrue(LiveChatBridge.rejoinDue(joined, joined + LiveChatBridge.REJOIN_MS));
+        assertFalse(LiveChatBridge.joinDue("a", "a", joined, joined + LiveChatBridge.REJOIN_MS - 1));
+        assertTrue(LiveChatBridge.joinDue("a", "a", joined, joined + LiveChatBridge.REJOIN_MS));
         assertTrue(LiveChatBridge.REJOIN_MS <= 3 * 60 * 60 * 1000);
+    }
+
+    @Test
+    @DisplayName("a join the chat's relay never confirmed is sent again soon, not in an hour")
+    void lostJoin() {
+        long joined = 1_000_000L;
+        for (String confirmed : new String[] {null, "the other relay"}) {
+            assertFalse(LiveChatBridge.joinDue(confirmed, "a", joined, joined + LiveChatBridge.JOIN_RETRY_MS - 1));
+            assertTrue(LiveChatBridge.joinDue(confirmed, "a", joined, joined + LiveChatBridge.JOIN_RETRY_MS));
+        }
     }
 
     @Test
