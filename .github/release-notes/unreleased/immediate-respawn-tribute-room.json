@@ -1,0 +1,20 @@
+{
+  "id": "immediate-respawn-tribute-room",
+  "version": "0.3091.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Immediate Respawn goes to your tribute room",
+  "summary": "With the Immediate Respawn game rule on, dying takes you straight to your tribute room, with no screens in between. It works in singleplayer, for LAN hosts and guests, and on servers.",
+  "highlights": [
+    "The TV in the room shows your perk unlocks, then your run recap.",
+    "In Free Play, a host who is alone on an open world can put items in the Tribute Chest."
+  ],
+  "pr": 4023,
+  "date": "2027-01-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
