@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.cheat.ActionReach;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
+import games.brennan.dungeontrain.cheat.LiveServer;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.compat.EnderChestLockBridge;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
@@ -74,6 +75,11 @@ public final class CustomContentPromptEvents {
 
         CustomContentChoice choice = EditorContentIntegrity.choice();
         if (!choice.isAnswered()) {
+            if (LiveServer.isEnforcing()) {
+                // A Live server keeps it off, so there is nothing to ask. Typing the command warns.
+                sendDisabledNotice(player);
+                return;
+            }
             // Nobody has answered for this world, so the content is off and the run is Live — Free
             // Play is never the default. The prompt offers the player their designs.
             if (RunIntegrity.isFreePlayApartFromCustomContent(player)) {
@@ -139,6 +145,11 @@ public final class CustomContentPromptEvents {
         if (!ActionReach.answersForWorld(player)) {
             // Never prompted, so only a changed client (or someone de-opped mid-prompt) sends this.
             LOGGER.info("[DungeonTrain] Ignored it: only the host or an operator decides for this world.");
+            return;
+        }
+
+        if (LiveServer.isEnforcing() && !answer.suppressesContent()) {
+            CheatDetectionEvents.askLive(player, COMMAND_ON);
             return;
         }
 

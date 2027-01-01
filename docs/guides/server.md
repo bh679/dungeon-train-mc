@@ -9,6 +9,7 @@ The short version:
 2. Run `install.sh` (macOS, Linux) or `install.bat` (Windows).
 3. Run `run.sh` or `run.bat`, accept the EULA in `eula.txt`, run it again.
 4. Run the server from its console. An operator's own runs are Free Play, not Ranked.
+5. Choose [Live or Free Play](#live-or-free-play). A new server is Live: cheats get a player kicked.
 
 > **Servers are in Server Test for now.** Until server play has been tested enough, every world a
 > dedicated server runs is a Server Test world and nothing on it counts as Ranked. See
@@ -103,6 +104,52 @@ these never affects Ranked play.
 
 An existing world never changes type. To start over, stop the server and move the `world` folder away.
 
+## Live or Free Play
+
+You choose what kind of server it is, under `[server]` in `config/dungeontrain-multiplayer-server.toml`:
+
+| Setting | Default | What |
+|---|---|---|
+| `playMode` | `LIVE` | `LIVE` or `FREE_PLAY`. Restart the server after changing it |
+| `kicksBeforeBan` | `3` | Live only. How many times a player is kicked for cheating before the next one is a ban. `0`: banned the first time. `-1`: never banned, only kicked |
+
+A server made before this setting existed is Live too. The server's log says which one it is at start.
+
+**Free Play:** everyone on the server is in Free Play. Cheats work and nobody is kicked. If you set it
+back to Live, each player is Ranked again from their next life. An easier gamerule set in the
+meantime marks that world for good, so start a new world then.
+
+**Live:** cheats are not allowed.
+
+| What happens | What a Live server does | Counts towards a ban |
+|---|---|---|
+| A player or an operator runs a cheat command, or turns on something that would put them in Free Play | Shows a warning first. If they cancel, nothing happens. If they continue, they are kicked and the cheat still does not happen | Yes |
+| A player joins with a known cheat mod | Kicks them and names the mod | Yes |
+| A player joins with a mod that is not approved, or their game sends no mod list | Kicks them and says why. They can come back once it is fixed, and carry on with the same run | No |
+| A player's model changes their size | Kicks them and says why | No |
+| The console, RCON or a command block runs a cheat command | Does not run it, and says so | No |
+| Another mod puts a player in creative or spectator | The switch does not happen | No |
+
+- Operators are warned and kicked like anyone else. Being an operator is not a kick, but an
+  operator's own life is still Free Play. `/kick`, `/ban`, `/whitelist` and the other
+  [commands that keep Ranked](#console-commands-that-keep-ranked) work in game with no warning.
+- A change that puts the whole server in Free Play (an easier gamerule, a changed balance setting, an
+  unapproved mod on the server) has nobody to kick. Everyone is in Free Play, as before, and while
+  that lasts a Live server kicks nobody. `/dungeontrain server status` says why.
+- Kicks are kept in `dungeontrain-live-kicks.json` in the server folder, so a restart or a new world
+  does not clear them.
+- A ban is an ordinary Minecraft ban. `/pardon <player>` lifts it, and their kicks start from 0 again.
+
+Three commands for the console, or an operator of level 3. They keep Ranked:
+
+| Command | What |
+|---|---|
+| `/dungeontrain server status` | The mode, the kicks before a ban, and why the server is in Free Play if it is |
+| `/dungeontrain server kicks` | Who has been kicked for cheating, and how often |
+| `/dungeontrain server kicks reset <player>` | Takes a player's kicks back. It does not lift a ban |
+
+Open to LAN and singleplayer have no mode. Nothing there changes.
+
 ## Friends can't hurt friends
 
 Everyone on a server is one party, so by default a player can't hurt, push, burn or slow another
@@ -113,6 +160,30 @@ hurts you.
 To allow it, set `friendlyFire = true` under `[server]` in `config/dungeontrain-multiplayer-server.toml`.
 The host of a LAN world has the same file and the same setting. With `friendlyFire = true`,
 `pvp=false` in `server.properties` still stops players hurting players.
+
+## Story language and political filter
+
+Lectern stories are the same for everyone on a server, so the server needs one language and one
+political filter for them. Both are under `[server]` in
+`config/dungeontrain-multiplayer-server.toml`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `storyLanguage` | empty | Empty: the language of the first player who joined the world. It is saved with the world and never changes by itself. Or write a code from the list below |
+| `politicalFilter` | `AUTO` | Whether lecterns leave out players' stories tagged as political. `AUTO`: on when the story language is Chinese, off otherwise. `ON` or `OFF`: always |
+
+Languages: `en_us`, `de_de`, `es_es`, `es_mx`, `fil_ph`, `fr_fr`, `id_id`, `it_it`, `ja_jp`, `ko_kr`,
+`ms_my`, `nl_nl`, `pl_pl`, `pt_br`, `pt_pt`, `ro_ro`, `ru_ru`, `th_th`, `uk_ua`, `vi_vn`, `zh_cn`, `zh_tw`.
+
+- **Set `storyLanguage` if strangers can join**, or the first visitor picks it for you.
+- A change needs no restart. Built-in stories follow within seconds, players' stories and books within a minute.
+  A lectern someone has already read keeps its page.
+- A code that is not in the list is ignored, as if the setting were empty, and the server log says so.
+- `storyLanguage` also decides which shared books the server downloads. Which of them a player finds in
+  a chest still follows that player's own language and filter.
+- Worlds from before this setting take the language of the first player to join after the update.
+
+Neither setting affects Ranked play. A world opened to LAN ignores both and follows its host.
 
 ## Server Test (every server, for now)
 
@@ -125,8 +196,8 @@ In a Server Test world:
 - Advancements, Ender Chest, Dungeon Chest, tribute rooms and perks are saved to a separate Server
   Test profile. They never mix with a player's Ranked or Free Play saves, in either direction.
 - Nothing is shared out: no books, photos or notes leave the server, and nothing goes to Discord.
-- Cheat commands and restricted items stay locked, exactly as in Ranked. Free Play still applies on
-  top if an operator is online or a cheat command runs.
+- Cheat commands and restricted items stay locked, exactly as in Ranked. [Live and Free
+  Play](#live-or-free-play) work already: a Live server warns, kicks and bans.
 - Bug reports (`/bug`) still work. Please send them; that is what the testing is for.
 
 You cannot turn it off, and there is no setting for it. The mark is saved in the world and is
@@ -159,7 +230,7 @@ lost connection, or being removed after 5 minutes away) leaves their body standi
 - A server restart rebuilds the train: bodies still standing count as safe, and returning players
   land at the front.
 
-No body is left in Free Play, on Peaceful, by a dead or spectating player, or by someone off the
+No body is left by a player a Live server kicked for their mods or their player model, in Free Play, on Peaceful, by a dead or spectating player, or by someone off the
 train (in a tribute room, for example). The same rules apply to guests on a world opened to LAN;
 the host leaving closes that world, so the host leaves no body.
 
@@ -172,20 +243,18 @@ Play** (they do not). On a dedicated server Free Play is decided **per player, p
 until that player dies and starts a new life, and it does not spread to the rest of the server.
 
 - **An operator's own life is Free Play** while they are an operator. Other players stay Ranked.
-- **A cheat command puts every life in progress at that moment in Free Play**, including players
-  who are offline mid-run. That is the same whether an operator, the console, RCON or a command
-  block ran it. Lives that start afterwards are Ranked.
+- **A cheat command does not run on a Live server.** A player is warned, then kicked; the console,
+  RCON and command blocks are refused. See [Live or Free Play](#live-or-free-play).
 - **A player's own mods count for that player only.** Each client reports its mods when it joins. A
-  cheat mod or an unapproved mod makes that one player Free Play for the rest of that life, even
-  if they come back without it. No report at all (after a 30 second wait) costs only until one
-  arrives.
+  cheat mod, an unapproved mod, or no report at all (after a 30 second wait) gets that player kicked
+  from a Live server. Their run stays Ranked, and they carry on with it once the mod is gone.
 - **Things that hold for the whole server** cover everyone while they hold: an unapproved mod on
   the server, a changed balance setting.
 - **An easier gamerule or server setting marks the world for good** (below). Only a new world is
   Ranked again.
 
-So for a Ranked server: **run it from its console** (or RCON), keep operators to people who do not
-mind their own runs being Free Play, and do not run cheat commands while people are playing.
+So for a Ranked server: leave it on **Live**, **run it from its console** (or RCON), and keep
+operators to people who do not mind their own runs being Free Play.
 
 `/dungeontrain debug fair-play`, from the console, lists every online player's state and why. It is
 read-only and keeps Ranked.
@@ -195,17 +264,17 @@ read-only and keeps Ranked.
 `stop`, `save-all`, `save-off`, `save-on`, `say`, `tellraw`, `title`, `kick`, `ban`, `ban-ip`,
 `banlist`, `pardon`, `pardon-ip`, `whitelist`, `list`, `seed`, `reload`, `difficulty`,
 `setidletimeout`, `perf`, `jfr`, `neoforge`, `spark`, `op`, `deop`, and Dungeon Backup's
-`dtbackup` / `dtrestore`.
+`dtbackup` / `dtrestore`. So do `/dungeontrain server` and its three commands.
 
-### Console commands that end Ranked
+### Commands a Live server refuses
 
 Anything else: `give`, `gamemode`, `tp`, `effect`, `gamerule`, `time`, `summon`, `kill` and so on,
-and the rest of `/dungeontrain` (`/dt`). From the console, RCON or a command block they run with no
-warning, and every life in progress at that moment is in Free Play.
+and the rest of `/dungeontrain` (`/dt`). To use them, set `playMode` to `FREE_PLAY` and restart.
+
+Gamerules already set in the world, and your config files, still count: an easier one ends Ranked as below.
 
 ### Other things that end Ranked
 
-- A player in creative or spectator (that player).
 - These gamerules, for the whole world and for good, even if you set them back: `keepInventory` on; `doMobSpawning`,
   `doPatrolSpawning`, `doWardenSpawning`, `doInsomnia`, `fallDamage`, `fireDamage`,
   `drowningDamage`, `freezeDamage` or `mobGriefing` off; `disableRaids` on.
@@ -226,6 +295,7 @@ A dedicated server reads these from `config/`:
 | File | What |
 |---|---|
 | `dungeontrain-server.toml` | Train, difficulty, books, shared carriages, the Discord and relay switches, intro |
+| `dungeontrain-multiplayer-server.toml` | How the server treats its players: [Live or Free Play](#live-or-free-play), kicks before a ban, internet, Adult or Kid, friendly fire, story language, political filter |
 | `dungeontrain-common.toml` | A few shared settings |
 
 The `dungeontrain-…-client.toml` files are for players' own games. A server ignores them.
@@ -274,7 +344,10 @@ pick the version your players are on.
 | Players are kicked for flying on the train | Set `allow-flight=true` and restart |
 | A player cannot join: `Incompatible client`, a mod or channel mismatch, or "registries with unknown keys" | They are on a different version, or missing a modpack mod. Several of the pack's mods must be on both sides (What Are They Up To, YDM's Weapon Master, Bookshelf, CreativeCore and Potion Level Fix among them), so Dungeon Train and its required mods alone are not enough. They should install the modpack at the server's version |
 | Players see a Server Test badge | Every server world is in [Server Test](#server-test-every-server-for-now) for now. Nothing to fix |
-| A player is in Free Play | They are an operator, a cheat command ran while they were online, their own mods are not approved, or a setting above was changed. Run `/dungeontrain debug fair-play` in the console to see why. A new life is Ranked again once the cause is gone; an easier gamerule or server setting is permanent for that world |
+| A player was kicked with "This is a Live server" | The message says why. See [Live or Free Play](#live-or-free-play) |
+| A player was banned by mistake | `/pardon <player>` in the console |
+| `This is a Live server, so … was not run` | The command is a cheat. To allow cheats, set `playMode` to `FREE_PLAY` and restart |
+| A player is in Free Play | They are an operator, the server is or was set to Free Play during their life, or a setting above was changed. Run `/dungeontrain debug fair-play` in the console to see why. A new life is Ranked again once the cause is gone; an easier gamerule or server setting is permanent for that world |
 | The server is not in the server list right after `Done` | Wait a few seconds; the first tick is long |
 
 Bug reports: `/bug` in game, or #bugs-feedback on the Dungeon Train Discord.

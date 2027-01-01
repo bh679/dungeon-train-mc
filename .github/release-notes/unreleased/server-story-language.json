@@ -1,0 +1,18 @@
+{
+  "id": "server-story-language",
+  "version": "0.3093.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "multiplayer",
+    "books"
+  ],
+  "title": "Servers can choose their story language",
+  "summary": "Server owners can now choose the language of the stories and shared books on their server, and whether political stories are left out. If they don't, the server keeps the language of the first player who joined.",
+  "highlights": [],
+  "pr": 4021,
+  "date": "2027-01-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}

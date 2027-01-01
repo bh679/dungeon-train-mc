@@ -3,6 +3,7 @@ package games.brennan.dungeontrain.command;
 import com.mojang.brigadier.CommandDispatcher;
 import games.brennan.dungeontrain.cheat.ActionReach;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
+import games.brennan.dungeontrain.cheat.LiveServer;
 import games.brennan.dungeontrain.cheat.RunIntegrity;
 import games.brennan.dungeontrain.event.CheatDetectionEvents;
 import games.brennan.dungeontrain.event.CustomContentPromptEvents;
@@ -78,6 +79,14 @@ public final class CustomContentCommand {
     /** Confirmed first by a player whose run still counts; a server console has nobody to ask. */
     private static int runOn(CommandSourceStack source) {
         ServerPlayer player = source.getPlayer();
+        if (LiveServer.isEnforcing() && EditorContentIntegrity.hasCustomContent()) {
+            if (player == null) {
+                source.sendFailure(Component.translatable("commands.dungeontrain.server.refused", "/customcontent on"));
+                return 0;
+            }
+            CheatDetectionEvents.askLive(player, "/customcontent on");
+            return 1;
+        }
         if (player == null || !EditorContentIntegrity.hasCustomContent()
                 || EditorContentIntegrity.isWorldFreePlay() || RunIntegrity.isCheated(player)) {
             return runSet(source, CustomContentChoice.ALLOW);
