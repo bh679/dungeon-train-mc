@@ -46,7 +46,14 @@ public final class NextRunNap {
      * The nap a New World pressed now would wake. {@code arrivedSavedAtMs}: when it was saved, if the Dungeon
      * Train server handed it over from another computer ({@code NapStore#arrived}); 0 for one saved here.
      */
-    public record Waiting(String slot, long arrivedSavedAtMs) {}
+    public record Waiting(String slot, long arrivedSavedAtMs, Friend friend) {}
+
+    /** Whose world a run was saved in, and when; null for the player's own. It wakes only there. */
+    public record Friend(String hostName, long savedAtMs) {
+        private static Friend of(NapSnapshot nap) {
+            return nap.guestOf() == null ? null : new Friend(nap.guestOf().hostName(), nap.savedAtEpochMs());
+        }
+    }
 
     /** {@link #waitingSlot} with where the nap came from. */
     public static Optional<Waiting> waiting(boolean creative) {
@@ -59,15 +66,26 @@ public final class NextRunNap {
             if (!store.hasFile(player, NapSlot.key(false, difficulty))
                 && !store.hasFile(player, NapSlot.key(true, difficulty))) return Optional.empty();
             String slot = slotFor(store, player, creative);
-            return store.loadChecked(player, slot)
-                .filter(loaded -> NapSlot.matches(slot, loaded.nap(), !loaded.tampered()))
-                .filter(loaded -> waits(loaded.nap(), player))
-                .map(loaded -> new Waiting(slot,
-                    store.arrived(player, slot, loaded.nap().napId()) ? loaded.nap().savedAtEpochMs() : 0L));
+            Optional<Waiting> own = inSlot(store, player, slot, creative);
+            if (own.isPresent() || creative) return own;
+            // A friend's world decides itself whether it is Free Play, so either kind can be waiting.
+            return inSlot(store, player, NapSlot.key(!NapSlot.isFreePlay(slot), difficulty), false)
+                .filter(w -> w.friend() != null);
         } catch (RuntimeException e) {
             LOGGER.warn("[DungeonTrain] Could not work out which nap the next run wakes; showing New World.", e);
             return Optional.empty();
         }
+    }
+
+    /** @param creative a creative world wakes only the player's own runs */
+    private static Optional<Waiting> inSlot(NapStore store, UUID player, String slot, boolean creative) {
+        return store.loadChecked(player, slot)
+            .filter(loaded -> NapSlot.matches(slot, loaded.nap(), !loaded.tampered()))
+            .filter(loaded -> waits(loaded.nap(), player))
+            .filter(loaded -> !creative || loaded.nap().guestOf() == null)
+            .map(loaded -> new Waiting(slot,
+                store.arrived(player, slot, loaded.nap().napId()) ? loaded.nap().savedAtEpochMs() : 0L,
+                Friend.of(loaded.nap())));
     }
 
     /**
@@ -123,7 +141,7 @@ public final class NextRunNap {
     }
 
     /** A nap whose life is already saved in a world that is still there wakes only there (crash recovery). */
-    private static boolean waits(NapSnapshot nap, UUID player) {
+    public static boolean waits(NapSnapshot nap, UUID player) {
         return NapBinding.waitsForNewWorld(nap, nap.bound() && NapBoundWorld.holdsLife(
             Minecraft.getInstance().getLevelSource().getBaseDir(), nap.wakeLevelId(), player));
     }

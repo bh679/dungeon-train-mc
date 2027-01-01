@@ -140,6 +140,11 @@ public final class LeftBodies extends SavedData {
         return standing.size();
     }
 
+    /** The entries of a world that is not open, or that was just saved. */
+    public static Map<UUID, Entry> read(java.nio.file.Path levelDir) {
+        return load(games.brennan.dungeontrain.data.SavedDataFile.read(levelDir, NAME).data()).snapshot();
+    }
+
     /** Package-private so the NBT round-trip can be tested without a live world save. */
     static LeftBodies load(CompoundTag tag) {
         Map<UUID, Entry> loaded = new HashMap<>();

@@ -70,6 +70,10 @@ public final class DungeonTrainNet {
                 games.brennan.dungeontrain.net.join.JoinAnswerPacket.STREAM_CODEC,
                 games.brennan.dungeontrain.net.join.JoinAnswerPacket::handle);
 
+        // LAN worlds: a guest's saved run, handed over as they log in (net/party).
+        registrar.configurationToClient(games.brennan.dungeontrain.net.party.RunAskPacket.TYPE, games.brennan.dungeontrain.net.party.RunAskPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RunAskPacket::handle);
+        registrar.configurationToServer(games.brennan.dungeontrain.net.party.RunOfferPacket.TYPE, games.brennan.dungeontrain.net.party.RunOfferPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RunOfferPacket::handle);
+
         // A player's server voucher for the relay, handed to a server that is not their own world.
         registrar.playToServer(ServerVoucherPacket.TYPE, ServerVoucherPacket.STREAM_CODEC, ServerVoucherPacket::handle);
 
@@ -387,6 +391,17 @@ public final class DungeonTrainNet {
         registrar.playToClient(NapSavedPacket.TYPE, NapSavedPacket.STREAM_CODEC, NapSavedPacket::handle);
         registrar.playToClient(NapBackupResultPacket.TYPE, NapBackupResultPacket.STREAM_CODEC, NapBackupResultPacket::handle);
         registrar.playToClient(NapWokePacket.TYPE, NapWokePacket.STREAM_CODEC, NapWokePacket::handle);
+
+        // Bed saves with friends on: the host's list and buttons, what guests are asked, and each guest's run.
+        registrar.playToClient(games.brennan.dungeontrain.net.party.PartyPromptPacket.TYPE, games.brennan.dungeontrain.net.party.PartyPromptPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.PartyPromptPacket::handle);
+        registrar.playToServer(games.brennan.dungeontrain.net.party.PartyActionPacket.TYPE, games.brennan.dungeontrain.net.party.PartyActionPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.PartyActionPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.net.party.PartyRequestPacket.TYPE, games.brennan.dungeontrain.net.party.PartyRequestPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.PartyRequestPacket::handle);
+        registrar.playToServer(games.brennan.dungeontrain.net.party.PartyAnswerPacket.TYPE, games.brennan.dungeontrain.net.party.PartyAnswerPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.PartyAnswerPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.net.party.LeftBehindPacket.TYPE, games.brennan.dungeontrain.net.party.LeftBehindPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.LeftBehindPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.net.party.RunPartPacket.TYPE, games.brennan.dungeontrain.net.party.RunPartPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RunPartPacket::handle);
+        registrar.playToServer(games.brennan.dungeontrain.net.party.RunStoredPacket.TYPE, games.brennan.dungeontrain.net.party.RunStoredPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RunStoredPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.net.party.RunConfirmedPacket.TYPE, games.brennan.dungeontrain.net.party.RunConfirmedPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RunConfirmedPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.net.party.RunWokePacket.TYPE, games.brennan.dungeontrain.net.party.RunWokePacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RunWokePacket::handle);
 
         // Pause-menu "Abandon This Run": client → server kill request, ending the run via the death screen.
         registrar.playToServer(AbandonRunPacket.TYPE, AbandonRunPacket.STREAM_CODEC, AbandonRunPacket::handle);

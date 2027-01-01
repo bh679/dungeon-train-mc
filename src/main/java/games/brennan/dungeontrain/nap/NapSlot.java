@@ -68,6 +68,16 @@ public final class NapSlot {
     }
 
     /**
+     * The slot a guest joining this world would save into, as far as the world decides it: what they already
+     * have waiting there would be in the way.
+     */
+    public static String forJoining(MinecraftServer server) {
+        boolean freePlay = RunIntegrity.isVisiblySessionFreePlay() || CheatModIntegrity.isSessionFreePlay()
+            || UnapprovedModIntegrity.isIdFreePlay();
+        return keyFor(freePlay, server.getWorldData().getDifficulty(), games.brennan.dungeontrain.cheat.OffRecordWorld.profile());
+    }
+
+    /**
      * The slot to wake from: {@code slot} ({@link #forNewWorld}), or when that holds nothing, the Free
      * Play one if an installed mod makes this session Free Play, which {@link #forNewWorld} does not
      * count. Without it a nap taken with such a mod is saved as Free Play and never wakes again.
@@ -91,6 +101,11 @@ public final class NapSlot {
      */
     static String whenEmpty(String slot, boolean modFreePlay) {
         return modFreePlay && slot.startsWith(SURVIVAL) ? FREE_PLAY + slot.substring(SURVIVAL.length()) : slot;
+    }
+
+    /** Whether {@code slot} is spelled like one: for a slot from the network, before it names a file. */
+    public static boolean isSlot(String slot) {
+        return slot.matches("[a-z_]+-[a-z_]+");
     }
 
     /** Whether {@code slot} is a Free Play one. */
