@@ -401,6 +401,10 @@ public final class DungeonTrainNet {
         registrar.playToClient(games.brennan.dungeontrain.net.party.RunPartPacket.TYPE, games.brennan.dungeontrain.net.party.RunPartPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RunPartPacket::handle);
         registrar.playToServer(games.brennan.dungeontrain.net.party.RunStoredPacket.TYPE, games.brennan.dungeontrain.net.party.RunStoredPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RunStoredPacket::handle);
         registrar.playToClient(games.brennan.dungeontrain.net.party.RunConfirmedPacket.TYPE, games.brennan.dungeontrain.net.party.RunConfirmedPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RunConfirmedPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.net.party.RestartPromptPacket.TYPE, games.brennan.dungeontrain.net.party.RestartPromptPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RestartPromptPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.net.party.RestartAskPacket.TYPE, games.brennan.dungeontrain.net.party.RestartAskPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RestartAskPacket::handle);
+        registrar.playToServer(games.brennan.dungeontrain.net.party.RestartActionPacket.TYPE, games.brennan.dungeontrain.net.party.RestartActionPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RestartActionPacket::handle);
+        registrar.playToClient(games.brennan.dungeontrain.net.party.NextTrainPacket.TYPE, games.brennan.dungeontrain.net.party.NextTrainPacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.NextTrainPacket::handle);
         registrar.playToClient(games.brennan.dungeontrain.net.party.RunWokePacket.TYPE, games.brennan.dungeontrain.net.party.RunWokePacket.STREAM_CODEC, games.brennan.dungeontrain.net.party.RunWokePacket::handle);
 
         // Pause-menu "Abandon This Run": client → server kill request, ending the run via the death screen.

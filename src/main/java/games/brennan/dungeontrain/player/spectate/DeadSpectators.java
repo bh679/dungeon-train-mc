@@ -139,6 +139,25 @@ public final class DeadSpectators {
         player.displayClientMessage(Component.translatable(FALLEN_KEY), true);
     }
 
+    /**
+     * Make {@code player} a dead spectator with nobody to watch: the whole party is dead and its host is
+     * choosing what comes next ({@code player/restart/PartyRestart}). They wait where they died, which keeps
+     * the train there.
+     */
+    public static void waitForParty(ServerPlayer player) {
+        player.setData(ModDataAttachments.DEAD_SPECTATOR.get(), Boolean.TRUE);
+        if (player.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) player.setGameMode(GameType.SPECTATOR);
+        if (player.isPassenger()) player.stopRiding();
+        player.getLastDeathLocation().ifPresent(died -> {
+            ServerLevel level = player.server.getLevel(died.dimension());
+            if (level == null) return;
+            double y = Math.max(level.getMinBuildHeight(), died.pos().getY());
+            player.teleportTo(level, died.pos().getX() + 0.5, y, died.pos().getZ() + 0.5, player.getYRot(), player.getXRot());
+        });
+        player.resetFallDistance();
+        player.setCamera(player);
+    }
+
     /** Put a dead spectator back on {@code target}: beside them, camera on them. */
     public static void watch(ServerPlayer player, Entity target) {
         if (player.isPassenger()) player.stopRiding();

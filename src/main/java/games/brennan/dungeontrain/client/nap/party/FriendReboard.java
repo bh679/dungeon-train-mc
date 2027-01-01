@@ -49,7 +49,7 @@ public final class FriendReboard {
     }
 
     /** Minecraft's own reasons for a join nobody answered, as opposed to a world that turned the player away. Pure. */
-    static boolean isNoAnswer(Component reason) {
+    public static boolean isNoAnswer(Component reason) {
         return reason.getContents() instanceof TranslatableContents said && NO_ANSWER.contains(said.getKey());
     }
 
@@ -85,7 +85,7 @@ public final class FriendReboard {
         }));
     }
 
-    private static void join(Minecraft mc, String address, String hostName) {
+    public static void join(Minecraft mc, String address, String hostName) {
         ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
             new ServerData(hostName, address, LanRunFinder.isEssential(address) ? ServerData.Type.OTHER
                 : ServerData.Type.LAN), false, null);

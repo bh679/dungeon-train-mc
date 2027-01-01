@@ -23,25 +23,28 @@ import java.util.stream.Collectors;
  *
  * <p>Answers stay listed until the host asks again or that player gets ready. A yes counts once: asking again
  * clears it.</p>
+ *
+ * <p>{@code player/restart/PartyRestart} holds its own vote by the same rules: there "ready" is a dead player
+ * back from their death, and the question is about leaving the tribute room.</p>
  */
-record PartyVote(Phase phase, Map<UUID, Ask> asks) {
+public record PartyVote(Phase phase, Map<UUID, Ask> asks) {
 
-    static final int ANSWER_TICKS = 20 * 120;
+    public static final int ANSWER_TICKS = 20 * 120;
 
-    enum Phase { START, SLEEP_REQUESTED, WAITING }
+    public enum Phase { START, SLEEP_REQUESTED, WAITING }
 
     /** @param deadline the tick at which no answer becomes a yes; only for {@link Answer#ASKED} */
-    record Ask(Answer answer, int deadline) {
+    public record Ask(Answer answer, int deadline) {
         static Ask of(Answer answer) {
             return new Ask(answer, 0);
         }
     }
 
-    PartyVote {
+    public PartyVote {
         asks = Map.copyOf(asks);
     }
 
-    static PartyVote start() {
+    public static PartyVote start() {
         return new PartyVote(Phase.START, Map.of());
     }
 
@@ -55,12 +58,12 @@ record PartyVote(Phase phase, Map<UUID, Ask> asks) {
         };
     }
 
-    Answer answerOf(UUID player) {
+    public Answer answerOf(UUID player) {
         Ask ask = asks.get(player);
         return ask == null ? Answer.NONE : ask.answer();
     }
 
-    int secondsLeft(UUID player, int now) {
+    public int secondsLeft(UUID player, int now) {
         Ask ask = asks.get(player);
         return ask == null || ask.answer() != Answer.ASKED ? 0 : Math.max(0, (ask.deadline() - now + 19) / 20);
     }
@@ -73,18 +76,18 @@ record PartyVote(Phase phase, Map<UUID, Ask> asks) {
     }
 
     /** Main Menu & Kill: everyone who isn't ready is asked, whatever they said before. */
-    PartyVote askAll(Map<UUID, Boolean> ready, int now) {
+    public PartyVote askAll(Map<UUID, Boolean> ready, int now) {
         Map<UUID, Ask> next = new HashMap<>();
         for (UUID player : notReady(ready)) next.put(player, new Ask(Answer.ASKED, now + ANSWER_TICKS));
         return new PartyVote(Phase.WAITING, next);
     }
 
-    PartyVote cancel() {
+    public PartyVote cancel() {
         return phase == Phase.WAITING ? new PartyVote(Phase.SLEEP_REQUESTED, withoutOpen()) : this;
     }
 
     /** An answer from {@code player}; ignored unless one is owed. A no ends the request. */
-    PartyVote answer(UUID player, boolean yes) {
+    public PartyVote answer(UUID player, boolean yes) {
         if (phase != Phase.WAITING || answerOf(player) != Answer.ASKED) return this;
         Map<UUID, Ask> next = new HashMap<>(yes ? asks : withoutOpen());
         next.put(player, Ask.of(yes ? Answer.YES : Answer.NO));
@@ -95,7 +98,7 @@ record PartyVote(Phase phase, Map<UUID, Ask> asks) {
      * One tick on: whoever is ready now needs no answer, whoever stopped being ready while the host waits is
      * asked with their own two minutes, and time running out is a yes. Players no longer here are forgotten.
      */
-    PartyVote tick(Map<UUID, Boolean> ready, int now) {
+    public PartyVote tick(Map<UUID, Boolean> ready, int now) {
         Map<UUID, Ask> next = new HashMap<>();
         for (UUID player : notReady(ready)) {
             Ask ask = asks.get(player);
@@ -110,11 +113,11 @@ record PartyVote(Phase phase, Map<UUID, Ask> asks) {
     }
 
     /** The host is waiting and there is nobody left to wait for. */
-    boolean goesAhead(Map<UUID, Boolean> ready) {
+    public boolean goesAhead(Map<UUID, Boolean> ready) {
         return phase == Phase.WAITING && notReady(ready).stream().allMatch(p -> answerOf(p) == Answer.YES);
     }
 
-    static Set<UUID> notReady(Map<UUID, Boolean> ready) {
+    public static Set<UUID> notReady(Map<UUID, Boolean> ready) {
         return ready.entrySet().stream().filter(e -> !e.getValue()).map(Map.Entry::getKey)
             .collect(Collectors.toUnmodifiableSet());
     }

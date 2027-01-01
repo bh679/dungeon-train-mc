@@ -70,7 +70,12 @@ public sealed interface NapParty permits NapParty.Host, NapParty.Guest {
 
         /** A run nobody has joined yet. */
         public static Host begin() {
-            return new Host(UUID.randomUUID(), RunSignature.newKey(), Set.of(), Map.of(), Set.of(), 0);
+            return begin(UUID.randomUUID());
+        }
+
+        /** As above, under an id already promised to the guests who will follow. */
+        public static Host begin(UUID runId) {
+            return new Host(runId, RunSignature.newKey(), Set.of(), Map.of(), Set.of(), 0);
         }
 
         /** {@code run} is kept here for {@code player} until their own game has it, or they come back. */

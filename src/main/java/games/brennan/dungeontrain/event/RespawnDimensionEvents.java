@@ -6,6 +6,7 @@ import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
 import games.brennan.dungeontrain.net.SpawnDeckHoldPacket;
 import games.brennan.dungeontrain.player.leave.RejoinPlacement;
+import games.brennan.dungeontrain.player.restart.PartyRestart;
 import games.brennan.dungeontrain.player.spectate.DeadSpectators;
 import games.brennan.dungeontrain.train.TrainCarriageAppender;
 import games.brennan.dungeontrain.train.Trains;
@@ -174,7 +175,8 @@ public final class RespawnDimensionEvents {
     /**
      * A death on a shared world ({@link DeadSpectatorEvents#applies}): the player comes back watching
      * the living players; or, the party having returned while they were away, lands beside it; or,
-     * nobody being alive, lands on the rolled dimension's train and the whole party returns with them.
+     * nobody being alive, waits for the host to choose ({@link PartyRestart}) or, where no host can be
+     * asked, lands on the rolled dimension's train and the whole party returns with them.
      * Always on a train, never left at vanilla's spot. False when the world is not shared.
      */
     private static boolean returnOnSharedWorld(
@@ -184,7 +186,13 @@ public final class RespawnDimensionEvents {
         // a same-dimension teleport moves the dead body and leaves the new player at vanilla's spot.
         if (player.connection != null) player.connection.player = player;
         boolean wasWatching = DeadSpectators.is(player);
-        if (!DeadSpectatorEvents.takeReturning(player) && DeadSpectatorEvents.spectateOnReturn(player)) return true;
+        boolean returning = DeadSpectatorEvents.takeReturning(player);
+        if (!returning && DeadSpectatorEvents.spectateOnReturn(player)) return true;
+        if (!returning && PartyRestart.canAsk(server)) {
+            LOGGER.info("[DungeonTrain] {}: nobody else alive, {} waits for the host to choose", why, player.getName().getString());
+            DeadSpectators.waitForParty(player);
+            return true;
+        }
         if (wasWatching) DeadSpectators.end(player);
 
         Entity alive = DeadSpectators.nearest(player, DeadSpectators.watchable(server, player));

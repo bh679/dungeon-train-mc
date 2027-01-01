@@ -1,6 +1,7 @@
 package games.brennan.dungeontrain.client.nap.party;
 
 import games.brennan.dungeontrain.client.ClientLanguage;
+import games.brennan.dungeontrain.client.party.PartyRows;
 import games.brennan.dungeontrain.nap.party.PartyRow;
 import games.brennan.dungeontrain.nap.party.PartyRow.Answer;
 import games.brennan.dungeontrain.nap.party.PartyRow.State;
@@ -13,12 +14,7 @@ import games.brennan.dungeontrain.net.party.PartyPromptPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -39,9 +35,9 @@ final class PartyPromptScreen extends Screen {
 
     private static final int WHITE = 0xFFFFFFFF, OK = 0xFF6FE36F, RISK = 0xFFFFC857, BAD = 0xFFFF6B6B, BLUE = 0xFF8CC4FF,
         GREY = 0xFFA0A0A0;
-    private static final int ROW = 0xFF1B1B1F, ROW_EDGE = 0xFF38383E, ROW_DIE = 0xFF7A0F0F, ROW_DIE_EDGE = 0xFFFF5555,
+    private static final int ROW_DIE = 0xFF7A0F0F, ROW_DIE_EDGE = 0xFFFF5555,
         ROW_CALL = 0xFF123F78, ROW_CALL_EDGE = 0xFF5AA9FF;
-    private static final int ROW_W = 360, ROW_H = 18, ROW_GAP = 2, FACE = 12, PAD = 5;
+    private static final int ROW_W = PartyRows.ROW_W, ROW_H = PartyRows.ROW_H, ROW_GAP = PartyRows.ROW_GAP;
     private static final int LINE = 11, SECTION = 10, MESSAGE_LINES = 2;
     private static final int BUTTON_W = 150, BUTTON_H = 20, BUTTON_GAP = 8;
     private static final long FADE_MS = 1000L;
@@ -177,35 +173,16 @@ final class PartyPromptScreen extends Screen {
     }
 
     private void renderRow(GuiGraphics g, PartyRow row, int y, boolean die, boolean call) {
-        int w = Math.min(ROW_W, this.width - 20);
-        int x = (this.width - w) / 2;
         boolean about = !row.state().ready();
         boolean dies = die && about;
         boolean called = call && about;
-        g.fill(x, y, x + w, y + ROW_H, dies ? ROW_DIE_EDGE : called ? ROW_CALL_EDGE : ROW_EDGE);
-        g.fill(x + 1, y + 1, x + w - 1, y + ROW_H - 1, dies ? ROW_DIE : called ? ROW_CALL : ROW);
-        PlayerFaceRenderer.draw(g, skin(row), x + PAD, y + (ROW_H - FACE) / 2, FACE);
-        int textY = y + (ROW_H - this.font.lineHeight) / 2 + 1;
-
         Component state = dies ? Component.literal("\u2620 ").append(PartyText.of("will_die"))
             : called ? PartyText.of("will_be_asked") : PartyText.of(stateKey(row));
         int stateColour = dies || called ? WHITE : row.state() == State.DEAD ? GREY : about ? RISK : OK;
-        int right = x + w - PAD - this.font.width(state);
-        g.drawString(this.font, state, right, textY, stateColour);
-
-        Component tag = about ? tag(row) : null;
-        if (tag != null) {
-            int tagW = this.font.width(tag) + 6;
-            int tagX = right - 6 - tagW;
-            int colour = dies || called ? WHITE : tagColour(row.answer());
-            g.renderOutline(tagX, y + 3, tagW, ROW_H - 6, colour);
-            g.drawString(this.font, tag, tagX + 3, textY, colour);
-            right = tagX;
-        }
-        int nameX = x + PAD + FACE + PAD;
-        Component name = name(row).copy().withStyle(s -> s.withStrikethrough(dies));
-        List<FormattedCharSequence> fit = this.font.split(name, Math.max(20, right - 6 - nameX));
-        if (!fit.isEmpty()) g.drawString(this.font, fit.get(0), nameX, textY, WHITE);
+        PartyRows.draw(g, this.font, this.width, y, new PartyRows.Row(row.id(),
+                name(row).copy().withStyle(s -> s.withStrikethrough(dies)), state, stateColour,
+                about ? tag(row) : null, dies || called ? WHITE : tagColour(row.answer())),
+            dies ? ROW_DIE : called ? ROW_CALL : PartyRows.FILL, dies ? ROW_DIE_EDGE : called ? ROW_CALL_EDGE : PartyRows.EDGE);
     }
 
     private static String stateKey(PartyRow row) {
@@ -235,12 +212,6 @@ final class PartyPromptScreen extends Screen {
     private Component name(PartyRow row) {
         if (row.state() == State.JOINING) return PartyText.of("someone");
         return row.self() ? PartyText.of("you_row", row.name()) : Component.literal(row.name());
-    }
-
-    private PlayerSkin skin(PartyRow row) {
-        ClientPacketListener connection = this.minecraft == null ? null : this.minecraft.getConnection();
-        PlayerInfo info = connection == null ? null : connection.getPlayerInfo(row.id());
-        return info == null ? DefaultPlayerSkin.get(row.id()) : info.getSkin();
     }
 
     // ------------------------------------------------------------------ the message under the list
