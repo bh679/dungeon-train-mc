@@ -187,7 +187,7 @@ public final class NapBedEvents {
         switch (outcome) {
             case OFFERED -> event.setProblem(Player.BedSleepingProblem.OTHER_PROBLEM);
             case MONSTERS -> event.setProblem(Player.BedSleepingProblem.NOT_SAFE);
-            case GUESTS -> {
+            case FRIENDS_RUN -> {
                 event.setProblem(Player.BedSleepingProblem.OTHER_PROBLEM);
                 NapService.tellRefusal(player, outcome);
             }

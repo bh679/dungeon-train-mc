@@ -375,8 +375,8 @@ public final class RunWorldCleanup {
      * screen's delete and a nap follow ({@link games.brennan.dungeontrain.nap.NapGuests}).
      */
     private static boolean holdsOthers(Minecraft mc, Path world) {
-        boolean others = games.brennan.dungeontrain.nap.NapGuests.othersSaved(
-                world.resolve("playerdata"), mc.getGameProfile().getId());
+        boolean others = games.brennan.dungeontrain.nap.NapGuests.othersSavedIn(
+                world, mc.getGameProfile().getId());
         if (others) LOGGER.info("RunWorldCleanup: dead-run world '{}' holds other players; keeping it.", world.getFileName());
         return others;
     }

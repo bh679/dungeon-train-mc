@@ -8,6 +8,10 @@ import games.brennan.dungeontrain.worldgen.ReverseSlide;
 import games.brennan.dungeontrain.worldgen.WorldGenCycle;
 import games.brennan.dungeontrain.difficulty.DifficultyOffset;
 import games.brennan.dungeontrain.market.MarketHandOver;
+import games.brennan.dungeontrain.nap.party.GuestArrivals;
+import games.brennan.dungeontrain.nap.party.LanRun;
+import games.brennan.dungeontrain.nap.party.NapParty;
+import games.brennan.dungeontrain.nap.party.PartyRunData;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.trainperks.TimedPotAppleState;
 import games.brennan.dungeontrain.player.PlayerRunState;
@@ -63,7 +67,8 @@ public final class NapWake {
         "SpawnX", "SpawnY", "SpawnZ", "SpawnDimension", "SpawnAngle", "SpawnForced",
         "SleepingX", "SleepingY", "SleepingZ");
 
-    private record Plan(UUID owner, String slot, NapSnapshot nap, boolean tampered) {}
+    /** {@code guest}: a LAN guest's run, kept by their own game rather than in this computer's store. */
+    private record Plan(UUID owner, String slot, NapSnapshot nap, boolean tampered, boolean guest) {}
 
     /** The nap this server start will wake, if any. Server thread. */
     private static Plan planned;
@@ -111,6 +116,8 @@ public final class NapWake {
         boolean tampered = loaded.map(NapStore.Loaded::tampered).orElse(false);
         if (nap.isEmpty() && store.hasFile(uuid, slot)) NOT_WOKEN.add(uuid); // refused and kept: say so
         if (nap.isEmpty() || nap.get().levelId().equals(here)) return;
+        // Saved in a friend's world: it wakes only there (party/GuestArrivals).
+        if (nap.get().guestOf() != null) return;
         // A tampered nap now reads as Free Play wherever it sat, so only its difficulty is held to the slot.
         if (!NapSlot.matches(slot, nap.get(), !tampered)) {
             NOT_WOKEN.add(uuid);
@@ -189,7 +196,11 @@ public final class NapWake {
             TAMPERED_WAKE.put(owner, ProfileIntegrity.markTampered(owner, "The rest file " + slot));
         }
         NapSnapshot nap = napped.withX(wakeX(server, napped));
-        planned = new Plan(owner, slot, nap, tampered);
+        planned = new Plan(owner, slot, nap, tampered, false);
+        if (nap.party() instanceof NapParty.Host host) {
+            PartyRunData.get(server).adopt(host);
+            if (host.opensToLan()) LanRun.openToLan(host.port());
+        }
         RunRestore.raiseWorldProgress(server.overworld(), nap.worldDepth());
         carryDifficultyOffset(server, nap);
         carryPreviousLife(server, owner, nap);
@@ -283,7 +294,7 @@ public final class NapWake {
     /** The tag to load {@code player} from, when this login wakes the planned nap. */
     public static Optional<CompoundTag> tagFor(MinecraftServer server, ServerPlayer player) {
         Plan plan = planned;
-        if (plan == null || !plan.owner().equals(player.getUUID())) return Optional.empty();
+        if (plan == null || !plan.owner().equals(player.getUUID())) return guestTagFor(server, player);
         planned = null;
         // Used up once the player has finished loading in (finishLoading), not here: a load that dies
         // part way keeps the nap for the next run.
@@ -297,6 +308,19 @@ public final class NapWake {
         LOGGER.info("[DungeonTrain] Waking nap {} for {} (nap save #{} this life)", plan.nap().napId(),
             player.getName().getString(), PlayerRunState.napSavesIn(plan.nap().runExtras()));
         return Optional.of(loadableTag(plan.nap().player(), server));
+    }
+
+    /** As {@link #tagFor} for a LAN guest back with the run they saved. No X to land at: they join their party. */
+    private static Optional<CompoundTag> guestTagFor(MinecraftServer server, ServerPlayer player) {
+        return GuestArrivals.take(server, player.getUUID()).map(nap -> {
+            UUID id = player.getUUID();
+            LOADING.put(id, new Plan(id, "", nap, false, true));
+            NarrativeProgressData.get(server.overworld()).markStartingBookReceived(id);
+            NapWakeGrace.open(id);
+            WOKEN.put(id, nap);
+            LOGGER.info("[DungeonTrain] Waking LAN run {} for {}", nap.napId(), player.getName().getString());
+            return loadableTag(nap.player(), server);
+        });
     }
 
     /**
@@ -350,12 +374,30 @@ public final class NapWake {
         UUID id = player.getUUID();
         Plan plan = LOADING.get(id);
         if (plan == null) return;
+        if (plan.guest()) {
+            finishGuest(player, plan);
+            return;
+        }
         if (useUp(NapStore.local(), plan.owner(), plan.slot(), plan.nap(), () -> NapWakeSave.now(player), NapWakeReports::woke)) {
             LOADING.remove(id);
             RETRY_AT.remove(id);
         } else {
             RETRY_AT.put(id, player.tickCount + SAVE_RETRY_TICKS);
         }
+    }
+
+    /** A guest's life is saved into this world with its run marked used, then their game lets go of its copy. */
+    private static void finishGuest(ServerPlayer player, Plan plan) {
+        UUID id = player.getUUID();
+        GuestArrivals.woke(player, plan.nap());
+        if (!NapWakeSave.now(player)) {
+            RETRY_AT.put(id, player.tickCount + SAVE_RETRY_TICKS);
+            return;
+        }
+        LOADING.remove(id);
+        RETRY_AT.remove(id);
+        GuestArrivals.letGo(player, plan.nap().napId());
+        LOGGER.info("[DungeonTrain] LAN run {} loaded in and saved here", plan.nap().napId());
     }
 
     /** Ticks between tries at saving a woken player whose save failed. */
@@ -455,7 +497,7 @@ public final class NapWake {
      * before anyone logs in, so vanilla loads them at login as already earned (no toasts) and the
      * stories carry on where they were.
      */
-    private static void carryPreviousLife(MinecraftServer server, UUID owner, NapSnapshot nap) {
+    public static void carryPreviousLife(MinecraftServer server, UUID owner, NapSnapshot nap) {
         writePlayerFile(server, LevelResource.PLAYER_ADVANCEMENTS_DIR, owner, nap.advancementsJson());
         writePlayerFile(server, LevelResource.PLAYER_STATS_DIR, owner, nap.statsJson());
         PlayerMobLifeBridge.restoreLife(server.overworld(), owner, nap.echoLife());

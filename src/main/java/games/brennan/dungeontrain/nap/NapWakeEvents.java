@@ -69,11 +69,14 @@ public final class NapWakeEvents {
             // the player tag; carry it so a nap can never clean a run. For good, even when this session is
             // Free Play already: that may be for a reason that goes away again (custom content, a mod).
             if (nap.cheated() && !RunIntegrity.isPermanentlyCheated(player)) {
-                RunIntegrity.markCheated(player, Component.translatable("gui.dungeontrain.nap.free_play_cause"));
+                Component cause = Component.translatable("gui.dungeontrain.nap.free_play_cause");
+                // A guest's own Free Play stays theirs: it must not end the host's Ranked run.
+                if (nap.guestOf() != null) RunIntegrity.markOwnAction(player, cause, false);
+                else RunIntegrity.markCheated(player, cause);
             }
             if (nap.direction() < 0) TURNING.add(player.getUUID());
             // The ride photos the client kept from before the nap come back into its gallery.
-            DungeonTrainNet.sendTo(player, new NapWokePacket(nap.levelId()));
+            DungeonTrainNet.sendTo(player, new NapWokePacket(nap.photoKey()));
             // Carried photos get their pictures back first; a camera shot whose picture still didn't
             // come (a nap saved before photos were carried) would only show as "photo lost".
             int dropped = CarriedPhotos.dropLostRunFrames(player);

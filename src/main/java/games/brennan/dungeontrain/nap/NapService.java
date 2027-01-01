@@ -15,7 +15,12 @@ import games.brennan.dungeontrain.event.RunStatsEvents;
 import games.brennan.dungeontrain.market.MarketService;
 import games.brennan.dungeontrain.narrative.NarrativeProgressData;
 import games.brennan.dungeontrain.trainperks.TimedPotAppleState;
+import games.brennan.dungeontrain.nap.party.AwayRuns;
+import games.brennan.dungeontrain.nap.party.GuestHandOver;
+import games.brennan.dungeontrain.nap.party.PartyRunData;
+import games.brennan.dungeontrain.nap.party.PartySave;
 import games.brennan.dungeontrain.net.DungeonTrainNet;
+import games.brennan.dungeontrain.player.SharedRun;
 import games.brennan.dungeontrain.net.NapBackupResultPacket;
 import games.brennan.dungeontrain.net.NapSavedPacket;
 import games.brennan.dungeontrain.net.ShowNapPromptPacket;
@@ -81,8 +86,15 @@ public final class NapService {
         NONE,
         /** A spot that works, but monsters are nearby: vanilla's "monsters nearby" refusal. */
         MONSTERS,
-        /** Another player (a LAN guest who left) is saved in this world; a nap would delete them with it. */
-        GUESTS
+        /** The slot this run would be saved in holds one from a friend's world. */
+        FRIENDS_RUN
+    }
+
+    /** Whether the save would replace a run {@code host} has waiting in a friend's world. */
+    private static boolean savedElsewhere(ServerPlayer host) {
+        String slot = NapSlot.keyFor(RunIntegrity.isCheated(host), host.serverLevel().getDifficulty(),
+            games.brennan.dungeontrain.cheat.OffRecordWorld.profile());
+        return NapStore.local().load(host.getUUID(), slot).filter(nap -> nap.guestOf() != null).isPresent();
     }
 
     /** Ask {@code player} about a nap at the bed or anchor at {@code spot}, if it and the run allow one. */
@@ -91,7 +103,14 @@ public final class NapService {
         if (!NapEligibility.runAllowsNap(player) || levelIdOf(server) == null) return Outcome.NONE;
         if (!NapEligibility.spotWorks(player.serverLevel(), spot)) return Outcome.NONE;
         if (NapEligibility.restBlocked(player, spot)) return Outcome.MONSTERS;
-        if (NapGuests.othersSaved(player.getServer(), player.getUUID())) return Outcome.GUESTS;
+        boolean owner = server.isSingleplayerOwner(player.getGameProfile());
+        if (owner && SharedRun.othersHere(server)) {
+            PartySave.open(player, spot, night);
+            return Outcome.OFFERED;
+        }
+        // The host is asking everyone to get to a bed: this is that, not a save of their own.
+        if (!owner && PartySave.guestRests(player, spot)) return Outcome.OFFERED;
+        if (owner && savedElsewhere(player)) return Outcome.FRIENDS_RUN;
         Offer offer = new Offer(spot.immutable(), night);
         OFFERS.put(player.getUUID(), offer);
         LOGGER.info("[DungeonTrain] Nap offered to {} ({}) at {}", player.getName().getString(),
@@ -127,9 +146,9 @@ public final class NapService {
         });
     }
 
-    /** The line for a world holding another player, or null for any other outcome. */
+    /** The line for a run waiting in a friend's world, or null for any other outcome. */
     public static Component refusalMessage(Outcome outcome) {
-        return outcome == Outcome.GUESTS ? Component.translatable("chat.dungeontrain.nap.guests") : null;
+        return outcome == Outcome.FRIENDS_RUN ? Component.translatable("chat.dungeontrain.nap.friends_run") : null;
     }
 
     /** Tells {@code player} why a spot offers no nap, as a short action-bar line; most outcomes say nothing. */
@@ -165,22 +184,38 @@ public final class NapService {
             player.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
             return;
         }
-        if (NapGuests.othersSaved(player.getServer(), player.getUUID())) {
-            refuse(player, "another player is saved in this world");
+        if (!player.getServer().isSingleplayerOwner(player.getGameProfile())) {
+            String failure = GuestHandOver.begin(player, offer.bedPos(), true);
+            if (failure != null) refuse(player, failure);
             return;
         }
         if (NapGuests.othersConnected(player.getServer())) {
             refuse(player, "another player is connecting");
             return;
         }
-        String failure = save(player, levelId, offer.bedPos());
+        saveAndLeave(player, levelId, offer.bedPos());
+    }
+
+    /** The host's half of a save with others on ({@link PartySave}): their guests are saved and gone. False when it failed. */
+    public static boolean saveParty(ServerPlayer host, BlockPos spot) {
+        String levelId = levelIdOf(host.getServer());
+        if (levelId == null) {
+            refuse(host, "not a generated run world");
+            return false;
+        }
+        return saveAndLeave(host, levelId, spot);
+    }
+
+    private static boolean saveAndLeave(ServerPlayer player, String levelId, BlockPos spot) {
+        String failure = save(player, levelId, spot);
         if (failure != null) {
             refuse(player, failure);
-            return;
+            return false;
         }
         sendSurveyQuestions(player);
         sendLifetimeStats(player);
         DungeonTrainNet.sendTo(player, new NapSavedPacket(levelId));
+        return true;
     }
 
     /**
@@ -191,7 +226,14 @@ public final class NapService {
         // The nap carries the player off in a file of its own, so their Dungeon Chest is written first.
         if (!DungeonChestCommit.now(player)) return "the player could not be saved";
         NapSnapshot captured = capture(player, levelId, spot);
-        NapSnapshot nap = captured.withMarket(MarketService.handOver(player));
+        NapSnapshot withParty;
+        try {
+            withParty = withParty(player, levelId, captured);
+        } catch (IOException e) {
+            LOGGER.warn("[DungeonTrain] Nap for {}: another player's run could not be kept", player.getName().getString(), e);
+            return "another player's run could not be kept";
+        }
+        NapSnapshot nap = withParty.withMarket(MarketService.handOver(player));
         try {
             String slot = NapSlot.keyFor(nap.cheated(), player.serverLevel().getDifficulty(), games.brennan.dungeontrain.cheat.OffRecordWorld.profile());
             NapStore.local().save(player.getUUID(), slot, nap, NapBackupUpload.onSaved(
@@ -202,6 +244,7 @@ public final class NapService {
             MarketService.takeBack();
             return "save failed";
         }
+        PartySave.closeWorld();
         LOGGER.info("[DungeonTrain] Nap {} saved for {}: save=#{} x={} carriage={} band={} direction={} cheated={}",
             nap.napId(), player.getName().getString(), PlayerRunState.napSavesIn(nap.runExtras()),
             Math.round(nap.x()), nap.carriage(), nap.band(), nap.direction(), nap.cheated());
@@ -209,10 +252,29 @@ public final class NapService {
     }
 
     /**
+     * {@code nap} carrying the shared run it belongs to, with the runs of everyone who is not here kept in it
+     * ({@link AwayRuns}): the world is thrown away after this. Unchanged for a run nobody ever joined.
+     */
+    private static NapSnapshot withParty(ServerPlayer host, String levelId, NapSnapshot nap) throws IOException {
+        MinecraftServer server = host.getServer();
+        PartyRunData data = PartyRunData.get(server);
+        if (!data.shared() && !NapGuests.othersSaved(server, host.getUUID())) return nap;
+        data.markShared();
+        server.overworld().getDataStorage().save(); // what the files are read for below
+        java.util.Set<UUID> online = server.getPlayerList().getPlayers().stream().map(ServerPlayer::getUUID)
+            .collect(java.util.stream.Collectors.toSet());
+        AwayRuns.World world = new AwayRuns.World(server.getWorldPath(LevelResource.ROOT).normalize(), levelId,
+            host.getUUID(), host.getGameProfile().getName(), modVersion(), WorldGenCycle.fromConfig(), nap.x(),
+            System.currentTimeMillis());
+        return nap.withParty(AwayRuns.collect(world, data.host(), online)
+            .withPort(server.isPublished() ? Math.max(0, server.getPort()) : 0));
+    }
+
+    /**
      * A bed save without the bed, for the host alone on a shared world who has been idle too long
      * ({@code event/MultiplayerAfk}). Every rule a bed has still applies: a run that allows a nap, the
      * player on the train, no hostile mob nearby (the stricter anchor test, since no band is ruled
-     * out by a bed that would explode), and nobody else saved in or joining this world. Returns the
+     * out by a bed that would explode), and nobody else joining this world. Returns the
      * world's id once the nap is saved, or null when a bed would have refused; the caller then only
      * saves and closes the world.
      */
@@ -223,7 +285,6 @@ public final class NapService {
         String refusal = afkRefusal(levelId != null, NapEligibility.runAllowsNap(player),
             () -> NapEligibility.playerOnTrain(player),
             () -> NapEligibility.hostilesNearby(player, spot),
-            () -> NapGuests.othersSaved(server, player.getUUID()),
             () -> NapGuests.othersConnected(server));
         if (refusal == null) refusal = save(player, levelId, spot);
         if (refusal != null) {
@@ -237,13 +298,11 @@ public final class NapService {
     /** Why an AFK bed save is refused, or null when it may go ahead. Checked in a bed's own order. */
     static String afkRefusal(boolean generatedWorld, boolean runAllows, java.util.function.BooleanSupplier onTrain,
                              java.util.function.BooleanSupplier hostilesNearby,
-                             java.util.function.BooleanSupplier othersSaved,
                              java.util.function.BooleanSupplier othersConnected) {
         if (!generatedWorld) return "not a generated run world";
         if (!runAllows) return "the run does not allow a nap";
         if (!onTrain.getAsBoolean()) return "not on the train";
         if (hostilesNearby.getAsBoolean()) return "hostile mobs nearby";
-        if (othersSaved.getAsBoolean()) return "another player is saved in this world";
         if (othersConnected.getAsBoolean()) return "another player is connecting";
         return null;
     }
@@ -284,7 +343,7 @@ public final class NapService {
         }
     }
 
-    static NapSnapshot capture(ServerPlayer player, String levelId, BlockPos bedPos) {
+    public static NapSnapshot capture(ServerPlayer player, String levelId, BlockPos bedPos) {
         MinecraftServer server = player.getServer();
         keepCarriedPhotos(player);
         CompoundTag playerTag = NapPerkTimers.rebased(player.saveWithoutId(new CompoundTag()), server.overworld().getGameTime());
@@ -382,7 +441,7 @@ public final class NapService {
     }
 
     /** The world's save folder, when it is one DT generated (and so may delete); otherwise null. */
-    static String levelIdOf(MinecraftServer server) {
+    public static String levelIdOf(MinecraftServer server) {
         if (server == null) return null;
         try {
             String id = server.getWorldPath(LevelResource.ROOT).normalize().getFileName().toString();
@@ -392,7 +451,7 @@ public final class NapService {
         }
     }
 
-    private static void refuse(ServerPlayer player, String why) {
+    public static void refuse(ServerPlayer player, String why) {
         LOGGER.info("[DungeonTrain] Nap for {} refused: {}", player.getName().getString(), why);
         player.displayClientMessage(Component.translatable("chat.dungeontrain.nap.failed")
             .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);

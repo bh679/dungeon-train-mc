@@ -57519,6 +57519,69 @@
       "released": true,
       "released_in": "v0.3089.0",
       "released_at": "2027-01-01T04:37:21Z"
+    },
+    {
+      "id": "deep-mobs-new-tricks",
+      "version": "0.3090.0",
+      "type": "feat",
+      "tags": [
+        "feature",
+        "mobs",
+        "balance"
+      ],
+      "title": "Deep mobs have new tricks",
+      "summary": "Far into the journey, mobs are getting smarter about not letting you get away.",
+      "highlights": [],
+      "date": "2027-01-01",
+      "released": true,
+      "released_in": "v0.3091.0",
+      "released_at": "2027-01-01T08:07:13Z",
+      "major": true,
+      "notable": true,
+      "image": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs.gif",
+      "video": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs.mp4",
+      "loop": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs.loop.mp4",
+      "video_cover": 4.6,
+      "videos": {
+        "feed": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs-feed.mp4",
+        "story": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs-story.mp4",
+        "tiktok": "https://raw.githubusercontent.com/bh679/dungeon-train-mc/main/.github/release-notes/images/deep-mobs-tiktok.mp4"
+      },
+      "bilibili": {
+        "title": {
+          "zh": "\u5730\u7262\u5217\u8f66 \u66f4\u65b0\uff1a\u6df1\u5904\u7684\u602a\u7269\u5b66\u4f1a\u4e86\u65b0\u82b1\u62db | \u6211\u7684\u4e16\u754c\u6a21\u7ec4",
+          "en": "Dungeon Train Update: Deep Mobs Have New Tricks | Minecraft Mod"
+        },
+        "description": {
+          "zh": "\u65c5\u7a0b\u6df1\u5904\uff0c\u602a\u7269\u8d8a\u6765\u8d8a\u806a\u660e\uff0c\u4e0d\u4f1a\u8f7b\u6613\u8ba9\u4f60\u9003\u8d70\u3002\n\n\u5b8c\u6574\u66f4\u65b0\u8bf4\u660e\uff1adungeon.training/update\n\u4e0b\u8f7d\uff1a\u5728 CurseForge \u6216 Modrinth \u641c\u7d22 Dungeon Train\n\u5730\u7262\u5217\u8f66\u662f\u4e00\u4e2a Minecraft\uff08\u6211\u7684\u4e16\u754c\uff09NeoForge 1.21.1 \u6a21\u7ec4\uff1a\u5728\u4e00\u5217\u6c38\u4e0d\u505c\u6b47\u7684\u5217\u8f66\u4e0a\u5192\u9669\u3001\u641c\u522e\u3001\u751f\u5b58\u3002",
+          "en": "Far into the journey, mobs are getting smarter about not letting you get away.\n\nFull notes: dungeon.training/update\nDownload: search Dungeon Train on CurseForge or Modrinth\nDungeon Train is a Minecraft NeoForge 1.21.1 mod: loot, fight and survive aboard a train that never stops."
+        },
+        "tags": {
+          "zh": [
+            "\u6211\u7684\u4e16\u754c",
+            "Minecraft",
+            "\u6a21\u7ec4",
+            "\u5730\u7262\u5217\u8f66",
+            "\u602a\u7269",
+            "\u751f\u5b58",
+            "\u6e38\u620f\u66f4\u65b0",
+            "\u8089\u9e3d",
+            "NeoForge",
+            "MOD"
+          ],
+          "en": [
+            "Minecraft",
+            "mod",
+            "Dungeon Train",
+            "mobs",
+            "roguelike",
+            "survival",
+            "game update",
+            "NeoForge"
+          ]
+        },
+        "by": "Claude Opus 5.6"
+      }
     }
   ]
 }
