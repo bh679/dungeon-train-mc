@@ -55,7 +55,7 @@ public final class LiveHonourChat {
     private static final LiveChatSignatures SIGNATURES = new LiveChatSignatures();
 
     /** The question standing in chat: which flower, and the deaths its buttons are for ({@code firstButton} on). */
-    private record Question(ResourceLocation flower, List<LiveRecentDeaths.Entry> names, long firstButton, MessageSignature signature, long askedAtMs) {}
+    private record Question(ResourceLocation flower, List<LiveRecentDeaths.Entry> names, long firstButton, MessageSignature signature) {}
 
     @Nullable private static Question open;
     private static long nextButton = 1;
@@ -90,18 +90,21 @@ public final class LiveHonourChat {
         List<LiveRecentDeaths.Entry> names = DEATHS.recent(mc.getUser().getName(), System.currentTimeMillis());
         closeQuestion();
         if (names.isEmpty()) return;
+        long now = System.currentTimeMillis();
         long first = nextButton;
         nextButton += names.size();
         MutableComponent line = Component.translatable(KEY + "prompt").withStyle(ChatFormatting.GOLD);
         for (int i = 0; i < names.size(); i++) {
-            line.append(Component.literal(" ")).append(nameButton(names.get(i).name(), first + i));
+            line.append(Component.literal(" ")).append(nameButton(names.get(i), first + i, now));
         }
-        open = new Question(flower, names, first, SIGNATURES.sign(first), System.currentTimeMillis());
+        open = new Question(flower, names, first, SIGNATURES.sign(first));
         mc.gui.getChat().addMessage(line, open.signature(), mc.isSingleplayer() ? GuiMessageTag.systemSinglePlayer() : GuiMessageTag.system());
     }
 
-    private static MutableComponent nameButton(String name, long button) {
-        String token = ChatClickTokens.mint(CLICK_ACTION, button);
+    /** The button works for as long as the death takes flowers, however long ago it was. */
+    private static MutableComponent nameButton(LiveRecentDeaths.Entry death, long button, long now) {
+        String name = death.name();
+        String token = ChatClickTokens.mint(CLICK_ACTION, button, death.openForMs(now));
         return Component.literal("[" + name + "]").withStyle(s -> s.withColor(ChatFormatting.GREEN)
             .withClickEvent(ChatClick.event(CLICK_ACTION, Long.toString(button), token))
             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable(KEY + "hover", name))));
@@ -113,13 +116,21 @@ public final class LiveHonourChat {
         int i = q == null ? -1 : (int) Math.max(-1, Math.min(Integer.MAX_VALUE, button - q.firstButton()));
         // A question no longer open has left the chat, so only a copy of a button gets here without one.
         if (button <= 0 || i < 0 || i >= q.names().size()) return;
+        long now = System.currentTimeMillis();
+        LiveRecentDeaths.Entry death = q.names().get(i);
+        if (death.openForMs(now) <= 0) {
+            // The other names may still be open: their buttons stay.
+            if (q.names().stream().allMatch(d -> d.openForMs(now) <= 0)) closeQuestion();
+            sayFailed(Failure.TOO_LATE, death.name());
+            return;
+        }
         if (!ChatClickTokens.consume(CLICK_ACTION, button, args.get(1)) || !LiveChatBridge.connected()) {
             closeQuestion();
-            sayFailed(System.currentTimeMillis() - q.askedAtMs() > ChatClickTokens.TTL_MS ? Failure.EXPIRED : Failure.OTHER, q.names().get(i).name());
+            sayFailed(Failure.OTHER, death.name());
             return;
         }
         closeQuestion();
-        send(q.flower(), q.names().get(i), true);
+        send(q.flower(), death, true);
     }
 
     /** {@code [button, token]} → the button, or -1 for any other shape. Pure. */
@@ -134,9 +145,6 @@ public final class LiveHonourChat {
 
     /** Why a tribute was not told, and the lang line that says so. */
     enum Failure {
-        /** The button ran out, but the death is still open: another flower asks again. */
-        EXPIRED("failed.expired"),
-        /** The relay takes no more flowers for that death. */
         TOO_LATE("failed.too_late"), ALREADY("failed.already"), NO_ANSWER("failed.no_answer"),
         /** The relay gives no reason (a mute, a ban, the word filter, an older relay): neither do we. */
         OTHER("failed");

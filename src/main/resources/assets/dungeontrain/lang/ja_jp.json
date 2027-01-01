@@ -952,7 +952,6 @@
   "chat.dungeontrain.live_honour.hint.3": "%s。敬意を表して花を植えよう",
   "chat.dungeontrain.live_honour.hint.4": "%s。故人を偲んで花を植えよう",
   "chat.dungeontrain.live_honour.failed": "追悼を送信できませんでした。",
-  "chat.dungeontrain.live_honour.failed.expired": "時間がかかりすぎました。もう一度花を植えてお試しください。",
   "chat.dungeontrain.live_honour.failed.too_late": "時間がかかりすぎたため、この追悼は締め切られました。",
   "chat.dungeontrain.live_honour.failed.already": "%sにはすでに追悼を捧げています。",
   "chat.dungeontrain.live_honour.failed.no_answer": "サーバーから応答がありませんでした。もう一度花を植えてお試しください。",

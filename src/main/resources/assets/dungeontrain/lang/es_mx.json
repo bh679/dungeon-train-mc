@@ -988,7 +988,6 @@
   "chat.dungeontrain.live_honour.hint.3": "%s. Planta una flor para mostrarle respeto",
   "chat.dungeontrain.live_honour.hint.4": "%s. Planta una flor para reconocer su viaje",
   "chat.dungeontrain.live_honour.failed": "No se pudo enviar tu homenaje.",
-  "chat.dungeontrain.live_honour.failed.expired": "Tardaste demasiado. Planta otra flor para volver a intentarlo.",
   "chat.dungeontrain.live_honour.failed.too_late": "Tardaste demasiado. Ese homenaje ya se cerró.",
   "chat.dungeontrain.live_honour.failed.already": "Ya le rendiste homenaje a %s.",
   "chat.dungeontrain.live_honour.failed.no_answer": "El servidor no respondió. Planta otra flor para volver a intentarlo.",

@@ -952,7 +952,6 @@
   "chat.dungeontrain.live_honour.hint.3": "%s. Trồng một bông hoa để bày tỏ lòng kính trọng với họ",
   "chat.dungeontrain.live_honour.hint.4": "%s. Trồng một bông hoa để tưởng nhớ họ",
   "chat.dungeontrain.live_honour.failed": "Không thể gửi lời tưởng nhớ của bạn.",
-  "chat.dungeontrain.live_honour.failed.expired": "Bạn đã chờ quá lâu. Hãy trồng một bông hoa khác để thử lại.",
   "chat.dungeontrain.live_honour.failed.too_late": "Bạn đã chờ quá lâu. Lời tưởng nhớ đó đã đóng.",
   "chat.dungeontrain.live_honour.failed.already": "Bạn đã tưởng nhớ %s rồi.",
   "chat.dungeontrain.live_honour.failed.no_answer": "Máy chủ không phản hồi. Hãy trồng một bông hoa khác để thử lại.",

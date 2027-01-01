@@ -1127,7 +1127,6 @@
   "chat.dungeontrain.live_honour.hint.3": "%s. Plantează o floare pentru a arăta respect față de această persoană",
   "chat.dungeontrain.live_honour.hint.4": "%s. Plantează o floare pentru a îți aminti de această persoană",
   "chat.dungeontrain.live_honour.failed": "Omagiul tău nu a putut fi trimis.",
-  "chat.dungeontrain.live_honour.failed.expired": "Ai așteptat prea mult. Plantează altă floare ca să încerci din nou.",
   "chat.dungeontrain.live_honour.failed.too_late": "Ai așteptat prea mult. Acel omagiu s-a încheiat.",
   "chat.dungeontrain.live_honour.failed.already": "I-ai adus deja un omagiu lui %s.",
   "chat.dungeontrain.live_honour.failed.no_answer": "Serverul nu a răspuns. Plantează altă floare ca să încerci din nou.",

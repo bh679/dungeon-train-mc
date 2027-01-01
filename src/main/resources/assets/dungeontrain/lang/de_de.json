@@ -988,7 +988,6 @@
   "chat.dungeontrain.live_honour.hint.3": "%s. Pflanze eine Blume, um dieser Person Respekt zu erweisen",
   "chat.dungeontrain.live_honour.hint.4": "%s. Pflanze eine Blume, um diese Person zu würdigen",
   "chat.dungeontrain.live_honour.failed": "Deine Ehrung konnte nicht gesendet werden.",
-  "chat.dungeontrain.live_honour.failed.expired": "Du hast zu lange gewartet. Pflanze noch eine Blume, um es erneut zu versuchen.",
   "chat.dungeontrain.live_honour.failed.too_late": "Du hast zu lange gewartet. Diese Ehrung ist nicht mehr möglich.",
   "chat.dungeontrain.live_honour.failed.already": "Du hast %s bereits geehrt.",
   "chat.dungeontrain.live_honour.failed.no_answer": "Der Server hat nicht geantwortet. Pflanze noch eine Blume, um es erneut zu versuchen.",

@@ -1024,7 +1024,6 @@
   "chat.dungeontrain.live_honour.hint.3": "%s. Zasadź kwiat, by okazać szacunek tej osobie",
   "chat.dungeontrain.live_honour.hint.4": "%s. Zasadź kwiat, by upamiętnić tę osobę",
   "chat.dungeontrain.live_honour.failed": "Nie udało się wysłać twojego hołdu.",
-  "chat.dungeontrain.live_honour.failed.expired": "Minęło zbyt dużo czasu. Posadź kolejny kwiat, aby spróbować ponownie.",
   "chat.dungeontrain.live_honour.failed.too_late": "Minęło zbyt dużo czasu. Nie można już oddać tego hołdu.",
   "chat.dungeontrain.live_honour.failed.already": "Hołd dla gracza %s został już przez ciebie oddany.",
   "chat.dungeontrain.live_honour.failed.no_answer": "Serwer nie odpowiedział. Posadź kolejny kwiat, aby spróbować ponownie.",

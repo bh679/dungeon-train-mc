@@ -952,7 +952,6 @@
   "chat.dungeontrain.live_honour.hint.3": "%s ปลูกดอกไม้เพื่อแสดงความเคารพต่อพวกเขา",
   "chat.dungeontrain.live_honour.hint.4": "%s ปลูกดอกไม้เพื่อรำลึกถึงพวกเขา",
   "chat.dungeontrain.live_honour.failed": "ไม่สามารถส่งคำไว้อาลัยของคุณได้",
-  "chat.dungeontrain.live_honour.failed.expired": "คุณใช้เวลานานเกินไป ปลูกดอกไม้อีกดอกเพื่อลองใหม่",
   "chat.dungeontrain.live_honour.failed.too_late": "คุณใช้เวลานานเกินไป การไว้อาลัยนี้ปิดแล้ว",
   "chat.dungeontrain.live_honour.failed.already": "คุณไว้อาลัยให้ %s ไปแล้ว",
   "chat.dungeontrain.live_honour.failed.no_answer": "เซิร์ฟเวอร์ไม่ตอบสนอง ปลูกดอกไม้อีกดอกเพื่อลองใหม่",

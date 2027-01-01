@@ -952,7 +952,6 @@
   "chat.dungeontrain.live_honour.hint.3": "%s. Magtanim ng bulaklak para ipakita ang respeto sa kaniya",
   "chat.dungeontrain.live_honour.hint.4": "%s. Magtanim ng bulaklak para kilalanin siya",
   "chat.dungeontrain.live_honour.failed": "Hindi naipadala ang iyong pagpupugay.",
-  "chat.dungeontrain.live_honour.failed.expired": "Masyado kang natagalan. Magtanim ng isa pang bulaklak para subukan ulit.",
   "chat.dungeontrain.live_honour.failed.too_late": "Masyado kang natagalan. Sarado na ang pagpupugay na iyon.",
   "chat.dungeontrain.live_honour.failed.already": "Nagbigay-pugay ka na kay %s.",
   "chat.dungeontrain.live_honour.failed.no_answer": "Hindi tumugon ang server. Magtanim ng isa pang bulaklak para subukan ulit.",

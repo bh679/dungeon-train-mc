@@ -1029,7 +1029,6 @@
   "chat.dungeontrain.live_honour.hint.3": "%s. Посадите цветок, чтобы выразить уважение этому игроку",
   "chat.dungeontrain.live_honour.hint.4": "%s. Посадите цветок, чтобы вспомнить этого игрока",
   "chat.dungeontrain.live_honour.failed": "Не удалось отправить вашу дань памяти.",
-  "chat.dungeontrain.live_honour.failed.expired": "Прошло слишком много времени. Посадите ещё один цветок, чтобы попробовать снова.",
   "chat.dungeontrain.live_honour.failed.too_late": "Прошло слишком много времени. Почтить эту память уже нельзя.",
   "chat.dungeontrain.live_honour.failed.already": "Вы уже почтили память %s.",
   "chat.dungeontrain.live_honour.failed.no_answer": "Сервер не ответил. Посадите ещё один цветок, чтобы попробовать снова.",
