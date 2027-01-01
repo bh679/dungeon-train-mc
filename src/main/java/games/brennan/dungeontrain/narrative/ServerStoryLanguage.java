@@ -61,8 +61,8 @@ public final class ServerStoryLanguage {
         if (server == null || player == null || !server.isDedicatedServer()) return;
         String code = tidy(WorldInfoReporter.clientLanguage(player));
         if (ServerStoryLanguageData.get(server.overworld()).remember(code)) {
-            LOGGER.info("[DungeonTrain] First player's language '{}' kept as this world's story language. "
-                + "Set storyLanguage in dungeontrain-multiplayer-server.toml to choose another.", code);
+            LOGGER.info("[DungeonTrain] First player's language '{}' saved with this world. Stories use it while "
+                + "storyLanguage in dungeontrain-multiplayer-server.toml is empty.", code);
         }
     }
 
