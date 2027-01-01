@@ -1,0 +1,15 @@
+{
+  "id": "save-storage-groundwork",
+  "version": "0.3101.0",
+  "type": "chore",
+  "tags": [
+    "internal"
+  ],
+  "title": "Behind-the-scenes storage work",
+  "summary": "Groundwork for keeping your chests safer. Nothing changes in game.",
+  "highlights": [],
+  "date": "2027-01-01",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
