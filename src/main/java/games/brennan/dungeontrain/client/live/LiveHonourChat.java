@@ -115,7 +115,7 @@ public final class LiveHonourChat {
         if (button <= 0 || i < 0 || i >= q.names().size()) return;
         if (!ChatClickTokens.consume(CLICK_ACTION, button, args.get(1)) || !LiveChatBridge.connected()) {
             closeQuestion();
-            sayFailed(System.currentTimeMillis() - q.askedAtMs() > ChatClickTokens.TTL_MS ? Failure.TOO_LATE : Failure.OTHER, q.names().get(i).name());
+            sayFailed(System.currentTimeMillis() - q.askedAtMs() > ChatClickTokens.TTL_MS ? Failure.EXPIRED : Failure.OTHER, q.names().get(i).name());
             return;
         }
         closeQuestion();
@@ -134,6 +134,9 @@ public final class LiveHonourChat {
 
     /** Why a tribute was not told, and the lang line that says so. */
     enum Failure {
+        /** The button ran out, but the death is still open: another flower asks again. */
+        EXPIRED("failed.expired"),
+        /** The relay takes no more flowers for that death. */
         TOO_LATE("failed.too_late"), ALREADY("failed.already"), NO_ANSWER("failed.no_answer"),
         /** The relay gives no reason (a mute, a ban, the word filter, an older relay): neither do we. */
         OTHER("failed");

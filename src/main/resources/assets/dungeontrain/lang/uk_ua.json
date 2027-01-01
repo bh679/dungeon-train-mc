@@ -1127,6 +1127,7 @@
   "chat.dungeontrain.live_honour.hint.3": "%s. Посадіть квітку, щоб виявити повагу цьому гравцю",
   "chat.dungeontrain.live_honour.hint.4": "%s. Посадіть квітку, щоб згадати цього гравця",
   "chat.dungeontrain.live_honour.failed": "Не вдалося надіслати вашу шану.",
+  "chat.dungeontrain.live_honour.failed.expired": "Минуло забагато часу. Посадіть ще одну квітку, щоб спробувати знову.",
   "chat.dungeontrain.live_honour.failed.too_late": "Минуло забагато часу. Віддати цю шану вже не можна.",
   "chat.dungeontrain.live_honour.failed.already": "Ви вже віддали шану %s.",
   "chat.dungeontrain.live_honour.failed.no_answer": "Сервер не відповів. Посадіть ще одну квітку, щоб спробувати знову.",

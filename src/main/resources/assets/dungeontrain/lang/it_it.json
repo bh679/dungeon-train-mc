@@ -988,6 +988,7 @@
   "chat.dungeontrain.live_honour.hint.3": "%s. Pianta un fiore per mostrare rispetto a questa persona",
   "chat.dungeontrain.live_honour.hint.4": "%s. Pianta un fiore per ricordare questa persona",
   "chat.dungeontrain.live_honour.failed": "Non è stato possibile inviare il tuo omaggio.",
+  "chat.dungeontrain.live_honour.failed.expired": "Hai aspettato troppo. Pianta un altro fiore per riprovare.",
   "chat.dungeontrain.live_honour.failed.too_late": "Hai aspettato troppo. Quell'omaggio è ormai chiuso.",
   "chat.dungeontrain.live_honour.failed.already": "Hai già reso omaggio a %s.",
   "chat.dungeontrain.live_honour.failed.no_answer": "Il server non ha risposto. Pianta un altro fiore per riprovare.",
