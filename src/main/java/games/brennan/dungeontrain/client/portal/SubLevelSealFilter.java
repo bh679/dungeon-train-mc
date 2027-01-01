@@ -40,7 +40,8 @@ public final class SubLevelSealFilter {
         List<ClientSubLevel> kept = new ArrayList<>();
         for (ClientSubLevel subLevel : subLevels) {
             BoundingBox3dc bounds = subLevel.boundingBox();
-            if (bounds != null && ClientPortalSeal.hides(bounds.minY(), bounds.maxY())) continue;
+            if (bounds != null && ClientPortalSeal.hides(
+                bounds.minX(), bounds.maxX(), bounds.minY(), bounds.maxY())) continue;
             kept.add(subLevel);
         }
         return kept;

@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -96,7 +97,8 @@ public abstract class LevelRendererArrivalListMixin {
                 PortalArrivalTrace.culled++;
                 // The seal or the planes: the one thing Dungeon Train adds inside isVisible, asked
                 // separately so a cull on the arrival frame can be blamed on the right half.
-                if (ClientPortalSeal.hides(section.getBoundingBox().minY, section.getBoundingBox().maxY)) {
+                AABB box = section.getBoundingBox();
+                if (ClientPortalSeal.hides(box.minX, box.maxX, box.minY, box.maxY)) {
                     PortalArrivalTrace.sealCulled++;
                 }
                 continue;
