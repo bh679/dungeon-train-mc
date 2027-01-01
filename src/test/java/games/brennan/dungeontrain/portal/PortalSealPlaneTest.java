@@ -342,15 +342,16 @@ final class PortalSealPlaneTest {
         PortalSealPlane.Cut cut = PortalSealPlane.cutForAmplified(AMP_FLOOR_Y, AMP_LID_Y, false, ON_THE_TRAIN);
         assertFalse(cut.hides(-16, 0), "the sunk floor alone lets it show: the reported bug");
         assertTrue(fromTheTrain().hides(208_384, 208_400, 0));
-        assertTrue(fromTheTrain().hides(208_416, 208_432, BEDROCK_Y), "right up to the first sunk chunk");
+        assertTrue(fromTheTrain().hides(208_400, 208_416, BEDROCK_Y), "up to the chunk the sunk sea spills into");
     }
 
     @Test
     @DisplayName("the sunk band's own valleys, and anything crossing into them, are still drawn")
     void sunkValleysSurviveTheStockFloor() {
+        assertFalse(fromTheTrain().hides(208_416, 208_432, 0), "the falls pouring off the sunk sea's edge");
         assertFalse(fromTheTrain().hides(208_432, 208_448, 0), "the first sunk chunk");
         assertFalse(fromTheTrain().hides(208_704, 208_720, 0), "the last one listed");
-        assertFalse(fromTheTrain().hides(208_425, 208_440, 0), "a box across the edge");
+        assertFalse(fromTheTrain().hides(208_410, 208_440, 0), "a box across the edge");
         assertTrue(PortalSealPlane.StockFloor.beside(BEDROCK_Y, SUNK, true, BEDROCK_Y - 20)
             .hides(208_384, 208_400, 0), "from down in a valley, the twins beside it stay hidden");
     }

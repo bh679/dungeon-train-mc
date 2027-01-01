@@ -70,6 +70,13 @@ public final class PortalSealPlane {
      */
     public record StockFloor(int floorY, List<Columns> sunk) {
 
+        /**
+         * How far past its own columns the sunk band is kept drawn: a chunk. Its sea stands higher than the
+         * void beside it and pours over the edge, so the last columns before it hold the falls, and the
+         * band's first column falls mid-chunk. Hiding that chunk tore the sea's wall open.
+         */
+        static final int SPILL = SECTION;
+
         /** Nothing hidden beyond the cut itself. */
         public static final StockFloor NONE = new StockFloor(Integer.MIN_VALUE, List.of());
 
@@ -81,7 +88,9 @@ public final class PortalSealPlane {
         public static StockFloor beside(int bedrockY, List<Columns> sunk, boolean cameraOverSunk, double cameraY) {
             if (bedrockY == Integer.MIN_VALUE) return NONE;
             if (!cameraOverSunk && cameraY < bedrockY) return NONE;
-            return new StockFloor(bedrockY, List.copyOf(sunk));
+            return new StockFloor(bedrockY, sunk.stream()
+                .map(columns -> new Columns(columns.minX() - SPILL, columns.maxX() + SPILL))
+                .toList());
         }
 
         /** Whether a box is wholly under the stock floor and clear of every sunk column. */
