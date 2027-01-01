@@ -37,6 +37,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
+import games.brennan.dungeontrain.player.ImmediateRespawnMode;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.levelgen.WorldDimensions;
@@ -271,9 +272,7 @@ public final class DeathScreenLayoutHandler {
         if (carried.keepInventory()) {
             gameRules.getRule(GameRules.RULE_KEEPINVENTORY).set(true, null);
         }
-        if (carried.immediateRespawn()) {
-            gameRules.getRule(GameRules.RULE_DO_IMMEDIATE_RESPAWN).set(true, null);
-        }
+        carried.immediateRespawn().applyTo(gameRules, null);
         GameType gameType = forceSurvival ? GameType.SURVIVAL : cur.gameType();
         // The next run starts on the difficulty the player last chose (Options > General, or the
         // difficulty prompt's "Save for next run" / "Restart now"), not the dying world's — that is
@@ -449,11 +448,11 @@ public final class DeathScreenLayoutHandler {
      *
      * @param keepInventory   {@code keepInventory} — paired with the inventory snapshot
      *                        {@link #captureCarriedRules} takes.
-     * @param immediateRespawn {@code doImmediateRespawn} — without carrying this, the first
+     * @param immediateRespawn the Immediate Respawn choice — without carrying this, the first
      *                        automatic reboard would turn the player's own setting off.
      */
-    private record CarriedRules(boolean keepInventory, boolean immediateRespawn) {
-        static final CarriedRules NONE = new CarriedRules(false, false);
+    private record CarriedRules(boolean keepInventory, ImmediateRespawnMode immediateRespawn) {
+        static final CarriedRules NONE = new CarriedRules(false, ImmediateRespawnMode.OFF);
     }
 
     /**
@@ -472,7 +471,7 @@ public final class DeathScreenLayoutHandler {
             try {
                 GameRules rules = server.getGameRules();
                 boolean keep = rules.getBoolean(GameRules.RULE_KEEPINVENTORY);
-                boolean immediateRespawn = rules.getBoolean(GameRules.RULE_DO_IMMEDIATE_RESPAWN);
+                ImmediateRespawnMode immediateRespawn = ImmediateRespawnMode.of(rules);
                 if (keep && localId != null) {
                     ServerPlayer player = server.getPlayerList().getPlayer(localId);
                     if (player != null) {

@@ -14,6 +14,7 @@ import games.brennan.dungeontrain.net.TributeRoomVisitStatePacket;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.client.Minecraft;
 import games.brennan.dungeontrain.client.NarrativeDeathScreen;
+import games.brennan.dungeontrain.client.SeenOnceMarker;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -179,7 +180,7 @@ public final class TributeTvVisit {
      * Died during the intro cutscene: end it on the spot. It refuses every screen opened over it, our cover
      * included, and vanilla respawns a dead player who has no screen up.
      */
-    private static void stopIntroCutscene() {
+    public static void stopIntroCutscene() {
         if (!CinematicCameraController.isActive()) return;
         CinematicCameraController.end(true);
         CinematicCameraController.forceStop();
@@ -301,6 +302,7 @@ public final class TributeTvVisit {
         // recap to show any more, but the tubes still lead out.
         if (phase == Phase.IDLE) {
             setPhase(Phase.WATCHING);
+            SeenOnceMarker.tributeRoom().markSeen();
             showUnlockMenuOnTv();
         }
     }
@@ -875,6 +877,7 @@ public final class TributeTvVisit {
      * life empties the chest too ({@code player/SharedDeathToll}).
      */
     private static void noteVisited(Minecraft mc) {
+        SeenOnceMarker.tributeRoom().markSeen();
         if (mc.player == null) return;
         net.minecraft.server.MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) {

@@ -4,7 +4,9 @@ import com.mojang.logging.LogUtils;
 import games.brennan.dungeonperks.perks.PerksGate;
 import games.brennan.dungeontrain.DungeonTrain;
 import games.brennan.dungeontrain.client.builder.BuilderWorldCheck;
+import games.brennan.dungeontrain.client.respawn.NewWorldRespawnUnlock;
 import games.brennan.dungeontrain.client.tributeroom.TributeTvVisit;
+import games.brennan.dungeontrain.player.ImmediateRespawnMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -27,6 +29,9 @@ import org.slf4j.Logger;
  * in singleplayer, hosting, as a guest or on a server: {@link TributeTvVisit#beginFromDeath} asks the
  * server, which decides and falls back to the recap when no room can stand. What follows the room
  * (a new world, watching the party, the train) is decided as for any other visit.</p>
+ *
+ * <p><b>Set to New world</b> ({@link ImmediateRespawnMode}) the room is skipped: the next run in our own world,
+ * a plain respawn on a shared one.</p>
  *
  * <p><b>Everywhere else</b> it is the next run. Dungeon Train already ends the run on death — {@link NarrativeDeathScreen}
  * replaces the vanilla screen and its "Board anew" control creates the next world
@@ -88,10 +93,15 @@ public final class InstantRespawnReboard {
      */
     private static volatile long abandonRequestedAtMillis = 0L;
 
+    /** The setting is New world, as the server last said: no tribute room first. */
+    private static volatile boolean newWorldChosen = false;
+
     /** What {@link #interceptDeath} does with a combat-kill packet for the local player. */
     enum Outcome {
         /** Leave the packet to vanilla — it either opens the death screen or respawns in place. */
         VANILLA,
+        /** Set to New world where the world is not ours to leave: vanilla respawns the player, and the server picks where. */
+        RESPAWN,
         /** Immediate respawn on a DT run: reboard into a fresh world automatically. */
         NEW_WORLD,
         /** Immediate respawn where tribute rooms are: straight into the player's own, no screens between. */
@@ -107,6 +117,20 @@ public final class InstantRespawnReboard {
     public static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         launchScheduled = false;
         abandonRequestedAtMillis = 0L;
+        newWorldChosen = false;
+    }
+
+    /** The server said what the Immediate Respawn setting is ({@link ImmediateRespawnMode#eventValue}). Client thread. */
+    public static void onSettingValue(float value) {
+        newWorldChosen = ImmediateRespawnMode.isNewWorld(value);
+    }
+
+    /**
+     * Whether this death skips the tribute room. In a world of this player's own only once they have been in
+     * it, however the setting got there; anywhere else the world's owner has decided.
+     */
+    private static boolean skipsRoom(Minecraft mc) {
+        return newWorldChosen && (mc.getSingleplayerServer() == null || NewWorldRespawnUnlock.unlocked());
     }
 
     /**
@@ -145,6 +169,7 @@ public final class InstantRespawnReboard {
                 DeathScreenLayoutHandler.ownsWorld(),
                 launchScheduled,
                 abandonArmed(),
+                localPlayerDied && skipsRoom(mc),
                 roomFollowsDeath(mc),
                 losesAll(mc));
 
@@ -165,8 +190,14 @@ public final class InstantRespawnReboard {
                 mc.execute(() -> mc.setScreen(new DeathScreen(deathMessage, hardcore)));
                 return true;
             }
+            case RESPAWN -> {
+                LOGGER.info("InstantRespawnReboard: set to New world on a shared world — respawning without the tribute room");
+                endRunWithoutScreens();
+                return false;
+            }
             case NEW_WORLD -> {
                 launchScheduled = true;
+                endRunWithoutScreens();
                 LOGGER.info("InstantRespawnReboard: doImmediateRespawn is on — reboarding into a fresh world");
                 // Deferred to the next client-loop task drain rather than run inline: the
                 // reboard tears down the integrated server and the connection this packet
@@ -189,6 +220,13 @@ public final class InstantRespawnReboard {
             }
         }
         return false;
+    }
+
+    /** What the death screens do for the death itself, when none of them will open. */
+    private static void endRunWithoutScreens() {
+        // A running cutscene would refuse the leaving message as it refuses every screen.
+        TributeTvVisit.stopIntroCutscene();
+        NarrativeDeathScreen.noteDeathWithoutScreens();
     }
 
     /** Whether this death leads to a tribute room, as far as this client can tell. The server has the last word. */
@@ -239,6 +277,8 @@ public final class InstantRespawnReboard {
      * @param singleplayer     an integrated server is running, so a next world can be created.
      * @param launchScheduled  a reboard is already queued for this death.
      * @param abandoned        this death is the pause menu's "Abandon This Run": the player gets the recap.
+     * @param skipsRoom        the setting is New world: no room, and nothing is asked first. Where the world is
+     *                         not ours to leave that is a plain respawn.
      * @param roomFollowsDeath a tribute room comes after this death ({@link #roomFollowsDeath}), whoever owns
      *                         the world.
      * @param losesAll         a new run takes everything, so the recap comes before an automatic reboard.
@@ -250,12 +290,17 @@ public final class InstantRespawnReboard {
             boolean singleplayer,
             boolean launchScheduled,
             boolean abandoned,
+            boolean skipsRoom,
             boolean roomFollowsDeath,
             boolean losesAll
     ) {
         if (!clientThread || !localPlayerDied) return Outcome.VANILLA;
         if (showDeathScreen) return Outcome.VANILLA;
         if (abandoned) return Outcome.DEATH_SCREEN;
+        if (skipsRoom) {
+            if (!singleplayer) return Outcome.RESPAWN;
+            return launchScheduled ? Outcome.VANILLA : Outcome.NEW_WORLD;
+        }
         if (roomFollowsDeath) return Outcome.TRIBUTE_ROOM;
         if (losesAll) return Outcome.DEATH_SCREEN;
         if (singleplayer && !launchScheduled) return Outcome.NEW_WORLD;
