@@ -35,21 +35,19 @@ public abstract class ViewportPortalSealMixin {
     @Inject(method = "isBoxVisible(III)Z", at = @At("HEAD"), cancellable = true, remap = false)
     private void dungeontrain$cullBeyondTwinSeal(int x, int y, int z,
                                                  CallbackInfoReturnable<Boolean> cir) {
-        dungeontrain$applySeal(x, y, cir);
+        dungeontrain$applySeal(x, y, z, cir);
     }
 
     @Inject(method = "isBoxVisibleLooser(III)Z", at = @At("HEAD"), cancellable = true, remap = false)
     private void dungeontrain$cullNearbyBeyondTwinSeal(int x, int y, int z,
                                                        CallbackInfoReturnable<Boolean> cir) {
-        dungeontrain$applySeal(x, y, cir);
+        dungeontrain$applySeal(x, y, z, cir);
     }
 
-    private static void dungeontrain$applySeal(int centreX, int centreY, CallbackInfoReturnable<Boolean> cir) {
+    private static void dungeontrain$applySeal(int centreX, int centreY, int centreZ,
+                                                CallbackInfoReturnable<Boolean> cir) {
         if (!ClientPortalSeal.sealed()) return;
-        if (ClientPortalSeal.hides(centreX - DUNGEONTRAIN$SECTION_RADIUS,
-                                   centreX + DUNGEONTRAIN$SECTION_RADIUS,
-                                   centreY - DUNGEONTRAIN$SECTION_RADIUS,
-                                   centreY + DUNGEONTRAIN$SECTION_RADIUS)) {
+        if (ClientPortalSeal.hidesSection(centreX, centreY, centreZ, DUNGEONTRAIN$SECTION_RADIUS)) {
             cir.setReturnValue(false);
         }
     }

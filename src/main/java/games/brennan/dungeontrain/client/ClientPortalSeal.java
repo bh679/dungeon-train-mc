@@ -12,6 +12,8 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 import java.util.List;
 
@@ -233,5 +235,27 @@ public final class ClientPortalSeal {
     /** Whether a box is wholly on the hidden side of this frame's cut, or under the stock floor beside the sunk band. */
     public static boolean hides(double minX, double maxX, double minY, double maxY) {
         return cut.hides(minY, maxY) || stockFloor.hides(minX, maxX, maxY);
+    }
+
+    /**
+     * {@link #hides} for the chunk section centred on {@code (x, y, z)}, for a renderer that walks from
+     * section to section and turns back at a hidden one (Sodium).
+     *
+     * <p>The stock floor hides a pocket of the view rather than everything past a plane, so there is land to
+     * draw beyond it: with the pocket's empty sections hidden, the walk never reached the foot of the sunk
+     * sea behind them. An empty section has nothing to hide, so the walk is let through.</p>
+     */
+    public static boolean hidesSection(int x, int y, int z, int radius) {
+        if (cut.hides(y - radius, y + radius)) return true;
+        return stockFloor.hides(x - radius, x + radius, y + radius) && !isEmptySection(x, y, z);
+    }
+
+    /** Whether the loaded section holding {@code (x, y, z)} is all air. Safe off the render thread: it only reads. */
+    private static boolean isEmptySection(int x, int y, int z) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || level.isOutsideBuildHeight(y)) return true;
+        LevelChunk chunk = level.getChunkSource().getChunk(
+            SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z), ChunkStatus.FULL, false);
+        return chunk == null || chunk.getSection(chunk.getSectionIndex(y)).hasOnlyAir();
     }
 }
