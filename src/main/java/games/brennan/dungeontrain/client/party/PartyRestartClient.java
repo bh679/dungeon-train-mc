@@ -20,6 +20,7 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -161,7 +162,7 @@ public final class PartyRestartClient {
     /** Screens that end by themselves, or that the player opened to say something or to leave. */
     private static boolean busy(@Nullable Screen screen) {
         return screen instanceof DeathMomentScreen || screen instanceof TributeArrivalScreen
-            || screen instanceof PauseScreen || screen instanceof ChatScreen;
+            || screen instanceof ReceivingLevelScreen || screen instanceof PauseScreen || screen instanceof ChatScreen;
     }
 
     @SubscribeEvent

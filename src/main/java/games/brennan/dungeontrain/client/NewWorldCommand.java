@@ -100,14 +100,15 @@ public final class NewWorldCommand {
             source.sendFailure(Component.literal("/new-world only works in singleplayer."));
             return 0;
         }
-        source.sendSystemMessage(Component.literal(
-            sameSeed ? "Re-rolling same seed..." : "Rolling new seed..."));
-        LOGGER.info("NewWorldCommand: launching {} world via /new-world",
-            sameSeed ? "same-seed" : "fresh-seed");
         Screen parent = mc.screen;
         games.brennan.dungeontrain.client.party.CloseWorldWarning.confirmThen(parent, () ->
-            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(parent, () ->
-                DeathScreenLayoutHandler.launchWorldClosingShared(parent != null ? parent : new TitleScreen(), sameSeed)));
+            games.brennan.dungeontrain.client.menu.NewRunWarning.confirmThen(parent, () -> {
+                source.sendSystemMessage(Component.literal(
+                    sameSeed ? "Re-rolling same seed..." : "Rolling new seed..."));
+                LOGGER.info("NewWorldCommand: launching {} world via /new-world",
+                    sameSeed ? "same-seed" : "fresh-seed");
+                DeathScreenLayoutHandler.launchWorldClosingShared(parent != null ? parent : new TitleScreen(), sameSeed);
+            }));
         return 1;
     }
 
