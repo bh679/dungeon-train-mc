@@ -1,0 +1,18 @@
+{
+  "id": "main-menu-go-online",
+  "version": "0.3111.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "ui"
+  ],
+  "title": "Go Online from the main menu",
+  "summary": "When your internet permissions are off, the main menu now has a Go Online button next to Play Offline.",
+  "highlights": [
+    "Changed your mind? Press Not now and nothing changes"
+  ],
+  "date": "2027-01-02",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
