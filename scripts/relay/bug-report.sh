@@ -4,7 +4,7 @@
 #
 #   scripts/relay/bug-report.sh 7K3QX9MD
 #
-# The admin secret is read from the relay box's .env over SSH (alias Brennan.Games2) and never printed.
+# The admin secret is read from the relay box's .env over SSH (lib/relay-cap.sh) and never printed.
 # Overrides for a local relay: DT_RELAY_BASE=http://127.0.0.1:3000 LOGS_ADMIN_CAP=<cap>.
 set -euo pipefail
 set +x # the cap must never reach a trace
@@ -17,16 +17,9 @@ if ! printf '%s' "$id" | grep -Eq '^[0-9A-HJKMNP-TV-Z]{8}$'; then
 fi
 
 base="${DT_RELAY_BASE:-https://brennan.games/api/dp-relay}"
-cap="${LOGS_ADMIN_CAP:-}"
-if [ -z "$cap" ]; then
-  cap="$(ssh -o BatchMode=yes -o ConnectTimeout=15 Brennan.Games2 \
-    "grep -E '^LOGS_ADMIN_CAP=' /home/bitnami/server/dp-relay/.env | head -1 | cut -d= -f2-" 2>/dev/null \
-    | tr -d '\r"'"'" || true)"
-fi
-if [ -z "$cap" ]; then
-  echo "error: could not read LOGS_ADMIN_CAP (ssh Brennan.Games2 failed?)" >&2
-  exit 1
-fi
+# shellcheck source=scripts/relay/lib/relay-cap.sh
+. "$(dirname "$0")/lib/relay-cap.sh"
+cap="$(relay_admin_cap)" || exit 1
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 out="$root/run/bug-reports/$id"
