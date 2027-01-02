@@ -86,6 +86,11 @@ public final class PlaceholderBlockSet {
     /** Registered blocks in {@link #placeholders} order (creative-tab order). */
     private final List<DeferredBlock<Block>> blocks = new ArrayList<>();
     private final List<DeferredItem<BlockItem>> items = new ArrayList<>();
+    /**
+     * The wall blocks of the sign placeholders, by the floor / ceiling placeholder whose item places them.
+     * They have no item and no palette slot: they resolve through their placeholder's.
+     */
+    private final Map<String, DeferredBlock<Block>> wallSigns = new java.util.LinkedHashMap<>();
 
     /** {@code Block → Placeholder}, built lazily once registration has run. */
     private volatile Map<Block, Placeholder> byBlock;
@@ -101,7 +106,7 @@ public final class PlaceholderBlockSet {
     /**
      * @param carriageOnly also carry the slots only the carriage set has: {@code <prefix>pedestal} (a BetterEnd
      *                     pedestal that holds one loot item), the furniture ({@code chair}, {@code taburet},
-     *                     {@code bar_stool}) and the {@code shelf}
+     *                     {@code bar_stool}), the {@code shelf} and the two signs ({@link StageSigns})
      */
     public PlaceholderBlockSet(String prefix, Function<String, StagePalette> paletteByStage, boolean carriageOnly) {
         this.prefix = prefix;
@@ -120,6 +125,13 @@ public final class PlaceholderBlockSet {
         for (Placeholder p : placeholders) {
             DeferredBlock<Block> block = blockRegister.register(p.name(), factoryFor(baseOf(p.name())));
             blocks.add(block);
+            if (StageSigns.isSignSlot(p.name())) {
+                DeferredBlock<Block> wall =
+                    blockRegister.register(StageSigns.wallName(p.name()), StageSigns.wallFactory(p.name()));
+                wallSigns.put(p.name(), wall);
+                items.add(itemRegister.register(p.name(), () -> StageSigns.item(p.name(), block.get(), wall.get())));
+                continue;
+            }
             items.add(itemRegister.register(p.name(), () -> new BlockItem(block.get(), new Item.Properties())));
         }
     }
@@ -132,6 +144,14 @@ public final class PlaceholderBlockSet {
     /** Registered blocks in slot order. */
     public List<DeferredBlock<Block>> blocks() {
         return Collections.unmodifiableList(blocks);
+    }
+
+    /** The floor / ceiling and wall blocks of sign placeholder {@code name}: what its block entity type covers. */
+    public Block[] signBlocks(String name) {
+        for (DeferredBlock<Block> block : blocks) {
+            if (block.getId().getPath().equals(name)) return new Block[] {block.get(), wallSigns.get(name).get()};
+        }
+        throw new IllegalStateException(name + " is not registered");
     }
 
     /** Default state of the placeholder registered as {@code name} (no namespace), or null. */
@@ -207,7 +227,7 @@ public final class PlaceholderBlockSet {
             target = lookup(p.target().apply(StagePalette.DEFAULT));
             if (target == null) return state;
         }
-        return StageBlockReplacer.transfer(state, target);
+        return StageBlockReplacer.transfer(state, StageSigns.mountedLike(state, target));
     }
 
     /** This set's palette for {@code stageId}, or {@link StagePalette#DEFAULT}. */
@@ -232,7 +252,10 @@ public final class PlaceholderBlockSet {
                 if (map == null) {
                     map = new IdentityHashMap<>();
                     for (int i = 0; i < blocks.size(); i++) {
-                        map.put(blocks.get(i).get(), placeholders.get(i));
+                        Placeholder p = placeholders.get(i);
+                        map.put(blocks.get(i).get(), p);
+                        DeferredBlock<Block> wall = wallSigns.get(p.name());
+                        if (wall != null) map.put(wall.get(), p);
                     }
                     byBlock = map;
                 }
@@ -316,6 +339,8 @@ public final class PlaceholderBlockSet {
                 out.add(new Placeholder(px + kind.suffix(), pal -> pal.woodFamily().furniture(kind)));
             }
             out.add(new Placeholder(px + "shelf", pal -> pal.woodFamily().shelf()));
+            out.add(new Placeholder(px + "sign", pal -> pal.woodFamily().sign()));
+            out.add(new Placeholder(px + "hanging_sign", pal -> pal.woodFamily().hangingSign()));
         }
         return List.copyOf(out);
     }
@@ -358,6 +383,8 @@ public final class PlaceholderBlockSet {
             case "pedestal" -> () -> new StagePedestalBlock(copyOf(Blocks.QUARTZ_BLOCK).noOcclusion());
             case "chair" -> () -> new StageChairBlock(copyOf(Blocks.OAK_PLANKS).noOcclusion());
             case "taburet", "bar_stool" -> () -> new StageSeatBlock(copyOf(Blocks.OAK_PLANKS).noOcclusion());
+            case "sign" -> StageSigns.floorFactory();
+            case "hanging_sign" -> StageSigns.ceilingFactory();
             case "shelf" -> () -> new StageShelfBlock(copyOf(Blocks.OAK_PLANKS).noOcclusion());
             case "button" -> () -> new ButtonBlock(BlockSetType.STONE, 20, copyOf(Blocks.STONE_BUTTON));
             case "pressure_plate" ->

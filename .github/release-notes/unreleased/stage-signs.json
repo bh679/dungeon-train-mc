@@ -1,0 +1,19 @@
+{
+  "id": "stage-signs",
+  "version": "0.3107.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "editor"
+  ],
+  "title": "Stage Signs in the Train Editor",
+  "summary": "The Train Editor has two new stage blocks: the Stage Sign and the Stage Hanging Sign. On the train, each becomes a sign in the stage's own wood.",
+  "highlights": [
+    "They work like normal signs: write on both sides, dye, glow and wax them",
+    "Your text stays when the stage changes"
+  ],
+  "date": "2027-01-02",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
