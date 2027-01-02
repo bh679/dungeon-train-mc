@@ -1,0 +1,17 @@
+{
+  "id": "gear-wear-rebalance",
+  "version": "0.3108.0",
+  "type": "feat",
+  "tags": [
+    "feature",
+    "loot",
+    "balance"
+  ],
+  "title": "Gear durability rebalanced again",
+  "summary": "Max durability on the gear you find, buy and craft climbs half as fast the further you go. In return, the hardest mob hits wear down your armour and shield less.",
+  "highlights": [],
+  "date": "2027-01-02",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
