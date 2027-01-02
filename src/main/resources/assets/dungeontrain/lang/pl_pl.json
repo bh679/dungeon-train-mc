@@ -2663,6 +2663,7 @@
   "gui.dungeontrain.new_world.reason.internet_off": "Uprawnienia internetowe są wyłączone",
   "gui.dungeontrain.new_world.reason.no_network": "Wi-Fi lub sieć są wyłączone",
   "gui.dungeontrain.new_world.reason.no_internet": "Brak internetu",
+  "gui.dungeontrain.go_online": "Przejdź online",
   "gui.dungeontrain.localization_credits.prefix": "Zlokalizował",
   "gui.dungeontrain.editor_help.title": "Edytor Dungeon Train",
   "gui.dungeontrain.editor_help.welcome_1": "Edytor Dungeon Train.",

@@ -2608,6 +2608,7 @@
   "gui.dungeontrain.new_world.reason.internet_off": "I permessi internet sono disattivati",
   "gui.dungeontrain.new_world.reason.no_network": "Wi-Fi o rete disattivati",
   "gui.dungeontrain.new_world.reason.no_internet": "Nessuna connessione a internet",
+  "gui.dungeontrain.go_online": "Vai online",
   "gui.dungeontrain.localization_credits.prefix": "Localizzato da",
   "gui.dungeontrain.editor_help.title": "Editor del Dungeon Train",
   "gui.dungeontrain.editor_help.welcome_1": "Editor di Dungeon Train.",

@@ -2553,6 +2553,7 @@
   "gui.dungeontrain.new_world.reason.internet_off": "联网权限已关闭",
   "gui.dungeontrain.new_world.reason.no_network": "Wi-Fi 或网络已关闭",
   "gui.dungeontrain.new_world.reason.no_internet": "没有网络连接",
+  "gui.dungeontrain.go_online": "开启联网",
   "gui.dungeontrain.localization_credits.prefix": "汉化",
   "gui.dungeontrain.editor_help.title": "地牢列车编辑器",
   "gui.dungeontrain.editor_help.welcome_1": "欢迎使用地牢列车编辑器。",

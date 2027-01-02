@@ -973,6 +973,11 @@ public class DungeonTrain {
         consentCardReopened = true;
     }
 
+    /** The player backed out of a reopened card: its next showing decides afresh where the switches start. */
+    public static void clearConsentCardReopened() {
+        consentCardReopened = false;
+    }
+
     /**
      * The card is about to be asked again of a player who had answered {@code answeredVersion} of it, so their
      * switches start where they left them. An older answer never covered every switch: those start at the defaults.

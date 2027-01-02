@@ -9,6 +9,7 @@ import games.brennan.dungeontrain.editor.EditorQuietRules;
 import games.brennan.dungeontrain.builder.BuilderWorldLayout;
 import games.brennan.dungeontrain.cheat.EditorContentIntegrity;
 import games.brennan.dungeontrain.client.menu.CustomContentToggleButton;
+import games.brennan.dungeontrain.client.menu.RelayReachPoller;
 import games.brennan.dungeontrain.client.worldgen.PendingWorldPreset;
 import games.brennan.dungeontrain.client.nap.party.FriendReboard;
 import games.brennan.dungeontrain.config.ClientDisplayConfig;
@@ -72,6 +73,9 @@ import java.util.function.Function;
  *
  * <p>The ⚙ is there only for a player allowed it on the dashboard; for everyone else the survival
  * New World button takes its width, with or without Shift.</p>
+ *
+ * <p>While the player's internet permissions are off, either New World button shares its width with
+ * {@link GoOnlineButton}, which opens the consent card.</p>
  *
  * <p>Both rows share one wide+square split, so the layout doesn't shift when the
  * shift modifier swaps them — only the square's occupant changes. The ⏱ button
@@ -143,6 +147,7 @@ public final class DevQuickWorldHandler {
     private static WeakReference<NewWorldButton> survivalNewWorldRef = new WeakReference<>(null);
     private static WeakReference<Button> settingsIconRef = new WeakReference<>(null);
     private static WeakReference<Button> tributeRoomRef = new WeakReference<>(null);
+    private static WeakReference<Button> goOnlineRef = new WeakReference<>(null);
     private static WeakReference<Button> contentToggleRef = new WeakReference<>(null);
     private static WeakReference<Screen> screenRef = new WeakReference<>(null);
 
@@ -217,6 +222,8 @@ public final class DevQuickWorldHandler {
         // The cog's square, which it takes back while Shift shows it.
         Button tributeRoom = new TributeRoomMenuButton(spX + wideW + GAP, spY, iconW,
                 b -> launchTributeRoomWorld(titleScreen));
+        // Placed and sized every frame by applyVisibility, beside whichever New World button shows.
+        Button goOnline = new GoOnlineButton(spX, spY, GoOnlineButton.MIN_W, spH, titleScreen);
         // Back at the title screen with the answer still standing: the world it was for never loaded.
         games.brennan.dungeontrain.portal.tribute.PendingMenuVisit.set(false);
 
@@ -226,6 +233,7 @@ public final class DevQuickWorldHandler {
         event.addListener(creativeNewWorld);
         event.addListener(perfNewWorld);
         event.addListener(survivalNewWorld);
+        event.addListener(goOnline);
         event.addListener(settingsIcon);
         event.addListener(tributeRoom);
         if (contentToggle != null) {
@@ -238,6 +246,7 @@ public final class DevQuickWorldHandler {
         survivalNewWorldRef = new WeakReference<>(survivalNewWorld);
         settingsIconRef = new WeakReference<>(settingsIcon);
         tributeRoomRef = new WeakReference<>(tributeRoom);
+        goOnlineRef = new WeakReference<>(goOnline);
         contentToggleRef = new WeakReference<>(contentToggle);
         screenRef = new WeakReference<>(titleScreen);
 
@@ -316,13 +325,31 @@ public final class DevQuickWorldHandler {
         int survivalRight = showSettings || showTributeRoom && tributeRoom != null
                 ? settings.getX() - GAP
                 : settings.getX() + settings.getWidth();
-        survival.setWidth(survivalRight - survival.getX());
+        // The dev row's square is always there, so its New World always stops short of it.
+        if (showRow) layOutNewWorld(survival, survivalRight);
+        else layOutNewWorld(creative, perf.getX() - GAP);
         // Outside the null guard above: a clean install has no toggle at all, and that is not a
         // reason to stop laying out the rest of the row.
         Button contentToggle = contentToggleRef.get();
         if (contentToggle != null) {
             contentToggle.visible = showRow;
         }
+    }
+
+    /** Run {@code newWorld} up to {@code right}, or share that space with Go Online while the internet is off. */
+    private static void layOutNewWorld(Button newWorld, int right) {
+        int span = right - newWorld.getX();
+        Button goOnline = goOnlineRef.get();
+        boolean offered = goOnline != null && GoOnlineButton.offeredFor(RelayReachPoller.state());
+        if (goOnline != null) goOnline.visible = offered;
+        if (!offered) {
+            newWorld.setWidth(span);
+            return;
+        }
+        int goOnlineW = GoOnlineButton.widthIn(span, GAP);
+        newWorld.setWidth(span - GAP - goOnlineW);
+        goOnline.setX(right - goOnlineW);
+        goOnline.setWidth(goOnlineW);
     }
 
     /**
@@ -664,6 +691,7 @@ public final class DevQuickWorldHandler {
         survivalNewWorldRef = new WeakReference<>(null);
         settingsIconRef = new WeakReference<>(null);
         tributeRoomRef = new WeakReference<>(null);
+        goOnlineRef = new WeakReference<>(null);
         screenRef = new WeakReference<>(null);
     }
 

@@ -2553,6 +2553,7 @@
   "gui.dungeontrain.new_world.reason.internet_off": "Quyền truy cập internet đang tắt",
   "gui.dungeontrain.new_world.reason.no_network": "Wi-Fi hoặc mạng đang tắt",
   "gui.dungeontrain.new_world.reason.no_internet": "Không có internet",
+  "gui.dungeontrain.go_online": "Trực tuyến",
   "gui.dungeontrain.localization_credits.prefix": "Bản địa hóa bởi",
   "gui.dungeontrain.editor_help.title": "Trình Chỉnh Sửa Dungeon Train",
   "gui.dungeontrain.editor_help.welcome_1": "Trình chỉnh sửa Dungeon Train.",

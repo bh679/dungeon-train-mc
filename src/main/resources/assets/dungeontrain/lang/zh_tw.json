@@ -2553,6 +2553,7 @@
   "gui.dungeontrain.new_world.reason.internet_off": "連網權限已關閉",
   "gui.dungeontrain.new_world.reason.no_network": "Wi-Fi 或網路已關閉",
   "gui.dungeontrain.new_world.reason.no_internet": "沒有網路連線",
+  "gui.dungeontrain.go_online": "開啟連線",
   "gui.dungeontrain.localization_credits.prefix": "中文化",
   "gui.dungeontrain.editor_help.title": "地牢列車編輯器",
   "gui.dungeontrain.editor_help.welcome_1": "Dungeon Train 編輯器。",

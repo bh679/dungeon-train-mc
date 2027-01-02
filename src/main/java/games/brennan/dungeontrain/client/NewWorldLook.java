@@ -35,7 +35,8 @@ record NewWorldLook(String labelKey, float r, float g, float b, String tooltipKe
     static final String FRIEND_KEY = "gui.dungeontrain.new_world.reboard.friend";
 
     private static final float[] PLAIN = {1.0F, 1.0F, 1.0F};
-    private static final float[] GREEN = {0.45F, 0.95F, 0.45F};
+    /** Shared with {@link GoOnlineButton}. */
+    static final float[] GREEN = {0.45F, 0.95F, 0.45F};
     private static final float[] BLUE = {0.35F, 0.6F, 1.0F};
     /** The Reboard blue, greyed. */
     private static final float[] GREY_BLUE = {0.62F, 0.72F, 0.88F};

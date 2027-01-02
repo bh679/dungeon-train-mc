@@ -3270,6 +3270,7 @@
   "gui.dungeontrain.new_world.reason.internet_off": "Permisiunile de internet sunt oprite",
   "gui.dungeontrain.new_world.reason.no_network": "Wi-Fi-ul sau rețeaua este oprită",
   "gui.dungeontrain.new_world.reason.no_internet": "Fără internet",
+  "gui.dungeontrain.go_online": "Conectează-te",
   "gui.dungeontrain.localization_credits.prefix": "Tradus de",
   "gui.dungeontrain.editor_help.title": "Editorul Dungeon Train",
   "gui.dungeontrain.editor_help.welcome_1": "Editorul Dungeon Train.",

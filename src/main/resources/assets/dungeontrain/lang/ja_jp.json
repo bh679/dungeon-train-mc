@@ -2553,6 +2553,7 @@
   "gui.dungeontrain.new_world.reason.internet_off": "インターネットの許可がオフです",
   "gui.dungeontrain.new_world.reason.no_network": "Wi-Fiまたはネットワークがオフです",
   "gui.dungeontrain.new_world.reason.no_internet": "インターネットに接続されていません",
+  "gui.dungeontrain.go_online": "オンラインにする",
   "gui.dungeontrain.localization_credits.prefix": "翻訳",
   "gui.dungeontrain.editor_help.title": "Dungeon Train エディター",
   "gui.dungeontrain.editor_help.welcome_1": "Dungeon Train エディター。",
