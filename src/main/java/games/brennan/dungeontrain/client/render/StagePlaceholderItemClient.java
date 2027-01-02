@@ -95,6 +95,13 @@ public final class StagePlaceholderItemClient {
         return StageBlockReplacer.transfer(state, target);
     }
 
+    /** The stage signs' own wood type needs its sign textures in the sign sheet's lookup. */
+    @SubscribeEvent
+    public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        event.enqueueWork(() -> net.minecraft.client.renderer.Sheets.addWoodType(
+            games.brennan.dungeontrain.block.stage.StageSigns.WOOD_TYPE));
+    }
+
     /** Wrap every placeholder blockstate's model so placed placeholders blend with their target. */
     @SubscribeEvent
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {

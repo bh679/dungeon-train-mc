@@ -29,7 +29,8 @@ final class TrackStagePlaceholderBlocksTest {
         assertEquals(69, track.size());
         List<String> expected = new ArrayList<>();
         for (String name : stage) {
-            if (name.equals(StagePlaceholderBlocks.PEDESTAL) || StagePlaceholderBlocks.FURNITURE.contains(name)) continue; // the carriage set's own slots
+            if (name.equals(StagePlaceholderBlocks.PEDESTAL) || StagePlaceholderBlocks.FURNITURE.contains(name)
+                || StagePlaceholderBlocks.SIGNS.contains(name)) continue; // the carriage set's own slots
             expected.add("trackstage_" + name.substring("stage_".length()));
         }
         assertEquals(expected, track);

@@ -11,7 +11,8 @@ tiles the glass (G plus P / S) with a pane edge strip. Re-run after changing the
 
     python3 scripts/assets/gen-stage-placeholder-textures.py
 
-Writes to src/main/resources/assets/dungeontrain/textures/block/ and textures/item/.
+Writes to src/main/resources/assets/dungeontrain/textures/block/, textures/item/, textures/entity/signs/ and
+textures/gui/hanging_signs/.
 """
 from __future__ import annotations
 
@@ -26,6 +27,8 @@ except ImportError:  # pragma: no cover
 ROOT = Path(__file__).resolve().parents[2]
 BLOCK_DIR = ROOT / "src/main/resources/assets/dungeontrain/textures/block"
 ITEM_DIR = ROOT / "src/main/resources/assets/dungeontrain/textures/item"
+SIGN_DIR = ROOT / "src/main/resources/assets/dungeontrain/textures/entity/signs"
+SIGN_GUI_DIR = ROOT / "src/main/resources/assets/dungeontrain/textures/gui/hanging_signs"
 
 SIZE = 16
 
@@ -282,6 +285,104 @@ def log_top() -> Image.Image:
     return img
 
 
+def box_faces(img: Image.Image, u: int, v: int, w: int, h: int, d: int, scale: int = 1, letter: str = "") -> None:
+    """Paint one entity-model box (vanilla's box UV layout at texOffs(u, v)) as bevelled brown board faces.
+
+    The four sides run left, front, right, back along the lower strip; top and bottom sit above the
+    front. ``letter`` is stamped in the top left corner of the front and back, one image pixel per dot.
+    """
+    draw = ImageDraw.Draw(img)
+
+    def face(x: int, y: int, fw: int, fh: int, mark: str = "") -> None:
+        x0, y0, x1, y1 = x * scale, y * scale, (x + fw) * scale - 1, (y + fh) * scale - 1
+        draw.rectangle([x0, y0, x1, y1], fill=BROWN + (255,))
+        draw.line([x0, y1, x1, y1], fill=BROWN_DARK + (255,))
+        draw.line([x1, y0, x1, y1], fill=BROWN_DARK + (255,))
+        draw.line([x0, y0, x1, y0], fill=BROWN_LIGHT + (255,))
+        draw.line([x0, y0, x0, y1], fill=BROWN_LIGHT + (255,))
+        for row, line in enumerate(DIGITS[mark] if mark else []):
+            for col, dot in enumerate(line):
+                if dot == "#":
+                    img.putpixel((x0 + 1 + col, y0 + 1 + row), INK + (255,))
+
+    face(u + d, v, w, d)
+    face(u + d + w, v, w, d)
+    face(u, v + d, d, h)
+    face(u + d, v + d, w, h, letter)
+    face(u + d + w, v + d, d, h)
+    face(u + 2 * d + w, v + d, w, h, letter)
+
+
+def sign_sheet() -> Image.Image:
+    """The standing / wall sign's model texture (vanilla's 64x32 layout): board and post."""
+    img = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    box_faces(img, 0, 0, 24, 12, 2, letter="S")
+    box_faces(img, 0, 14, 2, 14, 2)
+    return img
+
+
+def hanging_sign_sheet() -> Image.Image:
+    """The hanging sign's model texture: bracket, chains and board.
+
+    Twice vanilla's resolution, so the S takes half the room and stays clear of the text.
+    """
+    scale = 2
+    img = Image.new("RGBA", (64 * scale, 32 * scale), (0, 0, 0, 0))
+    box_faces(img, 0, 0, 16, 2, 4, scale)
+    box_faces(img, 0, 12, 14, 10, 2, scale, letter="S")
+    draw = ImageDraw.Draw(img)
+
+    def link(x: int, y: int, fill) -> None:
+        draw.rectangle([x * scale, y * scale, (x + 1) * scale - 1, (y + 1) * scale - 1], fill=fill + (255,))
+
+    # Two chain strips, 3 wide and 6 tall, that the model crosses into an X on each side.
+    for y in range(6):
+        for x in ((0, 2) if y in (0, 1, 4) else (1,)):
+            link(x, 6 + y, GREY_DARK)
+        for x in ((7,) if y in (0, 1, 4) else (6, 8)):
+            link(x, 6 + y, GREY_DARK)
+    # The attached chains: a 12 x 6 pair running from the top middle to the board's corners.
+    for y in range(6):
+        for x in (5 - y, 6 + y):
+            link(14 + x, 6 + y, GREY_DARK if y % 2 else GREY)
+    return img
+
+
+def hanging_sign_gui() -> Image.Image:
+    """The picture behind the text while a hanging sign is being written."""
+    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, 15, 1], fill=BROWN + (255,))
+    draw.line([0, 1, 15, 1], fill=BROWN_DARK + (255,))
+    for x in (2, 12):
+        draw.rectangle([x, 2, x + 1, 5], fill=GREY_DARK + (255,))
+    draw.rectangle([1, 6, 14, 15], fill=BROWN + (255,))
+    draw.line([1, 15, 14, 15], fill=BROWN_DARK + (255,))
+    draw.line([1, 6, 14, 6], fill=BROWN_LIGHT + (255,))
+    return img
+
+
+def sign_icon(hanging: bool) -> Image.Image:
+    """Flat item icon: a small board on a post, or under a bracket on two chains, with a few text marks."""
+    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    if hanging:
+        draw.rectangle([1, 1, 14, 2], fill=BROWN + (255,))
+        draw.line([1, 2, 14, 2], fill=BROWN_DARK + (255,))
+        for x in (4, 11):
+            draw.line([x, 3, x, 4], fill=GREY_DARK + (255,))
+    else:
+        draw.rectangle([7, 11, 8, 14], fill=BROWN_DARK + (255,))
+    top = 5 if hanging else 2
+    draw.rectangle([2, top, 13, top + 8], fill=BROWN + (255,))
+    draw.line([2, top, 13, top], fill=BROWN_LIGHT + (255,))
+    draw.line([2, top + 8, 13, top + 8], fill=BROWN_DARK + (255,))
+    for y, xs in ((top + 2, (4, 5, 7, 8, 9, 11)), (top + 4, (4, 6, 7, 9, 10)), (top + 6, (5, 6, 7, 9))):
+        for x in xs:
+            img.putpixel((x, y), INK + (255,))
+    return img
+
+
 def write(img: Image.Image, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path)
@@ -352,6 +453,13 @@ def main() -> None:
     icon.paste(door(True).resize((10, 8)), (3, 0))
     icon.paste(door(False).resize((10, 8)), (3, 8))
     write(icon, ITEM_DIR / "stage_door.png")
+
+    # Signs: model textures, the hanging sign's edit screen picture and flat item icons.
+    write(sign_sheet(), SIGN_DIR / "stage.png")
+    write(hanging_sign_sheet(), SIGN_DIR / "hanging" / "stage.png")
+    write(hanging_sign_gui(), SIGN_GUI_DIR / "stage.png")
+    write(sign_icon(False), ITEM_DIR / "stage_sign.png")
+    write(sign_icon(True), ITEM_DIR / "stage_hanging_sign.png")
 
 
 if __name__ == "__main__":

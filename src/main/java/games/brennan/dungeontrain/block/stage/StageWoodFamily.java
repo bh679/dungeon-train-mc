@@ -230,6 +230,20 @@ public enum StageWoodFamily {
         };
     }
 
+    /** This wood's standing sign. Every family's mod ships all four signs; bamboo mosaic uses bamboo's. */
+    public String sign() {
+        return signWood() + "_sign";
+    }
+
+    /** This wood's ceiling hanging sign. */
+    public String hangingSign() {
+        return signWood() + "_hanging_sign";
+    }
+
+    private String signWood() {
+        return this == BAMBOO_MOSAIC ? BAMBOO.signWood() : namespace + ":" + bareName();
+    }
+
     /** VanillaBackport's shelf for this wood ({@code minecraft:<wood>_shelf}), or the closest in colour. */
     public String shelf() {
         return NS + shelfWood().id + "_shelf";

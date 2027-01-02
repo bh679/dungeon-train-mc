@@ -104,8 +104,11 @@ public final class StageBlocksTabLayout {
 
         rows.add(List.of(px + "log", px + "stripped_log", px + "wood", px + "stripped_wood",
             px + "planks", px + "leaves", px + "wood_stairs", px + "wood_slab"));
-        rows.add(List.of(px + "fence", px + "fence_gate", px + "wood_button",
+        List<String> fittings = new ArrayList<>(List.of(px + "fence", px + "fence_gate", px + "wood_button",
             px + "wood_pressure_plate", px + "door", px + "trapdoor"));
+        // Signs: the carriage set only, like the furniture.
+        if (px.equals("stage_")) fittings.addAll(StagePlaceholderBlocks.SIGNS);
+        rows.add(fittings);
 
         // Furniture and shelf: the carriage set only.
         if (px.equals("stage_")) {

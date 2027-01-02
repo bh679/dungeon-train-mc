@@ -53,6 +53,22 @@ public final class ModBlockEntities {
                 games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.pedestalBlock())
             .build(null));
 
+    /** The Stage Sign placeholder (floor and wall): a vanilla sign with its own renderer. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<games.brennan.dungeontrain.block.stage.StageSignBlockEntity>> STAGE_SIGN =
+        BLOCK_ENTITY_TYPES.register("stage_sign", () -> BlockEntityType.Builder
+            .of(games.brennan.dungeontrain.block.stage.StageSignBlockEntity::new,
+                games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.SET.signBlocks(
+                    games.brennan.dungeontrain.block.stage.StageSigns.SIGN))
+            .build(null));
+
+    /** The Stage Hanging Sign placeholder (ceiling and wall). */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<games.brennan.dungeontrain.block.stage.StageHangingSignBlockEntity>> STAGE_HANGING_SIGN =
+        BLOCK_ENTITY_TYPES.register("stage_hanging_sign", () -> BlockEntityType.Builder
+            .of(games.brennan.dungeontrain.block.stage.StageHangingSignBlockEntity::new,
+                games.brennan.dungeontrain.block.stage.StagePlaceholderBlocks.SET.signBlocks(
+                    games.brennan.dungeontrain.block.stage.StageSigns.HANGING_SIGN))
+            .build(null));
+
     private ModBlockEntities() {}
 
     /** Call from the mod constructor to attach the register to the mod-event bus. */
