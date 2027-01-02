@@ -1,0 +1,17 @@
+{
+  "id": "no-sunburn-without-a-sun",
+  "version": "0.3108.0",
+  "type": "fix",
+  "tags": [
+    "fix",
+    "mobs"
+  ],
+  "title": "No sunburn without a sun",
+  "summary": "Zombies, skeletons and phantoms no longer catch fire when there is no sun in the sky.",
+  "highlights": [],
+  "pr": 4041,
+  "date": "2027-01-02",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
