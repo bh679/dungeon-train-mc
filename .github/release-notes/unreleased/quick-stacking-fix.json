@@ -1,0 +1,15 @@
+{
+  "id": "quick-stacking-fix",
+  "version": "0.3109.0",
+  "type": "fix",
+  "tags": [
+    "fix"
+  ],
+  "title": "Quick Stacking Fix",
+  "summary": "With a stacking perk, books, potions and soups now stack as you quickly move them out of a chest, including with Move Same.",
+  "highlights": [],
+  "date": "2027-01-02",
+  "released": false,
+  "released_in": null,
+  "released_at": null
+}
