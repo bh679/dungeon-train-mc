@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -158,10 +159,28 @@ final class RestedReturnsTest {
         UUID plain = UUID.randomUUID();
         Path markedFile = ContentsSnapshotStore.fileIn(dim, marked);
         Path plainFile = ContentsSnapshotStore.fileIn(dim, plain);
+        // Hold the writer, or a fast disk lands the plain file before the stop looks at the queue. The
+        // flush first reads its clock after the stop has dropped what it does not need: let go there.
+        CountDownLatch disk = new CountDownLatch(1);
+        ContentsSnapshotWriter.setFlushClockForTests(() -> {
+            disk.countDown();
+            return System.currentTimeMillis();
+        });
+        ContentsSnapshotWriter.runOnWriterForTests(() -> {
+            try {
+                disk.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
         ContentsSnapshotWriter.write(markedFile, snapshot(marked, rested("minecraft:chest_minecart", 1, 2, 3)));
         ContentsSnapshotWriter.write(plainFile, snapshot(plain, entity("minecraft:villager")));
 
-        ContentsSnapshotStore.flushOnServerStopped();
+        try {
+            ContentsSnapshotStore.flushOnServerStopped();
+        } finally {
+            disk.countDown();
+        }
 
         assertTrue(Files.exists(markedFile), "the next start gives the minecart back from this file");
         assertFalse(Files.exists(plainFile));
