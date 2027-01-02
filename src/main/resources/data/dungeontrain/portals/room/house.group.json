@@ -341,6 +341,11 @@
       "id": "openpool",
       "weight": 6,
       "minLevel": 3
+    },
+    {
+      "id": "taseverythingburritocelebration",
+      "weight": 1,
+      "minLevel": 7
     }
   ]
 }
